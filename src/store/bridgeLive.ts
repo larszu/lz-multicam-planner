@@ -5,7 +5,7 @@ import { useMemo } from 'react';
 import { create } from 'zustand';
 import type { VenueCamera } from '../types';
 import { loadJSON, saveJSON } from '../utils/storage';
-import { applyLive, atemAlsBus, bussesFromMixer, cameraIdForNumber, inputForCamera, isVirtualMixer, mixerInputs, parseBridgeMessage, type AtemStand, type LiveOptik, type LivePose, type MixerBus } from '../utils/bridgeLive';
+import { POLL_MS, applyLive, atemAlsBus, posesToAsk, type Tally, bussesFromMixer, cameraIdForNumber, inputForCamera, isVirtualMixer, mixerInputs, parseBridgeMessage, type AtemStand, type LiveOptik, type LivePose, type MixerBus } from '../utils/bridgeLive';
 import { getCameraById, getEffectiveSensor } from '../data/cameras';
 import { getLensById } from '../data/lenses';
 import { useStore } from './useStore';
@@ -13,6 +13,8 @@ import { useStore } from './useStore';
 export const BRIDGE_DEFAULT_URL = 'ws://localhost:9700';
 const PREFS_KEY = 'multicam-bridge-live';
 const RETRY_MS = [1000, 2000, 5000, 10000];
+let poll: ReturnType<typeof setInterval> | null = null;
+const sockOpen = (): WebSocket | null => (ws && ws.readyState === WebSocket.OPEN ? ws : null);
 
 export type BridgeStatus = 'off' | 'connecting' | 'connected' | 'error';
 /** Woher die Multiview ihren Mischer liest: Bridge oder ATEM direkt (nur Desktop-App). */
@@ -33,6 +35,10 @@ interface BridgeLiveState {
   url: string;
   status: BridgeStatus;
   live: Record<number, LivePose>;
+  /** Camera tally as the bridge reports it, by bridge camera number. */
+  tally: Record<number, Tally>;
+  /** Bridge cameras that are connected, from its camera list. */
+  connectedCameras: number[];
   /** Am Pult gewaehlte Kamera (aus `surfaceInput`). */
   surfaceCameraNumber: number | null;
   /** Bridge-Mischer, dem die Multiview folgt (null = eigener Mischer des Planers). */
@@ -81,6 +87,8 @@ export const useBridgeLive = create<BridgeLiveState>((set, get) => ({
   url: prefs.url || BRIDGE_DEFAULT_URL,
   status: 'off',
   live: {},
+  tally: {},
+  connectedCameras: [],
   surfaceCameraNumber: null,
   mixerNumber: prefs.mixerNumber ?? null,
   autoRequest: 0,
@@ -131,6 +139,8 @@ let versuch = 0;
 function trennen() {
   if (retry) clearTimeout(retry);
   retry = null;
+  if (poll) clearInterval(poll);
+  poll = null;
   if (ws) {
     ws.onclose = null;
     ws.close();
@@ -143,7 +153,7 @@ export function verbinden() {
   trennen();
   const { enabled, url } = useBridgeLive.getState();
   if (!enabled) {
-    useBridgeLive.setState({ status: 'off', live: {}, surfaceCameraNumber: null, mixers: [] });
+    useBridgeLive.setState({ status: 'off', live: {}, tally: {}, connectedCameras: [], surfaceCameraNumber: null, mixers: [] });
     return;
   }
   useBridgeLive.setState({ status: 'connecting' });
@@ -161,12 +171,23 @@ export function verbinden() {
     useBridgeLive.setState({ status: 'connected' });
     sock.send(JSON.stringify({ type: 'listCameras' }));
     sock.send(JSON.stringify({ type: 'listSwitchers' }));
+    // Heads that only answer when asked (VISCA, Panasonic, Sony CGI …) are asked twice a second;
+    // those that report by themselves (Telemetrics, demo) are skipped while they do.
+    if (poll) clearInterval(poll);
+    poll = setInterval(() => {
+      const s = sockOpen();
+      if (!s) return;
+      const { connectedCameras, live } = useBridgeLive.getState();
+      for (const n of posesToAsk(connectedCameras, live, Date.now())) s.send(JSON.stringify({ type: 'readPose', cameraNumber: n }));
+    }, POLL_MS);
   };
   sock.onmessage = (e) => {
     const m = parseBridgeMessage(String(e.data));
     if (!m) return;
     if (m.type === 'pose') {
-      useBridgeLive.setState((s) => ({ live: { ...s.live, [m.cameraNumber]: { pose: m.pose, hfovDeg: m.hfovDeg } } }));
+      useBridgeLive.setState((s) => ({ live: { ...s.live, [m.cameraNumber]: { pose: m.pose, hfovDeg: m.hfovDeg, at: Date.now() } } }));
+    } else if (m.type === 'tally') {
+      useBridgeLive.setState({ tally: m.tally });
     } else if (m.type === 'surfaceInput') {
       if (m.cameraNumber !== undefined) useBridgeLive.setState({ surfaceCameraNumber: m.cameraNumber });
     } else if (m.type === 'mixer') {
@@ -177,6 +198,7 @@ export function verbinden() {
       if (isVirtualMixer(bus) && !isVirtualMixer(vorher)) meldeEingaenge(true);
       folgeMischer(bus);
     } else if (m.type === 'cameras') {
+      useBridgeLive.setState({ connectedCameras: m.cameras.filter((c) => c.connected).map((c) => c.cameraNumber) });
       for (const c of m.cameras) if (c.connected) sock.send(JSON.stringify({ type: 'readPose', cameraNumber: c.cameraNumber }));
     }
   };
@@ -184,7 +206,7 @@ export function verbinden() {
   sock.onclose = () => {
     ws = null;
     // Ohne Verbindung kein Mischerstand: ein alter darf den Plan nicht mehr setzen.
-    useBridgeLive.setState({ status: 'error', mixers: [] });
+    useBridgeLive.setState({ status: 'error', mixers: [], tally: {}, connectedCameras: [] });
     nochmal();
   };
 }
