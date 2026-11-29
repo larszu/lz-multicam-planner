@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { VenueCamera } from '../types';
-import { applyLive, atemAlsBus, bridgeNumberFor, bussesFromMixer, cameraIdForNumber, focalFromLive, inputForCamera, inputName, isVirtualMixer, liveUpdates, matchInputsByName, mixerInputs, parseBridgeMessage } from '../utils/bridgeLive';
+import { LIVE_FRESH_MS, POLL_MS, applyLive, atemAlsBus, isFresh, posesToAsk, bridgeNumberFor, bussesFromMixer, cameraIdForNumber, focalFromLive, inputForCamera, inputName, isVirtualMixer, liveUpdates, matchInputsByName, mixerInputs, parseBridgeMessage } from '../utils/bridgeLive';
 
 const cam = (over: Partial<VenueCamera> = {}): VenueCamera => ({
   id: 'a', label: 'CAM 1', cameraId: 'x', lensId: 'y', x: 0, y: 0, z: 1.5, pan: 30, tilt: 0,
@@ -133,5 +133,23 @@ describe('ATEM direkt', () => {
       inputs: [{ id: 1, name: 'CAM1' }, { id: 3010, name: 'MP1' }],
     });
     expect(atemAlsBus({ host: '10.0.0.5', connected: false, model: null, program: 0, preview: 0, inTransition: false, inputs: [] }).label).toBe('10.0.0.5');
+  });
+});
+
+describe('Live-Stand (#275)', () => {
+  it('liest das Kamera-Tally der Bridge, ohne „off“ und Unsinn', () => {
+    expect(parseBridgeMessage(JSON.stringify({ type: 'cameraTally', tally: { 1: 'program', 2: 'preview', 3: 'off', x: 'program', 4: 'blau' } })))
+      .toEqual({ type: 'tally', tally: { 1: 'program', 2: 'preview' } });
+  });
+  it('fragt nur verbundene Kameras, die sich seit einer Abfrage nicht gemeldet haben', () => {
+    const now = 10_000;
+    const live = { 1: { pose: { pan: 0, tilt: 0 }, at: now - 100 }, 2: { pose: { pan: 0, tilt: 0 }, at: now - POLL_MS } };
+    expect(posesToAsk([1, 2, 3], live, now)).toEqual([2, 3]);
+  });
+  it('live heißt: jünger als LIVE_FRESH_MS', () => {
+    expect(isFresh({ pose: { pan: 0, tilt: 0 }, at: 0 }, LIVE_FRESH_MS - 1)).toBe(true);
+    expect(isFresh({ pose: { pan: 0, tilt: 0 }, at: 0 }, LIVE_FRESH_MS)).toBe(false);
+    expect(isFresh({ pose: { pan: 0, tilt: 0 } }, 0)).toBe(false);
+    expect(isFresh(undefined, 0)).toBe(false);
   });
 });

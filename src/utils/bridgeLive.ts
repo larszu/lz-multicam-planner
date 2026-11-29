@@ -21,7 +21,23 @@ export interface BridgePose {
 export interface LivePose {
   pose: BridgePose;
   hfovDeg?: number;
+  /** When it arrived (ms); a pose older than `LIVE_FRESH_MS` is the last known one, not live. */
+  at?: number;
 }
+
+/** A head answers 2× a second; three seconds of silence and the value is no longer live. */
+export const LIVE_FRESH_MS = 3000;
+/** How often the planner asks a head that does not report by itself. */
+export const POLL_MS = 500;
+
+export const isFresh = (live: LivePose | undefined, now: number): boolean => !!live && live.at !== undefined && now - live.at < LIVE_FRESH_MS;
+
+/** Cameras to ask now: connected, and not heard from within the last poll (heads that report by themselves need no asking). */
+export function posesToAsk(connected: number[], live: Record<number, LivePose>, now: number): number[] {
+  return connected.filter((n) => { const at = live[n]?.at; return at === undefined || now - at >= POLL_MS - 50; });
+}
+
+export type Tally = 'program' | 'preview';
 
 export interface LiveOptik {
   sensorWidthMm?: number;
@@ -50,7 +66,9 @@ export type BridgeMessage =
   /** `full`: die ganze Liste (`switchers`), sonst ein einzelner Stand. */
   | { type: 'mixer'; mixers: MixerBus[]; full?: boolean }
   | { type: 'surfaceInput'; cameraNumber?: number; joystick?: { pan: number; tilt: number } }
-  | { type: 'cameras'; cameras: { cameraNumber: number; connected: boolean }[] };
+  | { type: 'cameras'; cameras: { cameraNumber: number; connected: boolean }[] }
+  /** The bridge's camera tally (from its switchers and tally inputs). */
+  | { type: 'tally'; tally: Record<number, Tally> };
 
 const zahl = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
@@ -118,6 +136,14 @@ export function parseBridgeMessage(raw: string): BridgeMessage | null {
       })
       .filter((b): b is MixerBus => b !== null);
     return { type: 'mixer', mixers, full: true };
+  }
+  if (o.type === 'cameraTally' && o.tally && typeof o.tally === 'object') {
+    const tally: Record<number, Tally> = {};
+    for (const [k, v] of Object.entries(o.tally as Record<string, unknown>)) {
+      const n = Number(k);
+      if (Number.isInteger(n) && n > 0 && (v === 'program' || v === 'preview')) tally[n] = v;
+    }
+    return { type: 'tally', tally };
   }
   if (o.type === 'cameras' && Array.isArray(o.cameras)) {
     return {

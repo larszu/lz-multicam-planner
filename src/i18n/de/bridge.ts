@@ -39,4 +39,11 @@ export const bridge: Record<string, string> = {
   'bridge.apply.title': 'Live-Schwenk, -Neigung und -Brennweite in den Plan schreiben',
   'bridge.number': 'Bridge-Kamera',
   'bridge.number.aria': 'Bridge-Kameranummer für {name}',
+  'bridge.stale': 'Zuletzt live vor {s} s',
+  'bridge.stale.title': 'Die Kamera meldet seit einigen Sekunden nichts; gezeigt wird ihr letzter Stand.',
+  'bridge.noData': 'Keine Live-Daten',
+  'bridge.noData.title': 'Diese Kamera meldet keine Lage; gezeigt wird der Plan.',
+  'bridge.pgm': 'PGM',
+  'bridge.pvw': 'PVW',
+  'bridge.values': 'Schwenk {pan}° · Neigung {tilt}°',
 };
