@@ -231,7 +231,10 @@ const fehlerAus = (res: Response, body: Record<string, unknown> | null): Library
   if (code === 'INVALID_CODE' || code === 'INVALID_TWO_FACTOR_CODE' || code === 'OTP_HAS_EXPIRED') return 'wrong-code'
   if (code === 'INVALID_USERNAME' || code === 'USERNAME_TOO_LONG' || code === 'USERNAME_TOO_SHORT') return 'invalid-username'
   if (res.status === 401 && code === 'not-signed-in') return 'not-signed-in'
-  if (res.status === 401 || res.status === 403) return 'wrong-credentials'
+  // Ein 401 bleibt „Zugang abgelehnt"; ein 403 heisst nur bei ausdruecklichem
+  // Zugangsdaten-Code „falsches Passwort", sonst Serverfehler mit Status + Code (#156).
+  const zugangsCode = /^(INVALID_(EMAIL_OR_|USERNAME_OR_)?PASSWORD|INVALID_CREDENTIALS|USER_NOT_FOUND|wrong-credentials)$/.test(code)
+  if (zugangsCode || res.status === 401) return 'wrong-credentials'
   return 'server'
 }
 
