@@ -1,9 +1,11 @@
-// Tasten der Mehrfachauswahl (#250): Kopieren, Einfuegen, Loeschen, Aufheben.
+// Tasten der Mehrfachauswahl (#250): Kopieren, Einfuegen, Loeschen, Aufheben,
+// Gruppieren und Gruppe aufloesen (#269).
 // In Eingabefeldern und bei markiertem Text bleiben die Tasten beim Browser.
 import { useEffect } from 'react';
 import { useStore } from '../store/useStore';
 import { isEditable } from '../store/history';
 import { auswahlGroesse, bereinigt, leereAuswahl } from '../utils/auswahl';
+import { gruppenLage } from '../utils/anordnen';
 
 const textMarkiert = () => (typeof window !== 'undefined' ? (window.getSelection?.()?.toString() ?? '') !== '' : false);
 
@@ -18,6 +20,13 @@ export function auswahlTaste(e: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey
     return s.auswahlKopieren() > 0;
   }
   if (mod && !e.shiftKey && key === 'v') return s.einfuegen() > 0;
+  if (mod && key === 'g') {
+    const lage = gruppenLage(a.personIds, s.persons);
+    if (e.shiftKey ? !lage.aufloesen : !lage.gruppieren) return false;
+    if (e.shiftKey) s.gruppeAufheben();
+    else s.auswahlGruppieren();
+    return true;
+  }
   if (!mod && (e.key === 'Delete' || e.key === 'Backspace')) {
     if (auswahlGroesse(a) === 0) return false;
     s.auswahlLoeschen();

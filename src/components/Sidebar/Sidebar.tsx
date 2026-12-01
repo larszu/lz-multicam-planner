@@ -2453,7 +2453,7 @@ export default function Sidebar() {
     pixelsPerMeter, setPixelsPerMeter,
     addStage, removeStage, updateStage,
     persons, addPerson, addStageObject, removePerson, updatePerson, seatPerson,
-    auswahl, setAuswahl, auswahlUmschalten,
+    auswahl, setAuswahl, auswahlUmschalten, showObjectLabels, toggleShowObjectLabels,
     backgroundPlan, setBackgroundPlan,
     walls, addWall, removeWall, updateWall, wallSnap, setWallSnap,
   } = useStore();
@@ -3094,6 +3094,19 @@ export default function Sidebar() {
           count={persons.length}
           open={personsOpen}
           onToggle={() => setPersonsOpen(!personsOpen)}
+          right={
+            // Namen im 2D-Plan (#269) — wie das Auge bei den Kameras.
+            <button
+              onClick={toggleShowObjectLabels}
+              style={{ padding: '6px' }}
+              className="hover:bg-bc-border text-bc-muted hover:text-bc-text-bright"
+              aria-pressed={showObjectLabels}
+              title={showObjectLabels ? t('sidebar.hideObjectLabels', 'Hide names in the plan') : t('sidebar.showObjectLabels', 'Show names in the plan')}
+              aria-label={showObjectLabels ? t('sidebar.hideObjectLabels', 'Hide names in the plan') : t('sidebar.showObjectLabels', 'Show names in the plan')}
+            >
+              {showObjectLabels ? <FiEye size={15} /> : <FiEyeOff size={15} />}
+            </button>
+          }
         />
         {personsOpen && (
           <div className="space-y-2 text-xs" style={{ padding: '0 14px 12px' }}>

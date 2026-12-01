@@ -4,6 +4,7 @@
 // Auswahl, Kopieren und Hinsetzen ohne Oberflaeche pruefbar sind.
 import type { ReferencePerson, VenueCamera } from '../types';
 import { SITZFLAECHE_M } from './personGestalt';
+import { gruppenNeuVergeben } from './anordnen';
 
 export interface Auswahl {
   cameraIds: string[];
@@ -116,6 +117,8 @@ export interface EinfuegeKontext {
   /** Anzahl Kameras im Plan — fuer Name und Farbe der neuen. */
   kameraZahl: number;
   farben: readonly string[];
+  /** Neue Gruppenkennung fuer mitkopierte Gruppen; ohne sie fallen Gruppen weg. */
+  gruppeId?: () => string;
 }
 
 /**
@@ -152,9 +155,10 @@ export function einfuegen(clip: Zwischenablage, k: EinfuegeKontext): { cameras: 
     const kopie: ReferencePerson = { ...p, id: neueId.get(p.id)!, label, x: x(p.x), y: y(p.y), locked: false };
     if (stuhl) kopie.seatedOn = stuhl;
     else delete kopie.seatedOn;
+    if (!k.gruppeId) delete kopie.groupId;
     return kopie;
   });
-  return { cameras, persons };
+  return { cameras, persons: k.gruppeId ? gruppenNeuVergeben(persons, k.gruppeId) : persons };
 }
 
 // ── Sitzplaetze ─────────────────────────────────────────────────────────────

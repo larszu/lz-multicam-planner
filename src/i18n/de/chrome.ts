@@ -12,6 +12,8 @@ export const chrome: Record<string, string> = {
   'app.menu.deleteKey': 'Entf',
   'app.menu.deleteSelection': 'Auswahl löschen',
   'app.menu.deleteSelectionN': '{n} ausgewählte löschen',
+  'app.menu.group': 'Gruppieren',
+  'app.menu.ungroup': 'Gruppierung aufheben',
   'app.menu.redo': 'Wiederherstellen',
   'app.menu.tools': 'Werkzeuge',
   'app.menu.view': 'Ansicht',
