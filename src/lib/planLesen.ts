@@ -22,6 +22,7 @@ import {
   type PlanErkennungOptionen,
 } from '../avplan/floorplan';
 import type { PlanQuelle } from './planQuelle';
+import { ohneEbenen } from './planBearbeiten';
 
 // Derselbe Worker wie beim Laden des Plans (usePlanLaden). Er wird hier
 // eigens gesetzt, damit die Erkennung auch dann laeuft, wenn der Plan aus
@@ -42,11 +43,20 @@ function dxfText(d: Uint8Array): string {
  */
 const atmen = () => new Promise<void>((weiter) => setTimeout(weiter, 0));
 
-export async function planAusQuelle(q: PlanQuelle, optionen: PlanErkennungOptionen = {}): Promise<ErkannterPlan> {
+/**
+ * `ausgeblendet`: DXF-Ebenen, die im Plan aus sind. Was man nicht sieht,
+ * wird auch nicht zur Wand — sonst kaemen Moebel- oder Bemassungsebenen,
+ * die man eben weggeklickt hat, als Waende zurueck (#223).
+ */
+export async function planAusQuelle(
+  q: PlanQuelle,
+  optionen: PlanErkennungOptionen = {},
+  ausgeblendet: readonly string[] = [],
+): Promise<ErkannterPlan> {
   await atmen();
   const zeichnung =
     q.art === 'dxf'
-      ? dxfLesen(dxfText(q.daten))
+      ? ohneEbenen(dxfLesen(dxfText(q.daten)), ausgeblendet)
       : await pdfVektorLesen(pdfjsLib as unknown as PdfVektorModul, q.daten, q.seite, {
           // Einrichtung, Kuechentechnik und Fremd-Importe gar nicht erst
           // lesen: auf dem groessten Testplan sind das 92 % aller Pfade und

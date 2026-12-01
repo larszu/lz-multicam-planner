@@ -35,7 +35,7 @@ template or a floor plan, and the first camera is one click away.
 </picture>
 <b>Floor plan with real field of view.</b> Drag a camera into place; its cone
 shows the frame width at the focus distance, the depth-of-field band shows what
-is sharp. Import an image, PDF or DXF floor plan, calibrate it with two points, turn it and fix it in place.
+is sharp. Import an image, PDF or DXF floor plan, calibrate it with two points, turn it and fix it in place. DXF layers can be hidden one by one or taken over as walls; file name and scale appear on the camera map. A DWG is not read directly — the app says how to save it as DXF (CAD program, ODA File Converter or LibreCAD).
 </td>
 <td width="50%" valign="top">
 <picture>

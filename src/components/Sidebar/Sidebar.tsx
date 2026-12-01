@@ -2619,7 +2619,7 @@ export default function Sidebar() {
         />
         {bgOpen && (
           <div className="space-y-2 text-xs" style={{ padding: '0 14px 12px' }}>
-            <input ref={fileInputRef} type="file" accept={planAccept({ pdf: true, dxf: true })} className="hidden" onChange={handleBgUpload} />
+            <input ref={fileInputRef} type="file" accept={`${planAccept({ pdf: true, dxf: true })},.dwg`} className="hidden" onChange={handleBgUpload} />
             <button
               onClick={() => fileInputRef.current?.click()}
               className="flex items-center gap-1 px-2 py-1 bg-bc-accent/20 text-bc-accent text-xs hover:bg-bc-accent/30 w-full justify-center"

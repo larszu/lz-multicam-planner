@@ -74,7 +74,7 @@ export function usePlanLaden() {
         alert(
           t(
             'sidebar.planDrop.dwg',
-            'DWG cannot be read directly. Export the drawing as DXF (File → Save as → DXF), or convert it with the free ODA File Converter — a DXF keeps walls, dimensions and room stamps.',
+            'DWG cannot be read directly. Save the drawing as DXF in your CAD program (File → Save as → DXF), or convert it for free with the ODA File Converter or LibreCAD (open the DWG, File → Save as → DXF). A DXF keeps walls, layers, dimensions and room stamps.',
           ),
         );
         return;
