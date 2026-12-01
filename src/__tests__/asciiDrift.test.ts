@@ -58,12 +58,14 @@ const HARMLOS = new Set(
     'neues', 'neuen', 'aktuell', 'aktuelle', 'aktuellem', 'dauerhaft',
     'genaue', 'bauen', 'frequenz', 'steuerung', 'teuerste', 'aktuellen', 'steuert', 'gesteuert',
     'ferngesteuert', 'übersteuert', 'ansteuerung', 'kamerasteuerung', 'schauen',
-    'aktueller', 'aktuelles', 'blaue',
+    'aktueller', 'aktuelles', 'blaue', 'gesamtdauer',
     // Englisch und Bezeichner, die als Text auftauchen
     'venueexchange', 'importvenueexchange', 'parsevenueexchange', 'venue',
     'returndue', 'due', 'value', 'values', 'postovalue', 'valuetopos',
     'cornflowerblue', 'blue', 'true', 'issue', 'unique', 'query', 'request', 'requests', 'requested',
     'does', 'goes', 'sequence', 'continue', 'guess', 'guessed', 'guesses',
+    // Cue: Fachwort der Regie fuer einen Ablaufpunkt (#270)
+    'cue', 'cues', 'cueseconds',
     // Ein Paar fuer sich ist nie ein deutsches Wort — es kommt aus einer
     // UUID, einer Farbe oder einem Pfad.
     'ae', 'oe', 'ue',

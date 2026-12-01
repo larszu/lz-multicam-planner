@@ -984,6 +984,8 @@ export interface Shot {
   thumbnail?: string;
   /** Regie-/Kamera-Notiz. */
   note?: string;
+  /** Standzeit auf Program in der Durchlaufprobe (#270). Ohne Angabe 5 s. */
+  cueSeconds?: number;
 }
 
 export interface Shotlist {
