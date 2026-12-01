@@ -1,6 +1,7 @@
 import { useStore, APP_VERSION, hatZwischenablage } from '../../store/useStore';
 import { auswahlGroesse, bereinigt } from '../../utils/auswahl';
-import { FiCamera, FiBox, FiSliders, FiSave, FiUpload, FiDownload, FiX, FiCheck, FiMap, FiMapPin, FiPlus, FiSettings, FiRotateCcw, FiRotateCw, FiCopy, FiClipboard, FiTrash2, FiSun } from 'react-icons/fi';
+import { FiCamera, FiBox, FiSliders, FiSave, FiUpload, FiDownload, FiX, FiCheck, FiMap, FiMapPin, FiPlus, FiSettings, FiRotateCcw, FiRotateCw, FiCopy, FiClipboard, FiTrash2, FiSun, FiLink, FiLink2 } from 'react-icons/fi';
+import { gruppenLage } from '../../utils/anordnen';
 import { history, useHistoryState } from '../../store/history';
 import { toVenueExchange, parseVenueExchange } from '../../utils/venueExchange';
 import { cameraListOf, buildAvPlanExport } from '../../store/avplanExport';
@@ -73,6 +74,8 @@ export default function Header({
   const { venue, projectVersion, lastSavedVersion, newProject, editGroups, setEditMode, avForeign, showForeign, toggleShowForeign } = useStore();
   const { canUndo, canRedo } = useHistoryState();
   const ausgewaehlt = useStore((s) => auswahlGroesse(bereinigt(s.auswahl, s.cameras, s.persons)));
+  const kannGruppieren = useStore((s) => gruppenLage(s.auswahl.personIds, s.persons).gruppieren);
+  const kannAufloesen = useStore((s) => gruppenLage(s.auswahl.personIds, s.persons).aufloesen);
   const modKey = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
   const hasForeignLighting = !!(avForeign.lighting && Array.isArray((avForeign.lighting as { fixtures?: unknown }).fixtures) && (avForeign.lighting as { fixtures: unknown[] }).fixtures.length > 0);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -479,6 +482,12 @@ export default function Header({
               </MenuItem>
               <MenuItem icon={<FiTrash2 size={13} />} disabled={ausgewaehlt === 0} onClick={() => { close(); useStore.getState().auswahlLoeschen(); }} note={t('app.menu.deleteKey', 'Del')}>
                 {ausgewaehlt > 1 ? format(t('app.menu.deleteSelectionN', 'Delete {n} selected'), { n: ausgewaehlt }) : t('app.menu.deleteSelection', 'Delete selected')}
+              </MenuItem>
+              <MenuItem icon={<FiLink size={13} />} disabled={!kannGruppieren} onClick={() => { close(); useStore.getState().auswahlGruppieren(); }} note={`${modKey}+G`}>
+                {t('app.menu.group', 'Group')}
+              </MenuItem>
+              <MenuItem icon={<FiLink2 size={13} />} disabled={!kannAufloesen} onClick={() => { close(); useStore.getState().gruppeAufheben(); }} note={`${modKey}+Shift+G`}>
+                {t('app.menu.ungroup', 'Ungroup')}
               </MenuItem>
               <MenuSeparator />
               <MenuHeading>{t('header.editMode', 'Edit mode')}</MenuHeading>

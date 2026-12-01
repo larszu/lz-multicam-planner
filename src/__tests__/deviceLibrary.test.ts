@@ -375,6 +375,28 @@ describe('store against a mocked server', () => {
     expect(serverReasonText(en, { status: 500, code: 'server' })).toMatch(/internal error.*\(HTTP 500 · server\)$/);
   });
 
+  it('only a credentials code means wrong-credentials; other 403s keep status and code (#156)', async () => {
+    const { signIn } = await import('../utils/deviceLibraryClient');
+    const fall = async (body: unknown, status: number) => {
+      fetchMock.mockResolvedValueOnce(json(body, {}, status));
+      return signIn('https://x.test', 'a@b.de', 'pw');
+    };
+    expect(await fall({ code: 'csrf-failed' }, 403)).toMatchObject({ kind: 'error', code: 'server' });
+    expect(await fall({ code: 'INVALID_EMAIL_OR_PASSWORD' }, 401)).toMatchObject({ code: 'wrong-credentials' });
+    expect(await fall({ code: 'INVALID_PASSWORD' }, 403)).toMatchObject({ code: 'wrong-credentials' });
+    expect(await fall({}, 401)).toMatchObject({ code: 'wrong-credentials' });
+
+    const { useDeviceLibrary, registerOwnItems } = await import('../library/store');
+    useDeviceLibrary.getState().setAutoUpload(false);
+    registerOwnItems(() => [{ kind: 'camera', camera: eigeneKamera }]);
+    anmelden();
+    await useDeviceLibrary.getState().signIn('a@b.de', 'pw');
+    fetchMock.mockResolvedValueOnce(json({ error: 'csrf-failed' }, {}, 403));
+    await useDeviceLibrary.getState().uploadOwn({ force: true });
+    expect(useDeviceLibrary.getState().error).toBe('server');
+    expect(useDeviceLibrary.getState().errorDetail).toEqual({ status: 403, code: 'csrf-failed' });
+  });
+
   it('an entry the route would refuse is blocked locally and does not sink the others', async () => {
     const { useDeviceLibrary, registerOwnItems } = await import('../library/store');
     const ohneHersteller: Camera = { ...eigeneKamera, id: 'custom-cam-leer', manufacturer: '  ' };

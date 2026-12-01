@@ -183,8 +183,30 @@ otherwise. The paths that remain:
    recommended route and the one every CAD office already has.
 2. Any CAD application exports DXF directly (`SAVEAS` → DXF in AutoCAD,
    `Datei → Speichern unter` in BricsCAD, ArchiCAD and Vectorworks).
+   **LibreCAD** (free) opens a DWG and saves it as DXF too — as a separate
+   program it may be GPL; nothing of it goes into this app.
 3. A paid DWG SDK (Open Design Alliance membership, Teigha) would allow direct
    reading. That is a licence decision, not a technical one.
 
-Until one of those is taken, dropping a `.dwg` file says what it is and names
-the converter instead of failing silently.
+Checked again 2026-12-01 (#223): `@mlightcad/libredwg-web`,
+`libredwg-web-ts` and `@cadview/dwg` are LibreDWG builds and GPL — out.
+`@node-projects/acad-ts` (MIT, a TypeScript port of ACadSharp, reads DWG
+R13–R2018 and writes ASCII DXF, no dependencies) would fit the licence: DWG
+in, DXF text out, then the existing DXF path. It is not bundled yet: about
+7 MB unpacked, 23 stars, and it has not been run against a real venue DWG
+here. Taking it means loading it lazily (only when a `.dwg` is dropped) and
+checking it against real drawings first.
+
+Until then, dropping or picking a `.dwg` file says what it is and names the
+converters instead of failing silently.
+
+## DXF layers
+
+*Floor plan → DXF layers* lists every layer with its line count. Unticking a
+layer redraws the plan without it, and the wall detection ignores it as well —
+hidden furniture or dimension layers do not come back as walls. The layer
+icon next to a layer takes its straight lines over as walls (one wall per
+line, duplicates and lines under 30 cm left out, door swings and arcs
+skipped), where the plan lies right now. That is for drawings whose wall
+layer holds single lines; double wall lines come out better through the
+wall detection.

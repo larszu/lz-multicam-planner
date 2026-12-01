@@ -300,6 +300,8 @@ export interface ReferencePerson {
   seatedOn?: string;
   /** Hoehe der Sitzflaeche dieses Stuhls in Metern. */
   seatHeight?: number;
+  /** Gruppe (#269): wer dieselbe Kennung traegt, wird zusammen ausgewaehlt und bewegt. */
+  groupId?: string;
 }
 
 // ── Background floor plan ──

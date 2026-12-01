@@ -101,7 +101,7 @@ export const sidebar: Record<string, string> = {
   'sidebar.form.cropFactor': 'Crop-Faktor',
 
   'sidebar.planDrop.dwg':
-    'DWG lässt sich nicht direkt lesen. Die Zeichnung als DXF exportieren (Datei → Speichern unter → DXF) oder mit dem kostenlosen ODA File Converter umwandeln — ein DXF behält Wände, Bemaßung und Raumstempel.',
+    'DWG lässt sich nicht direkt lesen. Die Zeichnung im CAD-Programm als DXF speichern (Datei → Speichern unter → DXF) oder kostenlos mit dem ODA File Converter oder LibreCAD umwandeln (DWG öffnen, Datei → Speichern unter → DXF). Ein DXF behält Wände, Ebenen, Bemaßung und Raumstempel.',
 
   // ── Plan-Erkennung (plan.detect.*) ──
   'plan.detect.title': 'Wände und Bühnen',
@@ -296,6 +296,8 @@ export const sidebar: Record<string, string> = {
   'sidebar.objTable': 'Tisch',
   'sidebar.objLectern': 'Rednerpult',
   'sidebar.hideAllFov': 'Bildwinkel aller Kameras ausblenden',
+  'sidebar.hideObjectLabels': 'Namen im Plan ausblenden',
+  'sidebar.showObjectLabels': 'Namen im Plan zeigen',
   'sidebar.showAllFov': 'Bildwinkel aller Kameras einblenden',
   'sidebar.hideDof': 'Schärfebereich ausblenden',
   'sidebar.showDof': 'Schärfebereich im Grundriss zeigen',
@@ -531,6 +533,9 @@ export const sidebar: Record<string, string> = {
   'sidebar.cam.path.title': 'Form des Fahrwegs: Die Kamera fährt darauf, ihr Sichtkegel fährt mit.',
   'sidebar.plan.layers': 'DXF-Ebenen ({shown} von {total} sichtbar)',
   'sidebar.plan.layersHiddenOffline': '{n} DXF-Ebenen ausgeblendet. Die DXF noch einmal hereinziehen, um die Ebenen zu ändern.',
+  'sidebar.plan.layerWalls.confirm': '{n} Linien der Ebene „{layer}“ als Wände übernehmen?',
+  'sidebar.plan.layerWalls.none': 'Die Ebene „{layer}“ hat keine geraden Linien, die lang genug für Wände sind.',
+  'sidebar.plan.layerWalls.title': 'Linien von „{layer}“ als Wände übernehmen',
   'sidebar.plan.layersOffline': 'Die DXF noch einmal hereinziehen, um ihre Ebenen ein- oder auszublenden.',
   'sidebar.plan.lock.title': 'Grundriss feststellen, damit er nicht versehentlich verschoben, skaliert oder gedreht wird',
   'sidebar.plan.lock': 'Feststellen',

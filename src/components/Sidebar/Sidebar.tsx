@@ -2453,7 +2453,7 @@ export default function Sidebar() {
     pixelsPerMeter, setPixelsPerMeter,
     addStage, removeStage, updateStage,
     persons, addPerson, addStageObject, removePerson, updatePerson, seatPerson,
-    auswahl, setAuswahl, auswahlUmschalten,
+    auswahl, setAuswahl, auswahlUmschalten, showObjectLabels, toggleShowObjectLabels,
     backgroundPlan, setBackgroundPlan,
     walls, addWall, removeWall, updateWall, wallSnap, setWallSnap,
   } = useStore();
@@ -2619,7 +2619,7 @@ export default function Sidebar() {
         />
         {bgOpen && (
           <div className="space-y-2 text-xs" style={{ padding: '0 14px 12px' }}>
-            <input ref={fileInputRef} type="file" accept={planAccept({ pdf: true, dxf: true })} className="hidden" onChange={handleBgUpload} />
+            <input ref={fileInputRef} type="file" accept={`${planAccept({ pdf: true, dxf: true })},.dwg`} className="hidden" onChange={handleBgUpload} />
             <button
               onClick={() => fileInputRef.current?.click()}
               className="flex items-center gap-1 px-2 py-1 bg-bc-accent/20 text-bc-accent text-xs hover:bg-bc-accent/30 w-full justify-center"
@@ -3094,6 +3094,19 @@ export default function Sidebar() {
           count={persons.length}
           open={personsOpen}
           onToggle={() => setPersonsOpen(!personsOpen)}
+          right={
+            // Namen im 2D-Plan (#269) — wie das Auge bei den Kameras.
+            <button
+              onClick={toggleShowObjectLabels}
+              style={{ padding: '6px' }}
+              className="hover:bg-bc-border text-bc-muted hover:text-bc-text-bright"
+              aria-pressed={showObjectLabels}
+              title={showObjectLabels ? t('sidebar.hideObjectLabels', 'Hide names in the plan') : t('sidebar.showObjectLabels', 'Show names in the plan')}
+              aria-label={showObjectLabels ? t('sidebar.hideObjectLabels', 'Hide names in the plan') : t('sidebar.showObjectLabels', 'Show names in the plan')}
+            >
+              {showObjectLabels ? <FiEye size={15} /> : <FiEyeOff size={15} />}
+            </button>
+          }
         />
         {personsOpen && (
           <div className="space-y-2 text-xs" style={{ padding: '0 14px 12px' }}>
