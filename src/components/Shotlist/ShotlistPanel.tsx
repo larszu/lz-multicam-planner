@@ -4,12 +4,18 @@ import {
   FiChevronLeft,
   FiChevronRight,
   FiDownload,
+  FiFilm,
+  FiPause,
   FiPlay,
   FiPlus,
   FiPrinter,
   FiSquare,
   FiTrash2,
+  FiX,
 } from 'react-icons/fi';
+import { useRehearsal } from './useRehearsal';
+import { useMixerFollow } from '../../store/bridgeLive';
+import { MAX_CUE_SECONDS, MIN_CUE_SECONDS, cueSeconds, formatClock } from '../../utils/rehearsal';
 import { useStore } from '../../store/useStore';
 import { captureCurrentShot } from '../../utils/captureShot';
 import {
@@ -77,6 +83,14 @@ export default function ShotlistPanel() {
   // ab, damit sich zwei Interpolationen nicht gegenseitig ueberschreiben.
   const cancelRef = useRef<(() => void) | null>(null);
   const playingRef = useRef(false);
+
+  // Durchlaufprobe (#270): Shots als Cues, PGM/PVW schalten wie am Mischer.
+  const probe = useRehearsal(shots);
+  // Folgt der Planer einem echten Mischer, schaltet er Program nicht selbst.
+  const mixerFollow = useMixerFollow(cameras);
+  const probeGesperrt = mixerFollow?.extern === true;
+  const { active: probeActive, step: probeStep } = probe;
+  const camLabel = useCallback((id: string | null) => cameras.find((c) => c.id === id)?.label ?? '—', [cameras]);
 
   const stopTransition = useCallback(() => {
     cancelRef.current?.();
@@ -157,11 +171,12 @@ export default function ShotlistPanel() {
   const step = useCallback(
     (dir: 1 | -1) => {
       if (shots.length === 0) return;
+      if (probeActive) { probeStep(dir); return; }
       stopPlayback();
       const next = stepShotIndex(indexOfShot(shots, currentShotId), shots.length, dir);
       if (next >= 0) goToShot(shots[next]);
     },
-    [currentShotId, goToShot, shots, stopPlayback],
+    [currentShotId, goToShot, probeActive, probeStep, shots, stopPlayback],
   );
 
   /** Sequenz ab dem aktuellen (oder ersten) Shot abspielen. */
@@ -253,7 +268,10 @@ export default function ShotlistPanel() {
         <select
           aria-label={t('shotlist.pick', 'Shotlist')}
           value={activeShotlistId ?? ''}
-          onChange={(e) => setActiveShotlist(e.target.value || null)}
+          onChange={(e) => {
+            probe.exit();
+            setActiveShotlist(e.target.value || null);
+          }}
           className="border border-bc-border bg-bc-panel-raised px-1.5 py-1 text-xs text-bc-text-bright max-w-[45%] flex-1 min-w-0"
         >
           {shotlists.length === 0 && <option value="">{t('shotlist.none', '— no shotlist —')}</option>}
@@ -289,6 +307,7 @@ export default function ShotlistPanel() {
               { name: list.name, count: list.shots.length },
             ))) {
               stopPlayback();
+              probe.exit();
               removeShotlist(list.id);
             }
           }}
@@ -321,10 +340,25 @@ export default function ShotlistPanel() {
             <FiSquare size={13} />
           </button>
         ) : (
-          <button className={btn} onClick={play} disabled={shots.length === 0} title={t('shotlist.playSequence', 'Play the sequence')}>
+          <button className={btn} onClick={play} disabled={shots.length === 0 || probe.active} title={t('shotlist.playSequence', 'Play the sequence')}>
             <FiPlay size={13} />
           </button>
         )}
+        <button
+          className={`${btn} flex items-center gap-1 ${probe.active ? 'border-bc-accent text-bc-accent-text' : ''}`}
+          onClick={() => {
+            if (probe.active) { probe.exit(); return; }
+            stopPlayback();
+            probe.start();
+          }}
+          disabled={!probe.active && (shots.length === 0 || probeGesperrt)}
+          aria-pressed={probe.active}
+          title={probeGesperrt
+            ? t('shotlist.rehearse.locked', 'A real mixer is being followed - the rehearsal does not switch it')
+            : t('shotlist.rehearse.title', 'Rehearse the show: each shot is a cue, cut to Program in order with Preview and tally following')}
+        >
+          <FiFilm size={13} /> {t('shotlist.rehearse', 'Rehearse')}
+        </button>
 
         <div className="w-px h-4 bg-bc-border" />
 
@@ -342,6 +376,55 @@ export default function ShotlistPanel() {
 
         <span className="ml-auto text-[10px] text-bc-dim">Q / E</span>
       </div>
+
+      {probe.active && (
+        <div data-rehearsal className="px-2 py-1.5 border-b border-bc-border shrink-0 space-y-1">
+          <div className="flex items-center gap-1.5">
+            <button className={btn} onClick={() => probe.step(-1)} title={t('shotlist.rehearse.prev', 'Previous cue (Q)')}>
+              <FiChevronLeft size={13} />
+            </button>
+            {probe.running ? (
+              <button className={btn} onClick={probe.pause} title={t('shotlist.rehearse.pause', 'Pause the rehearsal')}>
+                <FiPause size={13} />
+              </button>
+            ) : (
+              <button className={btn} onClick={probe.play} title={t('shotlist.rehearse.play', 'Run the rehearsal')}>
+                <FiPlay size={13} />
+              </button>
+            )}
+            <button className={btn} onClick={() => probe.step(1)} title={t('shotlist.rehearse.next', 'Next cue (E)')}>
+              <FiChevronRight size={13} />
+            </button>
+            <span className="text-[11px] text-bc-text-bright tabular-nums">
+              {format(t('shotlist.rehearse.cue', 'Cue {n}/{count}'), { n: probe.state.cueIndex + 1, count: probe.timeline.cues.length })}
+            </span>
+            <span className="text-[10px] font-bold px-1 border border-bc-signal text-bc-text-bright">PGM {camLabel(probe.state.programId)}</span>
+            {probe.state.previewId && (
+              <span className="text-[10px] font-bold px-1 border border-bc-green text-bc-text-bright">PVW {camLabel(probe.state.previewId)}</span>
+            )}
+            <span className="ml-auto text-[10px] text-bc-muted tabular-nums" title={t('shotlist.rehearse.clock', 'Elapsed / total running time')}>
+              {formatClock(probe.time)} / {formatClock(probe.timeline.total)}
+            </span>
+            <button className={btn} onClick={probe.exit} title={t('shotlist.rehearse.exit', 'End the rehearsal')}>
+              <FiX size={13} />
+            </button>
+          </div>
+          <div className="h-1 bg-bc-sunken overflow-hidden" aria-hidden>
+            <div
+              className="h-full bg-bc-accent"
+              style={{ width: `${probe.timeline.total > 0 ? Math.min(100, (probe.time / probe.timeline.total) * 100) : 0}%` }}
+            />
+          </div>
+          {probe.warnings.map((w) => (
+            <div key={`${w.cueIndex}-${w.cameraId}`} className="text-[10px] text-bc-yellow-text">
+              {format(
+                t('shotlist.rehearse.reposition', 'Cue {n}: {cam} needs {need} s to move into its shot but is off air for only {have} s'),
+                { n: w.cueIndex + 1, cam: camLabel(w.cameraId), need: w.need, have: Math.round(w.available * 10) / 10 },
+              )}
+            </div>
+          ))}
+        </div>
+      )}
 
       {hint && (
         <div className="px-2 py-1 text-[10px] border-b border-bc-border shrink-0">
@@ -362,6 +445,7 @@ export default function ShotlistPanel() {
 
         {shots.map((shot, i) => {
           const isCurrent = shot.id === currentShotId;
+          const isProbePvw = probe.active && shot.id === probe.state.previewShotId;
           const shotCam = cameras.find((c) => c.id === shot.cameraId);
           const camGone = !shotCam;
           const secs = transitionSeconds(shot.transition, shot.transitionSeconds);
@@ -392,11 +476,16 @@ export default function ShotlistPanel() {
                 setDropIndex(null);
               }}
               className={` border overflow-hidden cursor-pointer transition-colors ${
-                isCurrent ? 'border-bc-accent bg-bc-accent/10' : 'border-bc-border bg-bc-dark hover:border-bc-accent/50'
+                probe.active && isCurrent
+                  ? 'border-bc-signal bg-bc-accent/10'
+                  : isProbePvw
+                    ? 'border-bc-green bg-bc-dark'
+                    : isCurrent ? 'border-bc-accent bg-bc-accent/10' : 'border-bc-border bg-bc-dark hover:border-bc-accent/50'
               } ${dropIndex === i && dragIndex !== null && dragIndex !== i ? 'ring-1 ring-bc-accent' : ''} ${
                 dragIndex === i ? 'opacity-50' : ''
               }`}
               onClick={() => {
+                if (probe.active) { probe.seekCue(i); return; }
                 stopPlayback();
                 goToShot(shot);
               }}
@@ -505,6 +594,27 @@ export default function ShotlistPanel() {
                       <FiTrash2 size={12} />
                     </button>
                   </div>
+                  {probe.active && (
+                    <label className="flex items-center gap-1 px-1 text-[11px] text-bc-muted" onClick={(e) => e.stopPropagation()}>
+                      {t('shotlist.rehearse.hold', 'On air')}
+                      <input
+                        type="number"
+                        min={MIN_CUE_SECONDS}
+                        max={MAX_CUE_SECONDS}
+                        step={0.5}
+                        value={cueSeconds(shot)}
+                        onChange={(e) => {
+                          const v = parseFloat(e.target.value);
+                          if (list && Number.isFinite(v)) {
+                            updateShot(list.id, shot.id, { cueSeconds: Math.max(MIN_CUE_SECONDS, Math.min(MAX_CUE_SECONDS, v)) });
+                          }
+                        }}
+                        className="w-14 bg-bc-panel border border-bc-border px-1 py-0.5 text-[11px] text-bc-text-bright"
+                        title={t('shotlist.rehearse.holdTitle', 'How long this shot stays on Program in the rehearsal, in seconds')}
+                      />
+                      s
+                    </label>
+                  )}
                   <input
                     value={shot.note ?? ''}
                     placeholder={t('shotlist.notePlaceholder', 'Note…')}
