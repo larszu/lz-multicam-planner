@@ -79,6 +79,13 @@ export const preview: Record<string, string> = {
   // ── ExportPanel: summary + status ──
   'preview.export.notes': 'NOTIZEN',
   'preview.export.allCameras': 'ALLE KAMERAS IM PROJEKT',
+  'preview.export.report.title': 'Export unvollständig',
+  'preview.export.report.unknownCamera': 'Kameramodell nicht im Katalog',
+  'preview.export.report.unknownLens': 'Objektiv nicht im Katalog',
+  'preview.export.report.imageFailed': 'Bild ließ sich nicht schreiben',
+  'preview.export.report.skipped': 'Nicht exportiert ({n}):',
+  'preview.export.report.missingTiles': 'Exportiert, aber ohne diese Bilder:',
+  'preview.export.report.contextHint': 'Das 3D-Bild ließ sich nicht aufnehmen: Die 3D-Ansicht war nicht bereit, oder die Grafikkarte hat ihren WebGL-Kontext verworfen. Die 3D-Ansicht baut sich selbst neu auf – gleich noch einmal exportieren.',
   'preview.export.noCameras': 'Keine Kameras zum Exportieren. Zuerst eine Kamera hinzufügen.',
   'preview.export.generating': 'Export wird erstellt…',
   // Die beiden Schrittknöpfe am Objektiv-Regler.

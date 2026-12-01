@@ -26,6 +26,7 @@ import { groundHeightAt, stageColor, stageFaces, stageLabelAnchor, stageOpacity 
 import { alphaSuffix, shadeHex } from '../../utils/color';
 import { format, translate } from '../../i18n';
 import { getKameraLook, render3D } from '../Render3D/kameraBild3d';
+import { canvasIstLeer } from '../Render3D/kontextVerlust';
 import {
   DEFAULT_PATTERN_ROWS,
   paintWallSurface,
@@ -1091,5 +1092,7 @@ export const KAMERABLICK_LOOK_KEY = 'multicam-preview-look';
 export function kameraBildGerendert(camId: string, cssW: number): HTMLCanvasElement | null {
   if (getKameraLook(KAMERABLICK_LOOK_KEY) !== 'rendered') return null;
   const c = document.createElement('canvas');
-  return render3D(camId, c, cssW, 1, 'gross') ? c : null;
+  // Ein leeres (schwarzes) Bild kommt aus einem verlorenen Kontext (#268) —
+  // dann die 2D-Zeichnung statt eines schwarzen Kamerabilds.
+  return render3D(camId, c, cssW, 1, 'gross') && !canvasIstLeer(c) ? c : null;
 }

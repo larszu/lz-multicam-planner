@@ -26,6 +26,7 @@ import { mountTypeLabel } from '../../i18n/mount';
 import { amZiel, shotSizeLabel, zielPunkt } from '../../utils/kameraZiel';
 import { renderSelectedCameraView } from '../Preview/cameraViewRenderer';
 import { bedarf3DAnfordern, bereit3D, warteAuf3D } from '../Render3D/kameraBild3d';
+import { exportBericht, type ExportEintrag, type ExportErgebnis, type ExportKachel } from '../../utils/exportBericht';
 
 export type ExportMode = 'current' | 'all' | 'widetele' | 'all-widetele';
 
@@ -86,10 +87,12 @@ export default function ExportPanel() {
   }, []);
 
   /** Render a single export PNG for a given camera + optional focal length override. */
-  const renderOne = useCallback(async (targetCam: VenueCamera, opts?: { focalOverride?: number; variantLabel?: string }) => {
+  const renderOne = useCallback(async (targetCam: VenueCamera, opts?: { focalOverride?: number; variantLabel?: string }): Promise<ExportErgebnis> => {
     const camDef = getCameraById(targetCam.cameraId, useStore.getState().customCameras);
     const lensDef = getLensById(targetCam.lensId, useStore.getState().customLenses);
-    if (!camDef || !lensDef) return;
+    // Nicht still abbrechen (#268): der Aufrufer meldet, was fehlt.
+    if (!camDef) return { ok: false, grund: 'camera' };
+    if (!lensDef) return { ok: false, grund: 'lens' };
 
     const focalLength = opts?.focalOverride ?? targetCam.focalLength;
     const sensor = getEffectiveSensor(camDef, lensDef, targetCam.useSpeedbooster, targetCam.sensorModeIndex, targetCam.activeMount, targetCam.lensAdapterId);
@@ -216,6 +219,9 @@ export default function ExportPanel() {
     const plan2D = capture2DCanvas();
     const view3D = capture3DCanvas();
     const previewCanvas = capturePreviewCanvas();
+    const fehlend: ExportKachel[] = [];
+    if (!plan2D) fehlend.push('2d');
+    if (!view3D) fehlend.push('3d');
 
     drawTile(plan2D, padding, headerH + padding, t('preview.export.tile2d', '2D plan'));
     drawTile(view3D, padding * 2 + tileW, headerH + padding, t('preview.export.tile3d', '3D view'));
@@ -575,22 +581,23 @@ export default function ExportPanel() {
 
     // ── Download ──
     const filename = `${targetCam.label.replace(/\s+/g, '_')}${opts?.variantLabel ? `_${opts.variantLabel.replace(/\s+/g, '_')}` : ''}_${venue.name.replace(/[^a-zA-Z0-9_-]/g, '_')}.png`;
-    await new Promise<void>((resolve) => {
+    const geschrieben = await new Promise<boolean>((resolve) => {
       out.toBlob((blob) => {
-        if (!blob) { resolve(); return; }
+        if (!blob) { resolve(false); return; }
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
         a.download = filename;
         a.click();
         URL.revokeObjectURL(url);
-        resolve();
+        resolve(true);
       }, 'image/png');
     });
 
     // ── Restore overrides ──
     if (needFocalChange) useStore.getState().updateCamera(targetCam.id, { focalLength: originalFocal });
     if (needSelectionChange) useStore.getState().selectCamera(originalSelected);
+    return geschrieben ? { ok: true, fehlend } : { ok: false, grund: 'image' };
   }, [cameras, venue, capture2DCanvas, capture3DCanvas, capturePreviewCanvas, waitForPaint, t]);
 
   const generateExport = useCallback(async (mode: ExportMode = 'current') => {
@@ -648,13 +655,16 @@ export default function ExportPanel() {
 
     setExportProgress({ current: 0, total: jobs.length });
 
+    const bericht: ExportEintrag[] = [];
     try {
       for (let i = 0; i < jobs.length; i++) {
         setExportProgress({ current: i + 1, total: jobs.length });
-        await renderOne(jobs[i].cam, {
+        const ergebnis = await renderOne(jobs[i].cam, {
           focalOverride: jobs[i].focalOverride,
           variantLabel: jobs[i].variantLabel,
         });
+        const v = jobs[i].variantLabel;
+        bericht.push({ label: v ? `${jobs[i].cam.label} (${v})` : jobs[i].cam.label, ergebnis });
       }
     } finally {
       // Restore original selection (renderOne handles per-camera restore but final
@@ -666,6 +676,8 @@ export default function ExportPanel() {
       setExporting(false);
       setExportProgress({ current: 0, total: 0 });
     }
+    const meldung = exportBericht(bericht, t);
+    if (meldung) alert(`${t('preview.export.report.title', 'Export incomplete')}\n\n${meldung}`);
   }, [renderOne, waitForPaint, t]);
 
   useEffect(() => {
