@@ -51,4 +51,18 @@ export const shotlist: Record<string, string> = {
   'shotlist.transitionToggle': 'Fahrtzeit umschalten (OFF / Schnell / Langsam / Manuell)',
   // #221 / #222 / #223 / #235
   'shotlist.pathAt': 'bei {m} m auf dem Fahrweg',
+  // #270 Durchlaufprobe
+  'shotlist.rehearse': 'Probe',
+  'shotlist.rehearse.title': 'Durchlaufprobe: jeder Shot ist ein Cue, der der Reihe nach auf Program geschnitten wird — Preview und Tally folgen',
+  'shotlist.rehearse.locked': 'Der Planer folgt einem echten Mischer — die Probe schaltet ihn nicht',
+  'shotlist.rehearse.prev': 'Vorheriger Cue (Q)',
+  'shotlist.rehearse.next': 'Nächster Cue (E)',
+  'shotlist.rehearse.play': 'Probe abspielen',
+  'shotlist.rehearse.pause': 'Probe anhalten',
+  'shotlist.rehearse.exit': 'Probe beenden',
+  'shotlist.rehearse.cue': 'Cue {n}/{count}',
+  'shotlist.rehearse.clock': 'Gelaufen / Gesamtdauer',
+  'shotlist.rehearse.reposition': 'Cue {n}: {cam} braucht {need} s in seinen Shot, ist aber nur {have} s off air',
+  'shotlist.rehearse.hold': 'Auf Sendung',
+  'shotlist.rehearse.holdTitle': 'Wie lange dieser Shot in der Probe auf Program steht, in Sekunden',
 };

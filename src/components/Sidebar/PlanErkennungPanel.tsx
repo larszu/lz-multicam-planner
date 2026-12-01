@@ -71,7 +71,7 @@ export default function PlanErkennungPanel() {
       try {
         if (quelle && !mitKi) {
           const t0 = Date.now();
-          const plan = await planAusQuelle(quelle);
+          const plan = await planAusQuelle(quelle, {}, backgroundPlan.hiddenLayers ?? []);
           const e = vorschauAusPlan(plan, backgroundPlan, opt, Date.now() - t0);
           nachlauf.current = { plan, neuerPlan: e.plan, venueGroesse: e.venueGroesse };
           setPlanVorschau(e.vorschau);

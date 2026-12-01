@@ -300,6 +300,8 @@ export interface ReferencePerson {
   seatedOn?: string;
   /** Hoehe der Sitzflaeche dieses Stuhls in Metern. */
   seatHeight?: number;
+  /** Gruppe (#269): wer dieselbe Kennung traegt, wird zusammen ausgewaehlt und bewegt. */
+  groupId?: string;
 }
 
 // ── Background floor plan ──
@@ -984,6 +986,8 @@ export interface Shot {
   thumbnail?: string;
   /** Regie-/Kamera-Notiz. */
   note?: string;
+  /** Standzeit auf Program in der Durchlaufprobe (#270). Ohne Angabe 5 s. */
+  cueSeconds?: number;
 }
 
 export interface Shotlist {

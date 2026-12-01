@@ -4,8 +4,8 @@
 // weiter nur Bild, Massstab und Versatz. Gedreht wird immer aus dem Bild vor
 // der ersten Drehung dieser Sitzung, damit mehrfaches Drehen nicht unscharf
 // wird.
-import { PLAN_MAX_KANTE, vektorAlsPlan, type VektorZeichnung } from '../avplan/floorplan';
-import type { BackgroundPlan } from '../types';
+import { PLAN_MAX_KANTE, pfadStrecken, vektorAlsPlan, type VektorZeichnung } from '../avplan/floorplan';
+import type { BackgroundPlan, Wall } from '../types';
 import { setPlanBild } from './planQuelle';
 
 /** Lage eines um `deg` gedrehten Plans: neue Pixelmasse und Versatz, Mitte bleibt. */
@@ -116,4 +116,54 @@ export function planMitEbenen(plan: BackgroundPlan, aus: string[]): BackgroundPl
   dxf = { ...dxf, bild: neu.src };
   setPlanBild(plan.dataUrl, neu.src);
   return { ...plan, dataUrl: neu.src, hiddenLayers: aus.length ? aus : undefined };
+}
+
+// ── DXF-Linien als Waende ──
+
+/** Kuerzere Strecken sind Bemassungsstriche, Schraffur oder Symbole. */
+export const WAND_MIN_LAENGE_M = 0.3;
+
+/**
+ * Die geraden Linien einer DXF-Ebene als Waende, in Venue-Metern — so, wie
+ * das Planbild gerade liegt. Kurven (Tuerschwenk, Bogen) bleiben draussen,
+ * doppelte Strecken werden einmal genommen. Fuer Zeichnungen, deren
+ * Wandebene einfache Linien traegt; doppelte Wandlinien erkennt die
+ * Plan-Erkennung besser.
+ */
+export function ebeneAlsWaende(
+  z: VektorZeichnung,
+  ebene: string,
+  plan: Pick<BackgroundPlan, 'widthPx' | 'heightPx' | 'scaleX' | 'scaleY' | 'offsetX' | 'offsetY'>,
+  minLaengeM = WAND_MIN_LAENGE_M,
+): Omit<Wall, 'id'>[] {
+  if (!(z.breite > 0) || !(z.hoehe > 0)) return [];
+  const fx = (plan.widthPx / z.breite) * plan.scaleX;
+  const fy = (plan.heightPx / z.hoehe) * plan.scaleY;
+  const ox = z.minX ?? 0;
+  const oy = z.minY ?? 0;
+  const welt = (q: { x: number; y: number }) => ({ x: plan.offsetX + (q.x - ox) * fx, y: plan.offsetY + (q.y - oy) * fy });
+  const r = (v: number) => Math.round(v * 1000) / 1000;
+  const gesehen = new Set<string>();
+  const out: Omit<Wall, 'id'>[] = [];
+  for (const p of z.pfade) {
+    if ((p.ebene ?? '0') !== ebene || p.kurve || !p.gezogen) continue;
+    for (const [a0, b0] of pfadStrecken(p)) {
+      const a = welt(a0);
+      const b = welt(b0);
+      if (Math.hypot(b.x - a.x, b.y - a.y) < minLaengeM) continue;
+      const k1 = `${r(a.x)},${r(a.y)}`;
+      const k2 = `${r(b.x)},${r(b.y)}`;
+      const key = k1 < k2 ? `${k1}|${k2}` : `${k2}|${k1}`;
+      if (gesehen.has(key)) continue;
+      gesehen.add(key);
+      out.push({ x1: r(a.x), y1: r(a.y), x2: r(b.x), y2: r(b.y), label: ebene });
+    }
+  }
+  return out;
+}
+
+/** Waende aus einer Ebene der DXF dieser Sitzung; null, wenn sie nicht mehr da ist. */
+export function dxfEbeneAlsWaende(plan: BackgroundPlan, ebene: string): Omit<Wall, 'id'>[] | null {
+  if (!dxf || dxf.bild !== plan.dataUrl) return null;
+  return ebeneAlsWaende(dxf.zeichnung, ebene, plan);
 }

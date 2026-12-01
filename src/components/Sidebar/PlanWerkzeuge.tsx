@@ -1,10 +1,10 @@
-// Grundriss: Quelle und Massstab, Feststellen, Drehen, DXF-Ebenen (#223).
+// Grundriss: Quelle und Massstab, Feststellen, Drehen, DXF-Ebenen, Ebene als Waende (#223).
 import { useState } from 'react';
-import { FiLock, FiRotateCcw, FiRotateCw, FiUnlock } from 'react-icons/fi';
+import { FiLayers, FiLock, FiRotateCcw, FiRotateCw, FiUnlock } from 'react-icons/fi';
 import type { BackgroundPlan } from '../../types';
 import { useTranslation, format } from '../../i18n';
 import { useStore } from '../../store/useStore';
-import { dxfEbenen, drehePlan, planMitEbenen } from '../../lib/planBearbeiten';
+import { dxfEbeneAlsWaende, dxfEbenen, drehePlan, planMitEbenen } from '../../lib/planBearbeiten';
 import { planMassstabText } from '../../utils/cameraMap';
 
 type Props = { plan: BackgroundPlan; onChange: (p: BackgroundPlan) => void };
@@ -86,6 +86,7 @@ export function PlanDrehen({ plan, onChange }: Props) {
 
 export function DxfEbenenListe({ plan, onChange }: Props) {
   const { t } = useTranslation();
+  const planUebernehmen = useStore((s) => s.planUebernehmen);
   const ebenen = dxfEbenen(plan.dataUrl);
   const aus = plan.hiddenLayers ?? [];
   if (!ebenen) {
@@ -98,11 +99,22 @@ export function DxfEbenenListe({ plan, onChange }: Props) {
       </p>
     );
   }
-  if (ebenen.length < 2) return null;
+  // Auch eine einzige Ebene bleibt sichtbar: sie laesst sich als Waende uebernehmen.
+  if (!ebenen.length) return null;
   const umschalten = (name: string) => {
     const neu = aus.includes(name) ? aus.filter((n) => n !== name) : [...aus, name];
     const p = planMitEbenen(plan, neu);
     if (p) onChange(p);
+  };
+  const alsWaende = (name: string) => {
+    const waende = dxfEbeneAlsWaende(plan, name);
+    if (!waende) return;
+    if (!waende.length) {
+      alert(format(t('sidebar.plan.layerWalls.none', 'Layer "{layer}" has no straight lines long enough to become walls.'), { layer: name }));
+      return;
+    }
+    if (!confirm(format(t('sidebar.plan.layerWalls.confirm', 'Take {n} lines of layer "{layer}" over as walls?'), { n: waende.length, layer: name }))) return;
+    planUebernehmen({ waende, buehnen: [] });
   };
   return (
     <details className="rounded-bc-m border border-bc-border bg-bc-panel-raised">
@@ -116,6 +128,15 @@ export function DxfEbenenListe({ plan, onChange }: Props) {
               <input type="checkbox" className="accent-bc-accent" checked={!aus.includes(e.name)} onChange={() => umschalten(e.name)} />
               <span className="flex-1 truncate" title={e.name}>{e.name}</span>
               <span className="tabular-nums text-bc-dim">{e.linien}</span>
+              <button
+                type="button"
+                onClick={(ev) => { ev.preventDefault(); alsWaende(e.name); }}
+                title={format(t('sidebar.plan.layerWalls.title', 'Take the lines of "{layer}" over as walls'), { layer: e.name })}
+                aria-label={format(t('sidebar.plan.layerWalls.title', 'Take the lines of "{layer}" over as walls'), { layer: e.name })}
+                className="px-1 text-bc-dim hover:text-bc-text-bright"
+              >
+                <FiLayers size={10} />
+              </button>
             </label>
           </li>
         ))}
