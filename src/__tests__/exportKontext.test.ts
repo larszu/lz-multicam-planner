@@ -3,6 +3,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { KontextWache, istLeeresBild, kontextWeg } from '../components/Render3D/kontextVerlust';
 import { exportBericht } from '../utils/exportBericht';
+import { spaltenMassstab } from '../utils/exportSpalten';
+
+describe('spaltenMassstab (Daten-Kachel laeuft nicht mehr in die Fusszeile)', () => {
+  it('passende Spalten bleiben in Originalgroesse', () => {
+    expect(spaltenMassstab(300, 400, 439, 479)).toBe(1);
+  });
+  it('zu hohe oder zu breite Spalten werden auf den Platz verkleinert', () => {
+    expect(spaltenMassstab(300, 700, 439, 479)).toBeCloseTo(479 / 700);
+    expect(spaltenMassstab(600, 300, 450, 479)).toBeCloseTo(0.75);
+  });
+  it('nie kleiner als das Minimum, leere Spalte bleibt 1', () => {
+    expect(spaltenMassstab(300, 5000, 439, 479)).toBe(0.55);
+    expect(spaltenMassstab(0, 0, 439, 479)).toBe(1);
+  });
+});
 
 const t = (_key: string, en: string) => en;
 const verlust = () => new Event('webglcontextlost', { cancelable: true });

@@ -219,8 +219,8 @@ describe('was auf dem Blatt steht, geht in den Stempel', () => {
 
 describe('die Karte zeichnet die Blöcke', () => {
   it('druckt Rigging und Comms IMMER, das Kit nur wenn es eines gibt', () => {
-    expect(panelQuelle).toMatch(/ctx\.fillText\('RIGGING'/);
-    expect(panelQuelle).toMatch(/ctx\.fillText\('COMMS'/);
+    expect(panelQuelle).toMatch(/sp\.fillText\('RIGGING'/);
+    expect(panelQuelle).toMatch(/sp\.fillText\('COMMS'/);
     expect(panelQuelle).toMatch(/if \(kit\.length > 0\) \{/);
   });
 

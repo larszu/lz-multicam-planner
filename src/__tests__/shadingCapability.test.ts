@@ -394,7 +394,7 @@ describe('der Weg ist verdrahtet', () => {
 
   it('wird auf die Karte gezeichnet', () => {
     expect(panelQuelle).toMatch(/shadingLines\(targetCam\)/);
-    expect(panelQuelle).toContain("ctx.fillText('SCHATTIERUNG', cx, cy)");
+    expect(panelQuelle).toContain("sp.fillText('SCHATTIERUNG', cx, cy)");
   });
 
   it('bleibt rein — keine Uhr, kein Store, kein IO', () => {
