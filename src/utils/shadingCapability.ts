@@ -81,7 +81,7 @@ export const BRIDGE_SOURCE = {
   file: 'packages/web-rcp/src/capabilities.ts',
   symbol: 'MODE_CAPS',
   /** Stand der Quelle, aus der diese Kopie genommen wurde. */
-  commit: 'cbf99257b64af3d60237a80436ba680fea45347d',
+  commit: '668f7c865393a0cc88d836130583562a219c18e9',
 } as const;
 
 /**
@@ -227,10 +227,9 @@ export const MODE_PAINT: Readonly<Record<ControlPath, readonly PaintFunction[]>>
   'sony-usb': ['iris', 'shutter', 'iso', 'masterGain', 'colorTemp', 'awb'],
   'sony-ptpip': ['iris', 'shutter', 'iso', 'masterGain', 'colorTemp', 'awb'],
   'sony-mnc': ['iris', 'ndFilter', 'iso', 'masterGain', 'colorTemp', 'awb'],
-  'lumix-http': [
-    'iris', 'ndFilter', 'shutter', 'iso', 'masterGain', 'masterBlack',
-    'saturation', 'whiteBalance', 'bars',
-  ],
+  // Lumix: every paint command of the bridge driver is guessed, none checked at a camera
+  // (lz-camera-bridge #306) — the bridge offers none of them, so the plan does not either.
+  'lumix-http': [],
   'canon-ccapi': ['iris', 'shutter', 'iso', 'masterGain', 'colorTemp', 'awb'],
   blackmagic: [
     'iris', 'ndFilter', 'shutter', 'masterGain', 'masterBlack', 'blackBalance',
