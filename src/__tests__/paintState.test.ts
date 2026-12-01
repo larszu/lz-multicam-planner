@@ -227,7 +227,7 @@ describe('Bedarf 63 — der Bildzustand der Position', () => {
     expect(sidebarQuelle).toMatch(/checkPaint\(cam, cameras\)/);
     // Der Bildzustand steht auf dem Blatt UND im Fingerabdruck: eine andere
     // Szenendatei ist ein anderes Blatt, auch bei gleicher Optik.
-    expect(panelQuelle).toMatch(/ctx\.fillText\('BILDZUSTAND'/);
+    expect(panelQuelle).toMatch(/sp\.fillText\('BILDZUSTAND'/);
     expect(extrasQuelle).toMatch(/\['paint', \.\.\.paintLines\(cam\)\]/);
     // Rein: kein IO, kein Store.
     expect(quelle).not.toMatch(/localStorage|useStore|window\./);

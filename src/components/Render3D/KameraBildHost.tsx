@@ -23,10 +23,13 @@ import { renderLook, wendeLookAn } from './renderLook';
 import { tiefenschaerfeFuerBild } from '../../utils/tiefenschaerfe';
 import { SzenenGrund } from './SzenenGrund';
 import { useProjektHimmel } from '../../lib/useProjektHimmel';
+import { kontextWeg, useKontextNeuaufbau } from './kontextVerlust';
 
 export default function KameraBildHost() {
   const [prefs] = useView3DPrefs();
   const simple = prefs.quality === 'simple';
+  // Verlorener Kontext (#268): Canvas mit frischem Kontext neu bauen.
+  const { generation, onCreated } = useKontextNeuaufbau();
   return (
     <div
       aria-hidden
@@ -35,7 +38,7 @@ export default function KameraBildHost() {
       {/* `key`: Schatten legt der Renderer beim Anlegen fest. */}
       {/* Kantenglaettung macht die Pipeline (MSAA im HDR-Ziel); nur die
           einfache Ansicht rendert direkt und braucht sie am Kontext. */}
-      <Canvas key={simple ? 'simple' : 'real'} frameloop="demand" dpr={1} shadows={!simple} gl={{ antialias: simple, powerPreference: WEBGL_POWER_PREFERENCE }}>
+      <Canvas key={`${simple ? 'simple' : 'real'}-${generation}`} onCreated={onCreated} frameloop="demand" dpr={1} shadows={!simple} gl={{ antialias: simple, powerPreference: WEBGL_POWER_PREFERENCE }}>
         <Suspense fallback={null}>
           <HostSzene key={prefs.quality} />
         </Suspense>
@@ -96,6 +99,9 @@ function HostSzene() {
         const st = useStore.getState();
         const cam = st.cameras.find((c) => c.id === camId);
         if (!cam || !(cssW > 0)) return false;
+        // Ohne Kontext kaeme nur ein schwarzes Bild — dann lieber die
+        // 2D-Zeichnung des Aufrufers (#268).
+        if (kontextWeg(gl)) return false;
         const bw = kameraBildwinkel(cam, st);
         if (!bw) return false;
         const pos = effectiveCameraPos(cam);
@@ -175,6 +181,8 @@ function HostSzene() {
         ctx.globalAlpha = 1;
         // Viewport liegt unten links; im Canvas zaehlt y von oben.
         ctx.drawImage(gl.domElement, 0, gl.domElement.height - h, w, h, 0, 0, w, h);
+        // Mitten im Bild verloren: was kopiert wurde, ist leer.
+        if (kontextWeg(gl)) return false;
 
         if (auto && messung.current.bild(performance.now() - t0)) setGesenkt(true);
         return true;

@@ -26,6 +26,8 @@ import { mountTypeLabel } from '../../i18n/mount';
 import { amZiel, shotSizeLabel, zielPunkt } from '../../utils/kameraZiel';
 import { renderSelectedCameraView } from '../Preview/cameraViewRenderer';
 import { bedarf3DAnfordern, bereit3D, warteAuf3D } from '../Render3D/kameraBild3d';
+import { spaltenMassstab } from '../../utils/exportSpalten';
+import { exportBericht, type ExportEintrag, type ExportErgebnis, type ExportKachel } from '../../utils/exportBericht';
 
 export type ExportMode = 'current' | 'all' | 'widetele' | 'all-widetele';
 
@@ -86,10 +88,12 @@ export default function ExportPanel() {
   }, []);
 
   /** Render a single export PNG for a given camera + optional focal length override. */
-  const renderOne = useCallback(async (targetCam: VenueCamera, opts?: { focalOverride?: number; variantLabel?: string }) => {
+  const renderOne = useCallback(async (targetCam: VenueCamera, opts?: { focalOverride?: number; variantLabel?: string }): Promise<ExportErgebnis> => {
     const camDef = getCameraById(targetCam.cameraId, useStore.getState().customCameras);
     const lensDef = getLensById(targetCam.lensId, useStore.getState().customLenses);
-    if (!camDef || !lensDef) return;
+    // Nicht still abbrechen (#268): der Aufrufer meldet, was fehlt.
+    if (!camDef) return { ok: false, grund: 'camera' };
+    if (!lensDef) return { ok: false, grund: 'lens' };
 
     const focalLength = opts?.focalOverride ?? targetCam.focalLength;
     const sensor = getEffectiveSensor(camDef, lensDef, targetCam.useSpeedbooster, targetCam.sensorModeIndex, targetCam.activeMount, targetCam.lensAdapterId);
@@ -216,6 +220,9 @@ export default function ExportPanel() {
     const plan2D = capture2DCanvas();
     const view3D = capture3DCanvas();
     const previewCanvas = capturePreviewCanvas();
+    const fehlend: ExportKachel[] = [];
+    if (!plan2D) fehlend.push('2d');
+    if (!view3D) fehlend.push('3d');
 
     drawTile(plan2D, padding, headerH + padding, t('preview.export.tile2d', '2D plan'));
     drawTile(view3D, padding * 2 + tileW, headerH + padding, t('preview.export.tile3d', '3D view'));
@@ -237,16 +244,39 @@ export default function ExportPanel() {
     ctx.textAlign = 'left';
     ctx.fillText(t('preview.export.calcData', 'Calculator / data'), calcX + 8, calcY + 19);
 
-    const cx = calcX + 20;
-    let cy = calcY + 50;
+    const spaltenAbstand = 20;
+    const spaltenB = (tileW - 32 - spaltenAbstand) / 2;
+    const spaltenH = tileH - 44;
+    // Der Text laeuft in zwei Spalten (Optik | Rigging, Comms, …) und wird je
+    // Spalte erst abseits gezeichnet, dann in die Kachel eingepasst: vorher
+    // lief er unten aus der Kachel bis in die Fusszeile. Verkleinert wird nur,
+    // wenn eine Spalte nicht passt — weggelassen wird nichts.
+    const spalte = () => {
+      const c = document.createElement('canvas');
+      c.width = 1800;
+      c.height = 2400;
+      const x = c.getContext('2d')!;
+      let rechts = 0;
+      const zeichne = x.fillText.bind(x);
+      x.fillText = (text: string, px: number, py: number) => {
+        rechts = Math.max(rechts, px + x.measureText(text).width);
+        zeichne(text, px, py);
+      };
+      return { c, x, rechts: () => rechts };
+    };
+    const spalte1 = spalte();
+    const spalte2 = spalte();
+    let sp = spalte1.x;
+    const cx = 0;
+    let cy = 18;
     const lineH = 22;
 
-    ctx.font = 'bold 15px monospace';
-    ctx.fillStyle = '#3b82f6';
-    ctx.fillText(t('preview.export.cameraOptics', 'CAMERA & OPTICS'), cx, cy); cy += lineH + 4;
+    sp.font = 'bold 15px monospace';
+    sp.fillStyle = '#3b82f6';
+    sp.fillText(t('preview.export.cameraOptics', 'CAMERA & OPTICS'), cx, cy); cy += lineH + 4;
 
-    ctx.font = '13px monospace';
-    ctx.fillStyle = '#e5e7eb';
+    sp.font = '13px monospace';
+    sp.fillStyle = '#e5e7eb';
     // Label column is padded to a fixed width so translated labels stay aligned;
     // an explicit `color` (not a text-prefix match) drives the accent colouring.
     const GREEN = '#22c55e';
@@ -282,8 +312,8 @@ export default function ExportPanel() {
 
     lines.forEach((ln) => {
       if (ln.gap) { cy += 6; return; }
-      ctx.fillStyle = ln.color ?? '#e5e7eb';
-      ctx.fillText(ln.raw ?? (ln.label!.padEnd(14) + ln.value), cx, cy);
+      sp.fillStyle = ln.color ?? '#e5e7eb';
+      sp.fillText(ln.raw ?? (ln.label!.padEnd(14) + ln.value), cx, cy);
       cy += lineH;
     });
 
@@ -292,42 +322,44 @@ export default function ExportPanel() {
     // Diese Bloecke stehen IMMER da, auch wenn nichts eingetragen ist. Eine
     // weggelassene Zeile liest sich als „gibt es nichts zu sagen"; genau daran
     // scheitert der Zettel heute. „nicht angegeben" liest sich als Auftrag.
-    cy += 8;
-    ctx.fillStyle = '#3b82f6';
-    ctx.font = 'bold 13px monospace';
-    ctx.fillText('RIGGING', cx, cy);
+    const hoehe1 = cy;
+    sp = spalte2.x;
+    cy = 18;
+    sp.fillStyle = '#3b82f6';
+    sp.font = 'bold 13px monospace';
+    sp.fillText('RIGGING', cx, cy);
     cy += lineH;
-    ctx.font = '13px monospace';
-    ctx.fillStyle = '#e5e7eb';
+    sp.font = '13px monospace';
+    sp.fillStyle = '#e5e7eb';
     for (const line of riggingLines(targetCam)) {
-      ctx.fillStyle = line.includes(UNSTATED) ? '#f59e0b' : '#e5e7eb';
-      ctx.fillText(line, cx, cy);
+      sp.fillStyle = line.includes(UNSTATED) ? '#f59e0b' : '#e5e7eb';
+      sp.fillText(line, cx, cy);
       cy += lineH;
     }
 
     cy += 8;
-    ctx.fillStyle = '#3b82f6';
-    ctx.font = 'bold 13px monospace';
-    ctx.fillText('COMMS', cx, cy);
+    sp.fillStyle = '#3b82f6';
+    sp.font = 'bold 13px monospace';
+    sp.fillText('COMMS', cx, cy);
     cy += lineH;
-    ctx.font = '13px monospace';
+    sp.font = '13px monospace';
     for (const line of commsLines(targetCam)) {
-      ctx.fillStyle = line.includes(UNSTATED) ? '#f59e0b' : '#e5e7eb';
-      ctx.fillText(line, cx, cy);
+      sp.fillStyle = line.includes(UNSTATED) ? '#f59e0b' : '#e5e7eb';
+      sp.fillText(line, cx, cy);
       cy += lineH;
     }
 
     const kit = kitLines(targetCam);
     if (kit.length > 0) {
       cy += 8;
-      ctx.fillStyle = '#3b82f6';
-      ctx.font = 'bold 13px monospace';
-      ctx.fillText('KIT AN DIESER POSITION', cx, cy);
+      sp.fillStyle = '#3b82f6';
+      sp.font = 'bold 13px monospace';
+      sp.fillText('KIT AN DIESER POSITION', cx, cy);
       cy += lineH;
-      ctx.font = '13px monospace';
-      ctx.fillStyle = '#e5e7eb';
+      sp.font = '13px monospace';
+      sp.fillStyle = '#e5e7eb';
       for (const k of kit) {
-        ctx.fillText(`· ${k}`, cx, cy);
+        sp.fillText(`· ${k}`, cx, cy);
         cy += lineH;
       }
     }
@@ -347,15 +379,15 @@ export default function ExportPanel() {
     const deckungZeilen = coverageLines(deckung);
     if (deckungZeilen.length > 0) {
       cy += 8;
-      ctx.fillStyle = '#3b82f6';
-      ctx.font = 'bold 13px monospace';
-      ctx.fillText('DECKUNGSAUFTRAG', cx, cy);
+      sp.fillStyle = '#3b82f6';
+      sp.font = 'bold 13px monospace';
+      sp.fillText('DECKUNGSAUFTRAG', cx, cy);
       cy += lineH;
-      ctx.font = '13px monospace';
+      sp.font = '13px monospace';
       const erreicht = deckung?.verdict.kind === 'reachable';
       for (const line of deckungZeilen) {
-        ctx.fillStyle = line.startsWith('Optik:') && !erreicht ? '#f59e0b' : '#e5e7eb';
-        ctx.fillText(line, cx, cy);
+        sp.fillStyle = line.startsWith('Optik:') && !erreicht ? '#f59e0b' : '#e5e7eb';
+        sp.fillText(line, cx, cy);
         cy += lineH;
       }
     }
@@ -372,14 +404,14 @@ export default function ExportPanel() {
     const bildZeilen = [...paintLines(targetCam), ...registryLines(targetCam)];
     if (bildZeilen.length > 0) {
       cy += 8;
-      ctx.fillStyle = '#3b82f6';
-      ctx.font = 'bold 13px monospace';
-      ctx.fillText('BILDZUSTAND', cx, cy);
+      sp.fillStyle = '#3b82f6';
+      sp.font = 'bold 13px monospace';
+      sp.fillText('BILDZUSTAND', cx, cy);
       cy += lineH;
-      ctx.font = '13px monospace';
+      sp.font = '13px monospace';
       for (const line of bildZeilen) {
-        ctx.fillStyle = line.includes(UNSTATED) ? '#f59e0b' : '#e5e7eb';
-        ctx.fillText(line, cx, cy);
+        sp.fillStyle = line.includes(UNSTATED) ? '#f59e0b' : '#e5e7eb';
+        sp.fillText(line, cx, cy);
         cy += lineH;
       }
     }
@@ -390,14 +422,14 @@ export default function ExportPanel() {
     // Planungszeit sichtbar haben statt in der Probe — eine weggelassene
     // Zeile waere genau die Probe.
     cy += 8;
-    ctx.fillStyle = '#3b82f6';
-    ctx.font = 'bold 13px monospace';
-    ctx.fillText('SCHATTIERUNG', cx, cy);
+    sp.fillStyle = '#3b82f6';
+    sp.font = 'bold 13px monospace';
+    sp.fillText('SCHATTIERUNG', cx, cy);
     cy += lineH;
-    ctx.font = '13px monospace';
+    sp.font = '13px monospace';
     for (const line of shadingLines(targetCam)) {
-      ctx.fillStyle = line.includes(UNSTATED) ? '#f59e0b' : '#e5e7eb';
-      ctx.fillText(line, cx, cy);
+      sp.fillStyle = line.includes(UNSTATED) ? '#f59e0b' : '#e5e7eb';
+      sp.fillText(line, cx, cy);
       cy += lineH;
     }
 
@@ -405,14 +437,14 @@ export default function ExportPanel() {
     const notes = (targetCam.notes ?? '').trim();
     if (notes) {
       cy += 8;
-      ctx.fillStyle = '#3b82f6';
-      ctx.font = 'bold 13px monospace';
-      ctx.fillText(t('preview.export.notes', 'NOTES'), cx, cy);
+      sp.fillStyle = '#3b82f6';
+      sp.font = 'bold 13px monospace';
+      sp.fillText(t('preview.export.notes', 'NOTES'), cx, cy);
       cy += lineH;
 
-      ctx.font = '12px monospace';
-      ctx.fillStyle = '#e5e7eb';
-      const noteMaxW = tileW - 40; // matches cx padding on both sides
+      sp.font = '12px monospace';
+      sp.fillStyle = '#e5e7eb';
+      const noteMaxW = spaltenB;
       const noteLineH = 16;
 
       // Word-wrap inside the calc tile, respecting hard newlines in the user's text
@@ -424,7 +456,7 @@ export default function ExportPanel() {
           let cur = '';
           for (const w of words) {
             const test = cur ? `${cur} ${w}` : w;
-            if (ctx.measureText(test).width > noteMaxW && cur) {
+            if (sp.measureText(test).width > noteMaxW && cur) {
               out.push(cur);
               cur = w;
             } else {
@@ -436,18 +468,32 @@ export default function ExportPanel() {
         return out;
       };
 
-      const tileBottom = calcY + tileH - 8;
-      const wrappedLines = wrap(notes);
-      for (const line of wrappedLines) {
-        if (cy > tileBottom) {
-          ctx.fillStyle = '#6b7280';
-          ctx.fillText('…', cx, cy);
+      // Lange Notizen: hoechstens bis zur doppelten Kachelhoehe, dann „…".
+      const notizEnde = 2 * spaltenH;
+      for (const line of wrap(notes)) {
+        if (cy > notizEnde) {
+          sp.fillStyle = '#6b7280';
+          sp.fillText('…', cx, cy);
           break;
         }
-        ctx.fillText(line, cx, cy);
+        sp.fillText(line, cx, cy);
         cy += noteLineH;
       }
     }
+
+    const hoehe2 = cy;
+    // Einpassen: Breite und Hoehe der Spalte, nie groesser als gezeichnet.
+    const einpassen = (sp: ReturnType<typeof spalte>, hoehe: number, x: number) => {
+      const m = spaltenMassstab(sp.rechts(), hoehe, spaltenB, spaltenH);
+      ctx.drawImage(sp.c, 0, 0, sp.c.width, sp.c.height, x, calcY + 36, sp.c.width * m, sp.c.height * m);
+    };
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(calcX + 2, calcY + 30, tileW - 4, tileH - 32);
+    ctx.clip();
+    einpassen(spalte1, hoehe1, calcX + 16);
+    einpassen(spalte2, hoehe2, calcX + 16 + spaltenB + spaltenAbstand);
+    ctx.restore();
 
     // ── Camera list summary ──
     const summaryY = headerH + padding + tileH + padding + tileH + padding;
@@ -575,22 +621,23 @@ export default function ExportPanel() {
 
     // ── Download ──
     const filename = `${targetCam.label.replace(/\s+/g, '_')}${opts?.variantLabel ? `_${opts.variantLabel.replace(/\s+/g, '_')}` : ''}_${venue.name.replace(/[^a-zA-Z0-9_-]/g, '_')}.png`;
-    await new Promise<void>((resolve) => {
+    const geschrieben = await new Promise<boolean>((resolve) => {
       out.toBlob((blob) => {
-        if (!blob) { resolve(); return; }
+        if (!blob) { resolve(false); return; }
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
         a.download = filename;
         a.click();
         URL.revokeObjectURL(url);
-        resolve();
+        resolve(true);
       }, 'image/png');
     });
 
     // ── Restore overrides ──
     if (needFocalChange) useStore.getState().updateCamera(targetCam.id, { focalLength: originalFocal });
     if (needSelectionChange) useStore.getState().selectCamera(originalSelected);
+    return geschrieben ? { ok: true, fehlend } : { ok: false, grund: 'image' };
   }, [cameras, venue, capture2DCanvas, capture3DCanvas, capturePreviewCanvas, waitForPaint, t]);
 
   const generateExport = useCallback(async (mode: ExportMode = 'current') => {
@@ -648,13 +695,16 @@ export default function ExportPanel() {
 
     setExportProgress({ current: 0, total: jobs.length });
 
+    const bericht: ExportEintrag[] = [];
     try {
       for (let i = 0; i < jobs.length; i++) {
         setExportProgress({ current: i + 1, total: jobs.length });
-        await renderOne(jobs[i].cam, {
+        const ergebnis = await renderOne(jobs[i].cam, {
           focalOverride: jobs[i].focalOverride,
           variantLabel: jobs[i].variantLabel,
         });
+        const v = jobs[i].variantLabel;
+        bericht.push({ label: v ? `${jobs[i].cam.label} (${v})` : jobs[i].cam.label, ergebnis });
       }
     } finally {
       // Restore original selection (renderOne handles per-camera restore but final
@@ -666,6 +716,8 @@ export default function ExportPanel() {
       setExporting(false);
       setExportProgress({ current: 0, total: 0 });
     }
+    const meldung = exportBericht(bericht, t);
+    if (meldung) alert(`${t('preview.export.report.title', 'Export incomplete')}\n\n${meldung}`);
   }, [renderOne, waitForPaint, t]);
 
   useEffect(() => {

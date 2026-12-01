@@ -13,7 +13,7 @@
   <img src="docs/img/hero-light.webp" alt="LZ Multicam Planner: floor plan with camera cones, photoreal 3D view, camera preview and multiview side by side">
 </picture>
 
-Place cameras on the floor plan, pick body and lens from the catalogue, and look
+Place cameras on the floor plan, pick body and lens from the catalog, and look
 through every camera before a single cable is laid. In the browser or as a
 desktop app for macOS and Windows. Free to use.
 
@@ -80,7 +80,7 @@ rate. The director sees the show before the first rehearsal.
 
 **Also inside**
 
-- **Camera and lens catalogue:** 377 cameras from 36 brands, 835 lenses from 37 brands, 49 camera rigs — almost all with a link to the manufacturer's datasheet. Adapters, extenders and your own devices included.
+- **Camera and lens catalog:** 377 cameras from 36 brands, 835 lenses from 37 brands, 49 camera rigs — almost all with a link to the manufacturer's datasheet. Adapters, extenders and your own devices included.
 - **Floor plan to walls:** a vector PDF or DXF gives walls, doors, windows, stages and scale without AI; scans go to Claude, ChatGPT, Gemini, Mistral or Grok with your own API key. The detected walls lie on the plan they came from, and *Move plan by dragging* lines the image up with them afterwards.
 - **One room out of a building plan:** *Floor plan → New sub-plan from an area…* crops a room into a new project with its own cameras; walls, stages and audience inside it come along at the same scale. Keep the building plan as its own file and make one sub-plan per room.
 - **One picture everywhere:** 3D view, camera view and multiview render the same scene with the same light and tone mapping; the angle of view comes from sensor, focal length, extender and squeeze, shown 16:9 whatever the window shape.
@@ -113,7 +113,7 @@ rate. The director sees the show before the first rehearsal.
 2. Start from a template (sidebar → *Templates*) or upload your floor plan.
 3. *Add* a camera, choose body and lens, drag it into position.
 4. Check the shot in *3D view → Camera view*; switch between cameras in *Multiview*. In 3D the Preview camera is green and the Program camera red; the *Tally* switch in the 3D camera list turns that off.
-5. Save the project (`.mcplan`, `Ctrl/⌘+S`) or export a PNG sheet with plan, 3D view, camera view and data. *Save* writes back to the file you opened or saved last and only asks the first time; *Save as…* (`Ctrl/⌘+Shift+S`) always asks for a name and location. The desktop app, Chrome and Edge save in place; other browsers download a new copy each time. Every save counts up the project's revision; the status bar and the PNG sheet show it with the time of the last save (*Revision 3 · saved 04.11.2026 14:32*), next to the app version. The PNG sheet shows the 3D view in the section fixed with *Fix view* (otherwise from the start position) and the whole floor plan, whatever you are zoomed into — the views on screen stay where they are. 3D view and camera picture on the sheet are rendered like the 3D view on screen. The 3D view keeps its position when you switch to the 2D plan and back.
+5. Save the project (`.mcplan`, `Ctrl/⌘+S`) or export a PNG sheet with plan, 3D view, camera view and data. *Save* writes back to the file you opened or saved last and only asks the first time; *Save as…* (`Ctrl/⌘+Shift+S`) always asks for a name and location. The desktop app, Chrome and Edge save in place; other browsers download a new copy each time. Every save counts up the project's revision; the status bar and the PNG sheet show it with the time of the last save (*Revision 3 · saved 04.11.2026 14:32*), next to the app version. The PNG sheet shows the 3D view in the section fixed with *Fix view* (otherwise from the start position) and the whole floor plan, whatever you are zoomed into — the views on screen stay where they are. 3D view and camera picture on the sheet are rendered like the 3D view on screen. If a camera cannot be exported (camera model or lens not in the catalog) or an image is missing from a sheet, the export says so afterwards instead of leaving it out silently. If the graphics card drops the 3D view's WebGL context, the 3D view and the camera picture rebuild themselves within a few seconds; until then the sheet shows the camera picture as a drawing and marks the 3D view as not available instead of exporting a black image. The 3D view keeps its position when you switch to the 2D plan and back.
 
 ### Windows: dedicated graphics card
 
@@ -180,7 +180,7 @@ stellen.
 ## Documentation
 
 - [Plan import](docs/plan-import.md) — walls, doors, windows, columns and rooms straight out of a vector PDF or DXF, to scale and without AI; what the AI is still for, and how accurate it is on five real architect's drawings.
-- [Feature reference](docs/FEATURES.md) — every function in detail: catalogue, device library, 2D, 3D, preview, multiview, shotlist, rig, project files, design, tech stack, scripts and architecture notes.
+- [Feature reference](docs/FEATURES.md) — every function in detail: catalog, device library, 2D, 3D, preview, multiview, shotlist, rig, project files, design, tech stack, scripts and architecture notes.
 - [Releases](https://github.com/larszu/lz-multicam-planner/releases) — installers for macOS and Windows.
 
 ### Build from source

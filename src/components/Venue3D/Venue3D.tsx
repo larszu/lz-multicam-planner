@@ -41,6 +41,7 @@ import SchaerfeKoerper3D from './SchaerfeKoerper3D';
 import { schaerfeKoerper } from '../../utils/schaerfeKoerper';
 import CameraListPanel, { type CameraRow } from './CameraListPanel';
 import { cameraRowDetail } from './cameraRow';
+import { canvasIstLeer, kontextWeg, useKontextNeuaufbau } from '../Render3D/kontextVerlust';
 import { WEBGL_POWER_PREFERENCE } from '../../utils/gpuInfo';
 import Kamerablick from '../Preview/Kamerablick';
 import { tallyBus, tallyFarbe, tallyLampe, type TallyBus } from '../../utils/tally';
@@ -337,6 +338,8 @@ function FPSControls({ mouseLookEnabled, defaultPitch, exportFraming, pipeline, 
   useEffect(() => {
     const registry = getExportRegistry();
     registry.capture3DExport = () => {
+      // Ohne Kontext kaeme ein schwarzes Bild (#268) — dann lieber keins.
+      if (kontextWeg(gl)) return null;
       const persp = camera as THREE.PerspectiveCamera;
       const { width, height } = EXPORT_3D_SIZE;
       const framing = exportRef.current;
@@ -346,8 +349,13 @@ function FPSControls({ mouseLookEnabled, defaultPitch, exportFraming, pipeline, 
             pos: camera.position.clone(), yaw: yaw.current, pitch: pitch.current,
             fov: persp.fov, aspect: persp.aspect, fly: fly.current,
             size: gl.getSize(new THREE.Vector2()),
+            pixelRatio: gl.getPixelRatio(),
           };
           fly.current = null;
+          // Genau 1280×720 statt mal Pixelverhaeltnis: auf HiDPI waere es
+          // 1920×1080 samt HDR-Zielen — Last genau in dem Moment, in dem auch
+          // der Kamerabild-Renderer arbeitet.
+          gl.setPixelRatio(1);
           gl.setSize(width, height, false);
           pipeline?.current?.setGroesse(width, height);
           camera.position.set(...framing.pos);
@@ -364,6 +372,7 @@ function FPSControls({ mouseLookEnabled, defaultPitch, exportFraming, pipeline, 
             persp.aspect = vorher.aspect;
             persp.updateProjectionMatrix();
             fly.current = vorher.fly;
+            gl.setPixelRatio(vorher.pixelRatio);
             gl.setSize(vorher.size.x, vorher.size.y, false);
             pipeline?.current?.setGroesse(vorher.size.x, vorher.size.y);
           };
@@ -374,7 +383,7 @@ function FPSControls({ mouseLookEnabled, defaultPitch, exportFraming, pipeline, 
           c.width = width;
           c.height = height;
           c.getContext('2d')?.drawImage(gl.domElement, 0, 0, width, height);
-          return c;
+          return kontextWeg(gl) || canvasIstLeer(c) ? null : c;
         },
       );
       advance(performance.now());
@@ -1181,6 +1190,9 @@ export default function Venue3D() {
 
   // Einfache Ansicht (#167): ohne Pipeline, Schatten und Showlicht.
   const simple = prefs.quality === 'simple';
+  // Verlorener WebGL-Kontext (#268): Canvas mit frischem Kontext neu bauen,
+  // statt schwarz stehen zu bleiben.
+  const kontext = useKontextNeuaufbau();
   const show = prefs.showLight && !simple;
   const tag = show && prefs.daylight;
   const [sky] = useProjektHimmel();
@@ -1298,7 +1310,7 @@ export default function Venue3D() {
             und die Html-Knoepfe der Szene liegen sonst ueber dem Kamerablick. */}
         {/* `key`: Schatten und Kantenglaettung legt der Renderer beim Anlegen
             fest — der Wechsel zur einfachen Ansicht braucht einen neuen. */}
-        <Canvas key={simple ? 'simple' : 'real'} style={kamerablick ? { visibility: 'hidden' } : undefined} frameloop="demand" gl={{ preserveDrawingBuffer: true, antialias: simple, powerPreference: WEBGL_POWER_PREFERENCE }} dpr={simple ? 1 : [1, 1.5]} shadows={!simple}>
+        <Canvas key={`${simple ? 'simple' : 'real'}-${kontext.generation}`} onCreated={kontext.onCreated} style={kamerablick ? { visibility: 'hidden' } : undefined} frameloop="demand" gl={{ preserveDrawingBuffer: true, antialias: simple, powerPreference: WEBGL_POWER_PREFERENCE }} dpr={simple ? 1 : [1, 1.5]} shadows={!simple}>
           <Suspense fallback={null}>
           <ErsterFrame onBereit={setBereit} />
           {/* Die freie Ansicht zeigt die Halle, nicht das Bild einer Kamera —
