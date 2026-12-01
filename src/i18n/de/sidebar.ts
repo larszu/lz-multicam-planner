@@ -296,6 +296,8 @@ export const sidebar: Record<string, string> = {
   'sidebar.objTable': 'Tisch',
   'sidebar.objLectern': 'Rednerpult',
   'sidebar.hideAllFov': 'Bildwinkel aller Kameras ausblenden',
+  'sidebar.hideObjectLabels': 'Namen im Plan ausblenden',
+  'sidebar.showObjectLabels': 'Namen im Plan zeigen',
   'sidebar.showAllFov': 'Bildwinkel aller Kameras einblenden',
   'sidebar.hideDof': 'Schärfebereich ausblenden',
   'sidebar.showDof': 'Schärfebereich im Grundriss zeigen',

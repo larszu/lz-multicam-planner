@@ -24,6 +24,17 @@
 export const venue: Record<string, string> = {
   // Venue2D-Kontextmenü
   'venue.duplicate': 'Duplizieren',
+  'venue.arrange.heading': '{n} ausgewählte anordnen',
+  'venue.align.left': 'Links ausrichten',
+  'venue.align.centerH': 'Horizontal zentrieren',
+  'venue.align.right': 'Rechts ausrichten',
+  'venue.align.top': 'Oben ausrichten',
+  'venue.align.centerV': 'Vertikal zentrieren',
+  'venue.align.bottom': 'Unten ausrichten',
+  'venue.distribute.x': 'Horizontal gleichmäßig verteilen',
+  'venue.distribute.y': 'Vertikal gleichmäßig verteilen',
+  'venue.group': 'Gruppieren',
+  'venue.ungroup': 'Gruppierung aufheben',
   'venue.groups': 'Im Plan bearbeitbar',
   'venue.groups.floorplan': 'Grundriss',
   'venue.groups.floorplan.title': 'Grundriss und Wände',

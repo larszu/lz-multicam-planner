@@ -44,7 +44,8 @@ import { zielFolgen } from '../utils/kameraZiel';
 import { mitFixierung, type Ansicht3D, type Ansicht3DModus } from '../utils/ansicht3d';
 import type { PositionUebernahme } from '../utils/kameraPositionen';
 import { rigLimits } from '../utils/rigLimits';
-import { ablegen, aufstehen, bereinigt, einfuegen as kopieEinfuegen, freierStuhl, hinsetzen, istAusgewaehlt, kopiere, leereAuswahl, sitzendeFolgen, umschalten, type Auswahl, type AuswahlArt, type Zwischenablage } from '../utils/auswahl';
+import { ablegen, aufstehen, bereinigt, einfuegen as kopieEinfuegen, freierStuhl, hinsetzen, istAusgewaehlt, kopiere, leereAuswahl, naechsterName, sitzendeFolgen, umschalten, type Auswahl, type AuswahlArt, type Zwischenablage } from '../utils/auswahl';
+import { ausrichten, gruppeAufloesen, gruppenBereinigen, gruppeVon, gruppieren, mitGruppen, mitSitzenden, verteilen, type Achse, type Ausrichtung, type Positionen, type Punkt } from '../utils/anordnen';
 
 // Injected by Vite from package.json. In a release build that came through
 // the GitHub Actions workflow this matches the git release tag exactly,
@@ -130,6 +131,11 @@ export function buildProjectFile(s: {
 export type Language = 'de' | 'en';
 
 const LANG_KEY = 'multicam-lang';
+const OBJECT_LABELS_KEY = 'multicam-2d-object-labels';
+
+/** Neue Gruppenkennung; nur eindeutig muss sie sein. */
+let gruppeZaehler = 0;
+const gruppeUid = () => `group-${Date.now().toString(36)}-${(gruppeZaehler++).toString(36)}`;
 function loadLanguage(): Language {
   try {
     return localStorage.getItem(LANG_KEY) === 'de' ? 'de' : 'en';
@@ -189,6 +195,14 @@ interface AppState {
   positionenSetzen: (cams: Record<string, { x: number; y: number }>, persons: Record<string, { x: number; y: number }>) => void;
   auswahlKopieren: () => number;
   einfuegen: () => number;
+  /** Richtet die Auswahl aus; Gesperrte bleiben stehen und geben die Linie vor (#269). */
+  auswahlAusrichten: (wie: Ausrichtung) => void;
+  /** Verteilt die Auswahl mit gleichen Abstaenden (ab drei Objekten). */
+  auswahlVerteilen: (achse: Achse) => void;
+  /** Fasst die ausgewaehlten Personen und Objekte zu einer Gruppe zusammen. */
+  auswahlGruppieren: () => void;
+  /** Loest die Gruppen der angegebenen (sonst der ausgewaehlten) Personen auf. */
+  gruppeAufheben: (personIds?: string[]) => void;
 
   // Custom lenses
   customLenses: Lens[];
@@ -296,6 +310,9 @@ interface AppState {
   /** Read-only Anzeige der fremden .avplan-Lampen im 2D-Venue. */
   showForeign: boolean;
   toggleShowForeign: () => void;
+  /** Namen der Personen und Objekte im 2D-Plan (#269); gilt fuer alle Projekte. */
+  showObjectLabels: boolean;
+  toggleShowObjectLabels: () => void;
 
   // Was bearbeitbar ist (#169). Ein Modus (#43) setzt die Gruppen in einem Zug.
   editGroups: EditGroup[];
@@ -447,6 +464,28 @@ function uid(prefix = 'cam'): string {
 
 /** Was Rueckgaengig/Wiederherstellen (#175) zuruecksetzt: die Planungsdaten,
  *  nicht Auswahl, Ansicht oder Bibliothek. */
+/**
+ * Die Mehrfachauswahl als Punkte fuer Ausrichten und Verteilen (#269).
+ * Was im Bearbeitungsmodus gerade nicht bearbeitbar ist, zaehlt als gesperrt.
+ */
+function auswahlPunkte(s: AppState): Punkt[] {
+  const a = bereinigt(s.auswahl, s.cameras, s.persons);
+  const camsFrei = s.editGroups.includes('cameras');
+  const personenFrei = s.editGroups.includes('objects');
+  return [
+    ...s.cameras.filter((c) => a.cameraIds.includes(c.id)).map((c) => ({ id: `c:${c.id}`, x: c.x, y: c.y, locked: !!c.locked || !camsFrei })),
+    ...s.persons.filter((p) => a.personIds.includes(p.id)).map((p) => ({ id: `p:${p.id}`, x: p.x, y: p.y, locked: !!p.locked || !personenFrei })),
+  ];
+}
+
+/** Setzt die neuen Positionen aus `auswahlPunkte` in einem Schritt. */
+function anordnen(s: AppState, neu: Positionen): void {
+  const cams: Positionen = {};
+  const ps: Positionen = {};
+  for (const [k, v] of Object.entries(neu)) (k.startsWith('c:') ? cams : ps)[k.slice(2)] = v;
+  if (Object.keys(cams).length + Object.keys(ps).length > 0) s.positionenSetzen(cams, ps);
+}
+
 export const HISTORY_KEYS = ['venue', 'cameras', 'persons', 'walls', 'shotlists', 'backgroundPlan', 'avForeign', 'stageForeign', 'floorPlanForeign', 'wallForeign', 'personForeign'] as const;
 export type HistorySnapshot = Pick<AppState, (typeof HISTORY_KEYS)[number]>;
 
@@ -721,7 +760,7 @@ export const useStore = create<AppState>((set, get) => ({
   },
 
   removePerson: (id) => set((s) => ({
-    persons: s.persons.filter((p) => p.id !== id).map((p) => (p.seatedOn === id ? { ...p, ...aufstehen() } : p)),
+    persons: gruppenBereinigen(s.persons.filter((p) => p.id !== id).map((p) => (p.seatedOn === id ? { ...p, ...aufstehen() } : p))),
     projectVersion: s.projectVersion + 1,
   })),
 
@@ -729,10 +768,12 @@ export const useStore = create<AppState>((set, get) => ({
     set((s) => {
       const src = s.persons.find((p) => p.id === id);
       if (!src) return s;
+      // #269 — die Kopie bekommt die naechste freie Nummer statt „copy".
+      const { groupId: _g, seatedOn: _s, ...rest } = src;
       const dup: ReferencePerson = {
-        ...src,
+        ...rest,
         id: personUid(),
-        label: `${src.label} copy`,
+        label: naechsterName(src.label, new Set(s.persons.map((p) => p.label))),
         x: Math.min(s.venue.widthM, src.x + 0.5),
         y: Math.min(s.venue.heightM, src.y + 0.5),
         locked: false,
@@ -763,11 +804,17 @@ export const useStore = create<AppState>((set, get) => ({
   },
 
   auswahl: leereAuswahl(),
-  setAuswahl: (a) => set({ auswahl: a }),
+  // Gruppen (#269) werden immer ganz ausgewaehlt.
+  setAuswahl: (a) => set((s) => ({ auswahl: mitGruppen(a, s.persons) })),
   auswahlUmschalten: (art, id) =>
     set((s) => {
-      const auswahl = umschalten(s.auswahl, art, id);
+      let auswahl = umschalten(s.auswahl, art, id);
       const drin = istAusgewaehlt(auswahl, art, id);
+      if (art === 'person') {
+        const gruppe = gruppeVon(id, s.persons);
+        const rest = auswahl.personIds.filter((x) => !gruppe.includes(x));
+        auswahl = { ...auswahl, personIds: drin ? [...rest, ...gruppe] : rest };
+      }
       return {
         auswahl,
         ...(art === 'camera' && drin ? { selectedCameraId: id } : {}),
@@ -782,9 +829,9 @@ export const useStore = create<AppState>((set, get) => ({
       if (camWeg.size + personWeg.size === 0) return s;
       return {
         cameras: s.cameras.filter((c) => !camWeg.has(c.id)),
-        persons: s.persons
+        persons: gruppenBereinigen(s.persons
           .filter((p) => !personWeg.has(p.id))
-          .map((p) => (p.seatedOn && personWeg.has(p.seatedOn) ? { ...p, ...aufstehen() } : p)),
+          .map((p) => (p.seatedOn && personWeg.has(p.seatedOn) ? { ...p, ...aufstehen() } : p))),
         auswahl: { cameraIds: a.cameraIds.filter((id) => !camWeg.has(id)), personIds: a.personIds.filter((id) => !personWeg.has(id)) },
         selectedCameraId: s.selectedCameraId && camWeg.has(s.selectedCameraId) ? null : s.selectedCameraId,
         programCameraId: s.programCameraId && camWeg.has(s.programCameraId) ? null : s.programCameraId,
@@ -792,8 +839,10 @@ export const useStore = create<AppState>((set, get) => ({
       };
     }),
 
-  positionenSetzen: (cams, ps) =>
+  positionenSetzen: (cams, psRoh) =>
     set((s) => {
+      // Wer auf einem mitbewegten Stuhl sitzt, geht mit (#269).
+      const ps = mitSitzenden(s.persons, psRoh);
       const persons = s.persons.map((p) => (ps[p.id] ? { ...p, ...ps[p.id] } : p));
       return {
         cameras: zielFolgen(s.cameras.map((c) => (cams[c.id] ? { ...c, ...cams[c.id] } : c)), { persons, venue: s.venue }),
@@ -828,6 +877,7 @@ export const useStore = create<AppState>((set, get) => ({
         tiefeM: s.venue.heightM,
         kameraZahl: s.cameras.length,
         farben: CAMERA_COLORS,
+        gruppeId: gruppeUid,
       });
       n = neu.cameras.length + neu.persons.length;
       return {
@@ -840,6 +890,28 @@ export const useStore = create<AppState>((set, get) => ({
     });
     return n;
   },
+
+  auswahlAusrichten: (wie) => {
+    const s = get();
+    anordnen(s, ausrichten(auswahlPunkte(s), wie));
+  },
+  auswahlVerteilen: (achse) => {
+    const s = get();
+    anordnen(s, verteilen(auswahlPunkte(s), achse));
+  },
+
+  auswahlGruppieren: () =>
+    set((s) => {
+      const ids = bereinigt(s.auswahl, s.cameras, s.persons).personIds;
+      const persons = gruppieren(s.persons, ids, gruppeUid());
+      return persons === s.persons ? s : { persons, auswahl: mitGruppen(s.auswahl, persons), projectVersion: s.projectVersion + 1 };
+    }),
+
+  gruppeAufheben: (personIds) =>
+    set((s) => {
+      const persons = gruppeAufloesen(s.persons, personIds ?? s.auswahl.personIds);
+      return persons === s.persons ? s : { persons, projectVersion: s.projectVersion + 1 };
+    }),
 
   // ── Custom Lenses ──
   customLenses: loadCustomLenses(),
@@ -1356,6 +1428,12 @@ export const useStore = create<AppState>((set, get) => ({
   setCoverageMode: (m) => set({ coverageMode: m }),
   showForeign: true,
   toggleShowForeign: () => set((s) => ({ showForeign: !s.showForeign })),
+  showObjectLabels: loadJSON<boolean>(OBJECT_LABELS_KEY, true) !== false,
+  toggleShowObjectLabels: () =>
+    set((s) => {
+      saveJSON(OBJECT_LABELS_KEY, !s.showObjectLabels);
+      return { showObjectLabels: !s.showObjectLabels };
+    }),
 
   sidebarCollapsed: false,
   setSidebarCollapsed: (v) => set({ sidebarCollapsed: v }),
@@ -1554,11 +1632,13 @@ export const useStore = create<AppState>((set, get) => ({
     // verlieren neu vergebene Kamera-Ids die Zuordnung von Shots, Takes und
     // Presets. Stattdessen: Dubletten innerhalb der Datei reparieren und die
     // Zaehler hinter die hoechste vergebene Nummer setzen.
-    const loadedPersons = project.persons.map((p) => ({
+    // #269 — Gruppen sind optional; Dateien ohne sie laden wie bisher, eine
+    // Gruppe mit nur einem Mitglied faellt weg.
+    const loadedPersons = gruppenBereinigen(project.persons.map((p) => ({
       ...p,
       objectType: p.objectType ?? 'person',
       width: p.width ?? 0.5,
-    }));
+    })));
     // #198 — Dateien vor der Standardhoehe tragen an jeder Wand eine Hoehe.
     const wandHoehen = migrateWallHeights(project.walls ?? [], project.venue?.defaultWallHeightM);
     const loadedWalls = wandHoehen.walls;

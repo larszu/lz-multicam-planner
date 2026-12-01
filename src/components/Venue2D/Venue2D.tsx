@@ -22,7 +22,8 @@ import { capturePlanAtWorldScale } from '../../utils/exportCapture';
 import { getExportRegistry } from '../../store/exportRegistry';
 import React, { useRef, useCallback, useEffect, useState, useMemo } from 'react';
 import type Konva from 'konva';
-import { FiCopy, FiLock, FiUnlock, FiTrash2 } from 'react-icons/fi';
+import { FiCopy, FiLock, FiUnlock, FiTrash2, FiLink, FiLink2 } from 'react-icons/fi';
+import { MdAlignHorizontalLeft, MdAlignHorizontalCenter, MdAlignHorizontalRight, MdAlignVerticalTop, MdAlignVerticalCenter, MdAlignVerticalBottom, MdHorizontalDistribute, MdVerticalDistribute } from 'react-icons/md';
 import { useTranslation, format } from '../../i18n';
 import { useIstHell } from '../../lib/useIstHell';
 import { planAblage } from '../../avplan/floorplan';
@@ -35,7 +36,8 @@ import { usePlanLaden } from '../../lib/usePlanLaden';
 import { teilplanAnlegen } from '../../lib/teilplanAnlegen';
 import EditGroupsBar from './EditGroupsBar';
 import RaumOverlay, { type RaumAuswahl } from './RaumOverlay';
-import { auswahlGroesse, imRahmen, istAusgewaehlt, leereAuswahl, rahmenAus, STUHL_BLICK_DEG, vereinige, type AuswahlArt } from '../../utils/auswahl';
+import { auswahlGroesse, imRahmen, istAusgewaehlt, leereAuswahl, naechsterName, rahmenAus, STUHL_BLICK_DEG, vereinige, type AuswahlArt } from '../../utils/auswahl';
+import { gruppenLage, mitGruppen, type Achse, type Ausrichtung } from '../../utils/anordnen';
 
 // Shared style for context-menu items (issue #38).
 const ctxItemStyle: React.CSSProperties = {
@@ -51,6 +53,20 @@ const ctxItemStyle: React.CSSProperties = {
   cursor: 'pointer',
   textAlign: 'left',
   font: 'inherit',
+};
+
+// Symbolknoepfe im Kontextmenue (Ausrichten, Verteilen — #269).
+const ctxIconStyle: React.CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  width: 28,
+  height: 28,
+  borderRadius: 'var(--radius-bc-s)',
+  background: 'transparent',
+  border: 'none',
+  color: 'inherit',
+  cursor: 'pointer',
 };
 
 /**
@@ -124,7 +140,7 @@ export default function Venue2D() {
   const teilplanZeichnen = useStore((s) => s.teilplanZeichnen);
   const setTeilplanZeichnen = useStore((s) => s.setTeilplanZeichnen);
   const rechteckModus = planBereichModus || !!publikumZeichnen || teilplanZeichnen;
-  const { venue, setVenue, cameras: planCameras, selectedCameraId, selectCamera, moveCamera, updateCamera, removeCamera, duplicateCamera, showAllFov, showDof, pixelsPerMeter, persons, updatePerson, removePerson, duplicatePerson, updateStage, addStage, removeStage, updateSeatingBlock, updateVideoWall, backgroundPlan, setBackgroundPlan, walls, updateWall, addWall, removeWall, wallSnap, editGroups, avForeign, showForeign, auswahl, setAuswahl, auswahlUmschalten, positionenSetzen, dropPerson } = useStore();
+  const { venue, setVenue, cameras: planCameras, selectedCameraId, selectCamera, moveCamera, updateCamera, removeCamera, duplicateCamera, showAllFov, showDof, pixelsPerMeter, persons, updatePerson, removePerson, duplicatePerson, updateStage, addStage, removeStage, updateSeatingBlock, updateVideoWall, backgroundPlan, setBackgroundPlan, walls, updateWall, addWall, removeWall, wallSnap, editGroups, avForeign, showForeign, auswahl, setAuswahl, auswahlUmschalten, positionenSetzen, dropPerson, showObjectLabels, auswahlAusrichten, auswahlVerteilen, auswahlGruppieren, gruppeAufheben } = useStore();
   // Live-Pose der Bridge liegt nur auf der Anzeige, der Plan bleibt.
   const cameras = useLiveCameras(planCameras);
   const surfaceCameraId = useSurfaceCameraId(planCameras);
@@ -714,16 +730,26 @@ export default function Venue2D() {
   const gruppenStart = useCallback((art: AuswahlArt, id: string, e: Konva.KonvaEventObject<DragEvent>) => {
     if (!dragIsOwn(e)) return;
     const s = useStore.getState();
-    if (!istAusgewaehlt(s.auswahl, art, id) || auswahlGroesse(s.auswahl) < 2) {
+    let a = s.auswahl;
+    // Wer ein Mitglied einer Gruppe zieht, ohne es vorher anzuklicken, zieht
+    // trotzdem die ganze Gruppe (#269).
+    if (art === 'person' && !istAusgewaehlt(a, art, id)) {
+      const gruppe = mitGruppen({ cameraIds: [], personIds: [id] }, s.persons);
+      if (gruppe.personIds.length > 1) {
+        a = gruppe;
+        setAuswahl(gruppe);
+      }
+    }
+    if (!istAusgewaehlt(a, art, id) || auswahlGroesse(a) < 2) {
       gruppenZug.current = null;
       return;
     }
     const cams: Record<string, { x: number; y: number }> = {};
     const ps: Record<string, { x: number; y: number }> = {};
-    if (!lockCameras) for (const c of s.cameras) if (s.auswahl.cameraIds.includes(c.id) && !c.locked && !(art === 'camera' && c.id === id)) cams[c.id] = { x: c.x, y: c.y };
-    if (!lockPersons) for (const p of s.persons) if (s.auswahl.personIds.includes(p.id) && !p.locked && !(art === 'person' && p.id === id)) ps[p.id] = { x: p.x, y: p.y };
+    if (!lockCameras) for (const c of s.cameras) if (a.cameraIds.includes(c.id) && !c.locked && !(art === 'camera' && c.id === id)) cams[c.id] = { x: c.x, y: c.y };
+    if (!lockPersons) for (const p of s.persons) if (a.personIds.includes(p.id) && !p.locked && !(art === 'person' && p.id === id)) ps[p.id] = { x: p.x, y: p.y };
     gruppenZug.current = { startX: e.target.x() / ppm, startY: e.target.y() / ppm, cams, persons: ps };
-  }, [lockCameras, lockPersons, ppm]);
+  }, [lockCameras, lockPersons, ppm, setAuswahl]);
 
   const gruppenZiehen = useCallback((e: Konva.KonvaEventObject<DragEvent>) => {
     const g = gruppenZug.current;
@@ -829,11 +855,32 @@ export default function Venue2D() {
       else if (kind === 'person') duplicatePerson(id);
       else {
         const src = venue.stages.find((s) => s.id === id);
-        if (src) addStage({ x: Math.min(venue.widthM - src.width, src.x + 0.5), y: Math.min(venue.heightM - src.height, src.y + 0.5), width: src.width, height: src.height, label: `${src.label} copy` });
+        if (src) addStage({ x: Math.min(venue.widthM - src.width, src.x + 0.5), y: Math.min(venue.heightM - src.height, src.y + 0.5), width: src.width, height: src.height, label: naechsterName(src.label, new Set(venue.stages.map((st) => st.label))) });
       }
     }
     setMenu(null);
   }, [menu, removeCamera, removePerson, removeStage, removeWall, updateCamera, updatePerson, updateStage, duplicateCamera, duplicatePerson, addStage, venue.stages, venue.widthM, venue.heightM, selectedStageId]);
+
+  // Kontextmenue auf einem Objekt der Mehrfachauswahl: Ausrichten, Verteilen,
+  // Gruppieren (#269). Rechtsklick auf ein einzelnes Gruppenmitglied bietet
+  // nur das Aufloesen an.
+  const menuMehrfach = !!menu && (menu.kind === 'camera' || menu.kind === 'person')
+    && istAusgewaehlt(auswahl, menu.kind, menu.id) && auswahlGroesse(auswahl) >= 2;
+  const menuGruppe = menuMehrfach
+    ? gruppenLage(auswahl.personIds, persons)
+    : menu?.kind === 'person' ? gruppenLage([menu.id], persons) : { gruppieren: false, aufloesen: false };
+  const ausrichtKnoepfe: { wie: Ausrichtung; icon: React.ReactNode; label: string }[] = [
+    { wie: 'left', icon: <MdAlignHorizontalLeft size={15} />, label: t('venue.align.left', 'Align left') },
+    { wie: 'centerH', icon: <MdAlignHorizontalCenter size={15} />, label: t('venue.align.centerH', 'Center horizontally') },
+    { wie: 'right', icon: <MdAlignHorizontalRight size={15} />, label: t('venue.align.right', 'Align right') },
+    { wie: 'top', icon: <MdAlignVerticalTop size={15} />, label: t('venue.align.top', 'Align top') },
+    { wie: 'centerV', icon: <MdAlignVerticalCenter size={15} />, label: t('venue.align.centerV', 'Center vertically') },
+    { wie: 'bottom', icon: <MdAlignVerticalBottom size={15} />, label: t('venue.align.bottom', 'Align bottom') },
+  ];
+  const verteilKnoepfe: { achse: Achse; icon: React.ReactNode; label: string }[] = [
+    { achse: 'x', icon: <MdHorizontalDistribute size={15} />, label: t('venue.distribute.x', 'Distribute horizontally') },
+    { achse: 'y', icon: <MdVerticalDistribute size={15} />, label: t('venue.distribute.y', 'Distribute vertically') },
+  ];
 
   return (
     <div
@@ -1223,7 +1270,9 @@ export default function Venue2D() {
               ) : (
                 <Circle radius={Math.max(5, footW / 3)} fill={col} stroke="#fff" strokeWidth={1} opacity={0.85} />
               )}
-              <Text x={-26} y={8} text={`${p.locked ? '🔒 ' : ''}${p.label} (${p.height}m)`} fontSize={9} fill={col} align="center" width={52} />
+              {showObjectLabels && (
+                <Text x={-26} y={8} text={`${p.locked ? '🔒 ' : ''}${p.label} (${p.height}m)`} fontSize={9} fill={col} align="center" width={52} />
+              )}
             </Group>
           );
         })}
@@ -1433,8 +1482,8 @@ export default function Venue2D() {
         onMouseDown={(e) => e.stopPropagation()}
         style={{
           position: 'absolute',
-          left: Math.min(menu.x, containerSize.w - 170),
-          top: Math.min(menu.y, containerSize.h - 110),
+          left: Math.min(menu.x, containerSize.w - 190),
+          top: Math.max(0, Math.min(menu.y, containerSize.h - (menuMehrfach ? 250 : menuGruppe.aufloesen ? 145 : 110))),
           zIndex: 50,
           minWidth: 150,
           padding: 4,
@@ -1442,6 +1491,38 @@ export default function Venue2D() {
         }}
         className="bc-popover text-bc-text"
       >
+        {menuMehrfach && (
+          <>
+            {/* Mehrfachauswahl (#269): Ausrichten und Verteilen als Symbolzeile,
+                damit das Menue kurz bleibt. */}
+            <div className="text-bc-muted" style={{ padding: '4px 8px 2px', fontSize: 11 }}>
+              {format(t('venue.arrange.heading', 'Arrange {n} selected'), { n: auswahlGroesse(auswahl) })}
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 2, padding: '2px 4px 4px' }}>
+              {ausrichtKnoepfe.map(({ wie, icon, label }) => (
+                <button key={wie} type="button" title={label} aria-label={label} onClick={() => { auswahlAusrichten(wie); setMenu(null); }} style={ctxIconStyle} className="hover:bg-bc-hover">
+                  {icon}
+                </button>
+              ))}
+              {verteilKnoepfe.map(({ achse, icon, label }) => (
+                <button key={achse} type="button" title={label} aria-label={label} disabled={auswahlGroesse(auswahl) < 3} onClick={() => { auswahlVerteilen(achse); setMenu(null); }} style={{ ...ctxIconStyle, opacity: auswahlGroesse(auswahl) < 3 ? 0.4 : 1 }} className="hover:bg-bc-hover">
+                  {icon}
+                </button>
+              ))}
+            </div>
+            {menuGruppe.gruppieren && (
+              <button type="button" onClick={() => { auswahlGruppieren(); setMenu(null); }} style={ctxItemStyle} className="hover:bg-bc-hover">
+                <FiLink size={13} /> {t('venue.group', 'Group')}
+              </button>
+            )}
+          </>
+        )}
+        {menuGruppe.aufloesen && (
+          <button type="button" onClick={() => { gruppeAufheben(menuMehrfach ? undefined : [menu.id]); setMenu(null); }} style={ctxItemStyle} className="hover:bg-bc-hover">
+            <FiLink2 size={13} /> {t('venue.ungroup', 'Ungroup')}
+          </button>
+        )}
+        {(menuMehrfach || menuGruppe.aufloesen) && <div className="border-t border-bc-border" style={{ margin: '4px 6px' }} />}
         {menu.kind !== 'wall' && (
           <>
             <button type="button" onClick={() => handleMenuAction('duplicate')} style={ctxItemStyle} className="hover:bg-bc-hover">
