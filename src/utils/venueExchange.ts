@@ -261,6 +261,10 @@ function floorPlanToBg(fp: VenueExchangeFloorPlan): BackgroundPlan {
     widthPx: fp.naturalWidth,
     heightPx: fp.naturalHeight,
     ...(fp.locked ? { locked: true } : {}),
+    // Quelle bleibt sichtbar (Kamerakarte, Plan-Zeile) — auch nach dem
+    // Einlesen aus einem anderen Planer (#223).
+    ...(fp.name ? { sourceName: fp.name } : {}),
+    ...(fp.kind === 'pdf' || fp.kind === 'image' ? { sourceKind: fp.kind } : {}),
   };
 }
 
