@@ -44,7 +44,24 @@ interface RequestOptions {
   maxTokens?: number;
   /** Connection test: any 2xx counts, even without text. */
   allowEmpty?: boolean;
+  /** Claude only: server-side web search, `max_uses`. 0/absent = no search. */
+  webSearches?: number;
+  /** Claude only: `output_config.effort`. */
+  effort?: 'low' | 'medium' | 'high';
+  /** Token counts of the answer, for the cost display. */
+  onUsage?: (u: AiUsage) => void;
 }
+
+/** Token counts as the provider reported them. */
+export interface AiUsage {
+  ein: number;
+  aus: number;
+  cache: number;
+  cacheNeu: number;
+  suchen: number;
+}
+
+const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 
 export interface AiProvider {
   id: AiProviderId;
@@ -157,7 +174,8 @@ async function callOpenAiCompatible(
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
     body: JSON.stringify(body),
-  })) as { choices?: { message?: { content?: string } }[] };
+  })) as { choices?: { message?: { content?: string } }[]; usage?: { prompt_tokens?: number; completion_tokens?: number } };
+  opts?.onUsage?.({ ein: num(data?.usage?.prompt_tokens), aus: num(data?.usage?.completion_tokens), cache: 0, cacheNeu: 0, suchen: 0 });
   return textOrFail(name, data?.choices?.[0]?.message?.content, opts);
 }
 
@@ -192,7 +210,8 @@ export const AI_PROVIDERS: Record<AiProviderId, AiProvider> = {
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
           body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig }),
         },
-      )) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
+      )) as { candidates?: { content?: { parts?: { text?: string }[] } }[]; usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number } };
+      opts?.onUsage?.({ ein: num(data?.usageMetadata?.promptTokenCount), aus: num(data?.usageMetadata?.candidatesTokenCount), cache: 0, cacheNeu: 0, suchen: 0 });
       return textOrFail('Gemini', data?.candidates?.[0]?.content?.parts?.[0]?.text, opts);
     },
   },
@@ -231,24 +250,56 @@ export const AI_PROVIDERS: Record<AiProviderId, AiProvider> = {
         // Required to call the Messages API directly from a browser origin.
         'anthropic-dangerous-direct-browser-access': 'true',
       };
+      const messages: unknown[] = [{ role: 'user', content }];
       const body: Record<string, unknown> = {
         model,
         max_tokens: opts?.maxTokens ?? 16000,
-        messages: [{ role: 'user', content }],
+        messages,
       };
+      // Server-side search: Anthropic runs it, the answer arrives in the same
+      // response — nothing to execute here, and no CSP change.
+      if (opts?.webSearches) body.tools = [{ type: 'web_search_20260209', name: 'web_search', max_uses: opts.webSearches }];
+      if (opts?.effort) body.output_config = { effort: opts.effort };
       // A safety classifier can decline a harmless request; "default" lets the
       // API retry it on the recommended fallback model.
       if (CLAUDE_FALLBACK_MODELS.test(model)) {
         headers['anthropic-beta'] = 'server-side-fallback-2026-07-01';
         body.fallbacks = 'default';
       }
-      const data = (await send('Claude', 'https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(body),
-      })) as { stop_reason?: string; content?: { type: string; text?: string }[] };
+      type Antwort = {
+        stop_reason?: string;
+        content?: { type: string; text?: string }[];
+        usage?: {
+          input_tokens?: number;
+          output_tokens?: number;
+          cache_read_input_tokens?: number;
+          cache_creation_input_tokens?: number;
+          server_tool_use?: { web_search_requests?: number };
+        };
+      };
+      const usage: AiUsage = { ein: 0, aus: 0, cache: 0, cacheNeu: 0, suchen: 0 };
+      let data: Antwort = {};
+      let text = '';
+      // With server tools a long turn may pause; it continues by sending the
+      // paused content back unchanged. Three rounds are plenty for 5 searches.
+      for (let runde = 0; runde < 3; runde++) {
+        data = (await send('Claude', 'https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(body),
+        })) as Antwort;
+        const u = data?.usage;
+        usage.ein += num(u?.input_tokens);
+        usage.aus += num(u?.output_tokens);
+        usage.cache += num(u?.cache_read_input_tokens);
+        usage.cacheNeu += num(u?.cache_creation_input_tokens);
+        usage.suchen += num(u?.server_tool_use?.web_search_requests);
+        text += data?.content?.filter((b) => b.type === 'text').map((b) => b.text ?? '').join('') ?? '';
+        if (data?.stop_reason !== 'pause_turn') break;
+        messages.push({ role: 'assistant', content: data.content ?? [] });
+      }
+      opts?.onUsage?.(usage);
       if (data?.stop_reason === 'refusal') throw new AiError('Claude declined the request (refusal)', 'refusal');
-      const text = data?.content?.filter((b) => b.type === 'text').map((b) => b.text ?? '').join('');
       return textOrFail('Claude', text, opts);
     },
   },
@@ -361,8 +412,8 @@ export function callVision(s: AiSettings, prompt: string, image: PlanImage): Pro
   return s.provider.request(s.apiKey, s.model, prompt, { image });
 }
 
-export function callText(s: AiSettings, prompt: string): Promise<string> {
-  return s.provider.request(s.apiKey, s.model, prompt);
+export function callText(s: AiSettings, prompt: string, opts?: RequestOptions): Promise<string> {
+  return s.provider.request(s.apiKey, s.model, prompt, opts);
 }
 
 /** Minimal request: proves key, model and network path in one round trip. */

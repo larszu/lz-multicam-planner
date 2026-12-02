@@ -104,7 +104,10 @@ rate. The director sees the show before the first rehearsal.
 - **Formats and frame masks:** a body's recording formats (sensor modes) show their size in mm and, where the data sheet gives it, in pixels; *Frame mask* puts 2.39, 1.85, 4:3, 1:1, 4:5 or 9:16 on the picture and gives the masked angle of view. Optional — without a mask the full format counts.
 - **B4 lenses on large sensors:** *Optical converter* fits an IB/E HDx converter between a B4 zoom and a PL/EF/E/FZ/MFT body: magnification, light loss and image circle from the manufacturer's data sheet go into angle of view, aperture and the coverage check. Typing a broadcast model code (`HA22x7.8BERM`) into a custom lens fills its focal range.
 - **Control route per camera:** under *Picture state*, after the protocol, say how the commands get there — direct, through a robotic head, or through a network-serial bridge with interface, line settings (baud, data bits, parity, stop bits), pinout, bridge mode and port. VISCA has its values from Sony's command list one click away; the card says when protocol and route do not fit. Addresses stay out of the plan.
-- **Assistant connection (MCP), desktop app:** *Settings → Assistant (MCP)* lets an AI assistant on the same computer work in the plan step by step — `scene_outline`, `get_node`, `place_camera`, `aim_at` (also `look_at`), `frame_shot`, `set_lens`, `move_camera`, `render_preview`, `render_top_view`, `undo`/`redo`. Off by default, only on `127.0.0.1:4191` with a token, changing the plan is a second switch, every change is one undo step, no access data is offered.
+- **Edit the plan with AI (optional):** *Tools → Edit plan with AI…* takes an instruction in your own words (“set camera 3 to a medium shot on the speaker”, “add two PTZ cameras left of the stage”). The AI answers with the same steps the MCP tools use; you see every camera before → after, steps that cannot be done are listed and left out, and *Apply* writes all of it as one undo step — *Discard* changes nothing.
+- **New camera with AI (optional):** *AI auto-fill* in the custom camera form fills body, sensor, mounts and crop modes from manufacturer and model, with a source per value and the data sheet link. For a PTZ or camcorder (mount *integrated*) the built-in lens comes along and is created with the camera. With Claude the AI reads the data sheet by web search; the other providers answer without search and the form says so.
+- **What an AI answer costs:** three modes in the AI dialogs and *Settings → AI* — *Economical* (Claude Haiku 5.5, no search), *Balanced* (Claude Sonnet 5.5, up to 2 searches, default), *Thorough* (Claude Opus 5.5, up to 5 searches, deeper thinking). Each answer shows its approximate cost; the same question within 30 days comes from the answer cache at no cost (switch and clear in *Settings → AI*).
+- **Assistant connection (MCP), desktop app:** *Settings → Assistant (MCP)* lets an AI assistant on the same computer work in the plan step by step — `scene_outline`, `get_node`, `list_catalog`, `place_camera`, `aim_at` (also `look_at`), `frame_shot`, `set_lens`, `move_camera`, `render_preview`, `render_top_view`, `undo`/`redo` — and add catalog entries with `create_camera_model` (a PTZ with its built-in lens in one call) and `create_lens`, checked like the form. Off by default, only on `127.0.0.1:4191` with a token, changing the plan or catalog is a second switch, every plan change is one undo step (catalog entries are removed in the camera library), no access data is offered.
 - **Hands over to the Cable Planner:** cameras, lenses and positions travel in the `.avplan` exchange file.
 
 ## Quick start
@@ -160,8 +163,16 @@ einen großen Sensor (Werte vom Datenblatt), und unter *Bildzustand* steht je
 Kamera der Steuerweg: direkt, über Robotik-Kopf oder über eine
 Netzwerk-Seriell-Bridge mit Schnittstelle, Leitungswerten, Belegung, Betriebsart
 und Port. *Einstellungen → Assistent (MCP)* lässt einen KI-Assistenten auf
-diesem Rechner im Plan arbeiten — aus als Vorgabe, jede Änderung ein
-Rückgängig-Schritt.
+diesem Rechner im Plan arbeiten und eigene Kameras und Objektive anlegen — aus
+als Vorgabe, jede Planänderung ein Rückgängig-Schritt.
+
+KI, wenn gewünscht: *Werkzeuge → Plan mit KI bearbeiten …* nimmt eine
+Anweisung in eigenen Worten, zeigt jede Kamera vorher → nachher und übernimmt
+alles als einen Rückgängig-Schritt. *KI-Autofill* im Formular für eigene
+Kameras holt Body, Sensor und Belege — bei PTZ samt eingebauter Optik; mit
+Claude liest es das Datenblatt per Websuche. Drei Modi (Sparsam, Ausgewogen,
+Genau) bestimmen, was eine Antwort kosten darf; jede zeigt ihre ungefähren
+Kosten, dieselbe Frage kommt 30 Tage lang kostenlos aus dem Speicher.
 
 Mehrfachauswahl im 2D-Plan: Rechtsklick auf die Auswahl richtet sie links,
 rechts, oben, unten oder mittig aus und verteilt sie gleichmäßig; Gesperrtes

@@ -1,7 +1,7 @@
 // Einstellungen → AI (settings.ai.*)
 export const ai: Record<string, string> = {
   'settings.tab.ai': 'KI',
-  'settings.ai.intro': 'Grundriss-Analyse und Kamera-Autofill nutzen den hier gewählten Anbieter. Der Schlüssel bleibt auf diesem Gerät und geht nur an den Anbieter.',
+  'settings.ai.intro': 'Grundriss-Analyse, Kamera-Autofill und Planbearbeitung nutzen den hier gewählten Anbieter. Der Schlüssel bleibt auf diesem Gerät und geht nur an den Anbieter.',
   'settings.ai.provider': 'Anbieter',
   'settings.ai.freeKey': ' – kostenloser Schlüssel',
   'settings.ai.key': 'API-Schlüssel',

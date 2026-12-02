@@ -4,6 +4,7 @@ import { isEstimate, isStaleSource } from '../types';
 // `cameraListContract.test.ts`. `tsc -b` kennt hier keine Node-Typen, ein
 // `readFileSync` bricht also den Build, obwohl vitest damit laeuft.
 import formSrc from '../components/Sidebar/CustomCameraForm.tsx?raw';
+import promptSrc from '../lib/kiKamera.ts?raw';
 
 // ---------------------------------------------------------------------------
 // Confirmed-State-Disziplin (Initiative 10), hier in der Form, die dieser
@@ -55,7 +56,9 @@ describe('die Abfrage verlangt den Beleg überhaupt', () => {
 
   it('fordert im Prompt eine Quelle je Feld', () => {
     // Der Kern dieses Schritts. Ohne diese Zeilen liefert das Modell wieder
-    // nackte Zahlen, und alles Weitere haette nichts zu speichern.
+    // nackte Zahlen, und alles Weitere haette nichts zu speichern. Der Prompt
+    // steht seit der KI-Kamera mit eingebauter Optik in `lib/kiKamera.ts`.
+    const form = promptSrc;
     expect(form).toContain('"verification": [{ "field": string, "value": string, "source": string }]');
     expect(form).toMatch(/For EVERY field you deliver/);
     expect(form).toMatch(/start the source with "estimate:"/);
@@ -64,7 +67,7 @@ describe('die Abfrage verlangt den Beleg überhaupt', () => {
   it('sagt dem Modell, warum es darauf ankommt', () => {
     // Eine Begruendung im Prompt ist kein Schmuck: sie ist der Unterschied
     // zwischen „Feld ausfuellen" und „nur sagen, was du belegen kannst".
-    expect(form).toMatch(/drive the field-of-view calculation/);
+    expect(promptSrc).toMatch(/drive the field-of-view calculation/);
   });
 
   it('nimmt den gelieferten Beleg entgegen und speichert ihn mit', () => {

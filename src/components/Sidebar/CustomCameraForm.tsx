@@ -5,7 +5,12 @@ import { CABLE_CAMERA_IDS } from '../../data/cableCameraCatalogIds';
 import type { Camera, SensorSize } from '../../types';
 import { isEstimate } from '../../types';
 import { format, useTranslation } from '../../i18n';
-import { AiError, callText, parseJsonResponse } from '../../utils/aiProviders';
+import { AiError } from '../../utils/aiProviders';
+import { kiFragen, kiLauf, type KiAntwort } from '../../lib/kiAbfrage';
+import { kiKameraLesen, kiKameraPrompt, type KiKameraErgebnis } from '../../lib/kiKamera';
+import type { ObjektivNeu } from '../../lib/katalogEintrag';
+import { KiKostenZeile, KiModusWahl } from '../Ki/KiModus';
+import { useAiModus } from '../Ki/useAiModus';
 import { openSettings } from '../Settings/openSettings';
 import { useAiSettings } from '../Settings/useAiSettings';
 import { aiErrorHint } from '../Settings/aiErrorHint';
@@ -21,7 +26,9 @@ import { aiErrorHint } from '../Settings/aiErrorHint';
  *    crop factor against the 43.267 mm full-frame diagonal.
  *  - Adapter mounts are a multi-select (mount plates the body can swap to).
  *  - With an API key in Settings → AI, an "AI auto-fill" button asks the
- *    chosen provider to populate the fields from manufacturer + model name.
+ *    chosen provider to populate the fields from manufacturer + model name
+ *    (Claude with web search, per AI mode). For mount `integrated` the answer
+ *    also carries the built-in lens, created together with the camera.
  */
 
 const MOUNTS = ['B4', 'EF', 'PL', 'E', 'MFT', 'RF', 'L', 'FZ', 'integrated', 'M12'] as const;
@@ -39,7 +46,8 @@ type ModeRow = { name: string; widthMm: string; heightMm: string; pixelsW?: stri
 interface CustomCameraFormProps {
   /** Populated for edit mode, undefined for create mode. */
   initial?: Camera;
-  onSubmit: (cam: Omit<Camera, 'id'>) => void;
+  /** `optik`: the built-in lens the AI delivered (mount `integrated` only). */
+  onSubmit: (cam: Omit<Camera, 'id'>, optik?: ObjektivNeu) => void;
   onCancel: () => void;
   submitLabel?: string;
   /** Title shown at the top of the form. */
@@ -105,6 +113,10 @@ export function CustomCameraForm({ initial, onSubmit, onCancel, submitLabel, tit
   // geratene Sensorbreite genauso aus wie eine aus dem Datenblatt — und die
   // Sensormasse treiben die Bildwinkel-Rechnung.
   const [aiSources, setAiSources] = useState<Camera['specSource']>(initial?.specSource);
+  const [manufacturerUrl, setManufacturerUrl] = useState(initial?.manufacturerUrl ?? '');
+  const [optik, setOptik] = useState<ObjektivNeu | undefined>(undefined);
+  const [aiAntwort, setAiAntwort] = useState<KiAntwort | null>(null);
+  const [modus] = useAiModus();
 
   const addMode = () => setModes([...modes, { name: '', widthMm: '', heightMm: '' }]);
   const removeMode = (i: number) => setModes(modes.filter((_, idx) => idx !== i));
@@ -157,7 +169,8 @@ export function CustomCameraForm({ initial, onSubmit, onCancel, submitLabel, tit
       sensorModes: parsedModes.length > 0 ? parsedModes : undefined,
       specSource: aiSources,
       deviceTypeId: deviceTypeId || undefined,
-    });
+      ...(manufacturerUrl ? { manufacturerUrl } : {}),
+    }, mount === 'integrated' ? optik : undefined);
   };
 
   const runAiAutofill = async () => {
@@ -168,11 +181,19 @@ export function CustomCameraForm({ initial, onSubmit, onCancel, submitLabel, tit
     }
     setAiLoading(true);
     setAiError(null);
+    setAiAntwort(null);
     try {
-      const prompt = buildPrompt(manufacturer, model);
-      const data = parseJsonResponse<AiCameraResult>(await callText(ai, prompt));
-      if (typeof data !== 'object' || data === null) throw new Error('The AI returned a non-object response');
-      applyAiResult(data);
+      const prompt = kiKameraPrompt(manufacturer, model, kiLauf(ai, modus).suchen > 0);
+      const lesen = (text: string) => kiKameraLesen(text, { manufacturer, model });
+      const antwort = await kiFragen(ai, prompt, {
+        modus,
+        brauchbar: (text) => { try { lesen(text); return true; } catch { return false; } },
+      });
+      setAiAntwort(antwort);
+      const gelesen = lesen(antwort.text);
+      applyAiResult(gelesen.daten);
+      setOptik(gelesen.optik);
+      if (gelesen.optikFehler) setAiError(`${t('sidebar.form.aiLensRejected', 'Built-in lens not taken over')}: ${gelesen.optikFehler.join('; ')}`);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : t('sidebar.form.aiErrFailed', 'AI request failed');
       const hint = aiErrorHint(err instanceof AiError ? err.kind : 'other', t);
@@ -182,7 +203,8 @@ export function CustomCameraForm({ initial, onSubmit, onCancel, submitLabel, tit
     }
   };
 
-  const applyAiResult = (data: AiCameraResult) => {
+  const applyAiResult = (data: KiKameraErgebnis) => {
+    if (typeof data.manufacturerUrl === 'string' && /^https?:\/\//i.test(data.manufacturerUrl.trim())) setManufacturerUrl(data.manufacturerUrl.trim());
     if (Array.isArray(data.verification)) {
       const entries = data.verification
         .filter((v) => typeof v?.field === 'string' && typeof v?.source === 'string')
@@ -255,6 +277,9 @@ export function CustomCameraForm({ initial, onSubmit, onCancel, submitLabel, tit
         </div>
       </div>
 
+      {ai.apiKey && <KiModusWahl ai={ai} klein />}
+      <KiKostenZeile antwort={aiAntwort} />
+
       {aiError && (
         <div className="text-[10px] text-bc-red-text bg-bc-red/10 border border-bc-red/30 px-1.5 py-1">
           {aiError}
@@ -281,6 +306,26 @@ export function CustomCameraForm({ initial, onSubmit, onCancel, submitLabel, tit
             </div>
           ))}
         </div>
+      )}
+
+      {mount === 'integrated' && optik && (
+        <div className="flex items-center gap-1 text-[10px] border border-bc-line px-1.5 py-1">
+          <span className="flex-1">
+            {format(t('sidebar.form.builtInLens', 'Built-in lens {min}–{max} mm, f/{ap} — created with the camera'), {
+              min: optik.focalLengthMin,
+              max: optik.focalLengthMax,
+              ap: optik.maxApertureTele && optik.maxApertureTele !== optik.maxApertureWide ? `${optik.maxApertureWide}–${optik.maxApertureTele}` : optik.maxApertureWide,
+            })}
+          </span>
+          <button type="button" onClick={() => setOptik(undefined)} className="text-bc-dim hover:text-bc-text-bright" aria-label={t('sidebar.form.builtInLensDrop', 'Do not create the built-in lens')} title={t('sidebar.form.builtInLensDrop', 'Do not create the built-in lens')}>
+            <FiX size={10} />
+          </button>
+        </div>
+      )}
+      {manufacturerUrl && (
+        <a href={manufacturerUrl} target="_blank" rel="noreferrer" className="block truncate text-[10px] text-bc-accent hover:underline" title={manufacturerUrl}>
+          {t('sidebar.form.dataSheet', 'Data sheet')}: {manufacturerUrl}
+        </a>
       )}
 
       <div className="grid grid-cols-2 gap-1">
@@ -559,51 +604,4 @@ export function CustomCameraForm({ initial, onSubmit, onCancel, submitLabel, tit
       </button>
     </div>
   );
-}
-
-// ── AI auto-fill helpers ───────────────────────────────────────────────────────────
-
-function buildPrompt(manufacturer: string, model: string): string {
-  return [
-    'You are a broadcast/cinema camera specification database.',
-    'Return ONLY a JSON object matching this schema (no markdown, no commentary):',
-    '{',
-    '  "manufacturer": string,',
-    '  "model": string,',
-    '  "sensor": { "name": string, "widthMm": number, "heightMm": number },',
-    '  "mount": "B4"|"EF"|"PL"|"E"|"MFT"|"RF"|"L"|"FZ"|"integrated"|"M12",',
-    '  "adaptedMounts": string[],   // mount plates the body can swap to, excluding the native mount',
-    '  "type": "broadcast"|"cinema"|"ptz"|"mirrorless"|"camcorder"|"eng",',
-    '  "sensorModes": [{ "name": string, "widthMm": number, "heightMm": number }],',
-    '  "verification": [{ "field": string, "value": string, "source": string }]',
-    '}',
-    '',
-    'For EVERY field you deliver, add one entry to "verification" naming the',
-    'field, the value, and where it comes from — a concrete citation such as',
-    '"Sony FX9 spec sheet: 35.7 x 18.8 mm". If a value is not documented and',
-    'you are inferring it, say so and start the source with "estimate:". The',
-    'sensor dimensions drive the field-of-view calculation, so a guess that',
-    'looks like a datasheet reading is worse than no answer.',
-    '',
-    'Fill every field you can confirm; omit any you cannot. sensorModes should',
-    "list ALL distinct hardware sensor crop modes the body exposes (e.g. URSA",
-    "Broadcast G2 has 6K Full, 4K UHD S16, 2/3\" B4 crop). Skip sensorModes if",
-    'there is only one. adaptedMounts must NOT include the native mount.',
-    '',
-    `Camera:`,
-    `Manufacturer: ${manufacturer || '(unknown)'}`,
-    `Model: ${model || '(unknown)'}`,
-  ].join('\n');
-}
-
-interface AiCameraResult {
-  manufacturer?: string;
-  model?: string;
-  /** Beleg je geliefertem Feld — siehe `Camera.specSource`. */
-  verification?: { field?: string; value?: string; source?: string }[];
-  sensor?: { name?: string; widthMm: number; heightMm: number };
-  mount?: string;
-  adaptedMounts?: string[];
-  type?: string;
-  sensorModes?: { name?: string; widthMm: number; heightMm: number }[];
 }
