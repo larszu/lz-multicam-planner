@@ -65,6 +65,7 @@ import {
   valueToPos,
 } from '../../utils/lensScale';
 import { CustomCameraForm } from './CustomCameraForm';
+import { kameraMitOptikAnlegen } from '../../lib/katalogEintrag';
 import RoomPanel from './RoomPanel';
 import { CalculationBreakdown } from './CalculationBreakdown';
 import PlanErkennungPanel from './PlanErkennungPanel';
@@ -268,7 +269,7 @@ function CameraCard({
   const [presetName, setPresetName] = useState('');
   const [presetSegment, setPresetSegment] = useState('');
 
-  const { customCameras, addCustomCamera, libraryStorageFull } = useStore();
+  const { customCameras, libraryStorageFull } = useStore();
   // Geraetebibliothek: schreibgeschuetzte dritte Quelle neben eingebaut und eigen.
   // Abonniert fuer das Neuzeichnen; gelesen aus dem Register, das auch die
   // Eintraege traegt, die das offene Projekt in seiner Datei mitbringt.
@@ -707,9 +708,9 @@ function CameraCard({
               title={t('sidebar.cam.newCustomCamera', 'New custom camera')}
               submitLabel={t('sidebar.cam.createSelect', 'Create & select')}
               onCancel={() => setShowNewCustomCam(false)}
-              onSubmit={(spec) => {
-                const newId = addCustomCamera(spec);
-                const firstLens = pickInitialMountAndLens(spec.mount, spec.adaptedMounts, customLenses, newId).lens;
+              onSubmit={(spec, optik) => {
+                const newId = kameraMitOptikAnlegen(spec, optik).cameraId;
+                const firstLens = pickInitialMountAndLens(spec.mount, spec.adaptedMounts, useStore.getState().customLenses, newId).lens;
                 updateCamera(cam.id, {
                   cameraId: newId,
                   activeMount: spec.mount,
@@ -732,8 +733,14 @@ function CameraCard({
               submitLabel={t('sidebar.cam.saveChanges', 'Save changes')}
               initial={camDef}
               onCancel={() => setEditingCustomCam(null)}
-              onSubmit={(spec) => {
+              onSubmit={(spec, optik) => {
                 useStore.getState().updateCustomCamera(camDef.id, spec);
+                if (optik && spec.mount === 'integrated') {
+                  const lensId = useStore.getState().addCustomLens({ ...optik, forCameraIds: [camDef.id] });
+                  updateCamera(cam.id, { lensId, focalLength: optik.focalLengthMin, aperture: optik.maxApertureWide, extenderActive: 1 });
+                  setEditingCustomCam(null);
+                  return;
+                }
                 // If the mount changed and the current lens no longer fits, swap to a compatible one
                 const stillCompatible = lensDef && (spec.mount === 'integrated'
                   ? lensDef.mount === 'integrated'

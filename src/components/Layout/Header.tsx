@@ -1,13 +1,13 @@
 import { useStore, APP_VERSION, hatZwischenablage } from '../../store/useStore';
 import { auswahlGroesse, bereinigt } from '../../utils/auswahl';
-import { FiCamera, FiBox, FiSliders, FiSave, FiUpload, FiDownload, FiX, FiCheck, FiMap, FiMapPin, FiPlus, FiSettings, FiRotateCcw, FiRotateCw, FiCopy, FiClipboard, FiTrash2, FiSun, FiLink, FiLink2 } from 'react-icons/fi';
+import { FiCamera, FiBox, FiSliders, FiSave, FiUpload, FiDownload, FiX, FiCheck, FiMap, FiMapPin, FiPlus, FiSettings, FiRotateCcw, FiRotateCw, FiCopy, FiClipboard, FiTrash2, FiSun, FiLink, FiLink2, FiZap } from 'react-icons/fi';
 import { gruppenLage } from '../../utils/anordnen';
 import { history, useHistoryState } from '../../store/history';
 import { toVenueExchange, parseVenueExchange } from '../../utils/venueExchange';
 import { cameraListOf, buildAvPlanExport } from '../../store/avplanExport';
 import { parseAvPlan } from '../../utils/avplan';
 import { lichtplanAusText } from '../../utils/foreignView';
-import { useRef, useCallback, useState, useEffect, useMemo } from 'react';
+import { useRef, useCallback, useState, useEffect, useMemo, lazy, Suspense } from 'react';
 import type { ExportMode } from '../Export/ExportPanel';
 import { editModeOf, type EditMode } from '../../types';
 import { useTranslation, format } from '../../i18n';
@@ -27,6 +27,7 @@ import { buildStamp } from '../../utils/documentStamp';
 import { openFirstSteps } from './firstStepsEvent';
 import { canOpenWithTarget, currentElectronPath, openedFromInput, openProjectWithTarget, reportDocumentState, saveProject, saveProjectAs, useProjectFileState } from '../../store/projectSave';
 import { CAMERA_MAP_EVENT } from '../../utils/cameraMap';
+const KiPlanDialog = lazy(() => import('../Ki/KiPlanDialog'));
 
 
 // Edit-mode slider options (issue #43). Each mode locks everything except its
@@ -86,6 +87,7 @@ export default function Header({
   const [savePresetName, setSavePresetName] = useState('');
   const [showSaveInput, setShowSaveInput] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState<SettingsSection | null>(null);
+  const [kiPlanOpen, setKiPlanOpen] = useState(false);
   useEffect(() => {
     const oeffnen = (e: Event) => setSettingsOpen((e as CustomEvent<SettingsSection>).detail ?? 'general');
     window.addEventListener(OPEN_SETTINGS_EVENT, oeffnen);
@@ -508,15 +510,25 @@ export default function Header({
         {/* ── Tools ── */}
         <Menu label={t('app.menu.tools', 'Tools')}>
           {(close) => (
-            <MenuItem
-              icon={<FiBox size={13} />}
-              onClick={() => { close(); onOpenInventory(); }}
-              note={t('header.inventory.note', 'Cross-project stock: QR/barcode, cases, shared across apps')}
-            >
-              {t('header.inventory', 'Inventory / stock…')}
-            </MenuItem>
+            <>
+              <MenuItem
+                icon={<FiBox size={13} />}
+                onClick={() => { close(); onOpenInventory(); }}
+                note={t('header.inventory.note', 'Cross-project stock: QR/barcode, cases, shared across apps')}
+              >
+                {t('header.inventory', 'Inventory / stock…')}
+              </MenuItem>
+              <MenuItem
+                icon={<FiZap size={13} />}
+                onClick={() => { close(); setKiPlanOpen(true); }}
+                note={t('ki.plan.note', 'Describe a change; you see it before it is applied')}
+              >
+                {t('ki.plan.open', 'Edit plan with AI…')}
+              </MenuItem>
+            </>
           )}
         </Menu>
+        {kiPlanOpen && <Suspense fallback={null}><KiPlanDialog onClose={() => setKiPlanOpen(false)} /></Suspense>}
 
         {/* ── View ── */}
         <Menu label={t('app.menu.view', 'View')}>

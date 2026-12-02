@@ -1,4 +1,4 @@
-import { create } from 'zustand';
+import { create, type StateCreator } from 'zustand';
 import type { VenueCamera, Venue, ViewTab, EditMode, EditGroup, ReferencePerson, BackgroundPlan, Stage, ProjectFile, VenueTemplate, StageObjectType, Lens, Wall, Camera, Shot, Shotlist, RigTake, PtzPreset } from '../types';
 import { EDIT_GROUPS } from '../types';
 import { presetFromCamera, nextPresetNumber } from '../utils/ptzPresets';
@@ -144,7 +144,7 @@ function loadLanguage(): Language {
   }
 }
 
-interface AppState {
+export interface AppState {
   // Venue
   venue: Venue;
   setVenue: (v: Venue) => void;
@@ -648,7 +648,16 @@ function grundstellung(
   };
 }
 
-export const useStore = create<AppState>((set, get) => ({
+/** Zeitstempel-Id, die es noch nicht gibt: MCP und KI legen Kamera und
+ *  Objektiv in derselben Millisekunde an. */
+function freieId(basis: string, vorhanden: { id: string }[]): string {
+  let id = basis;
+  for (let n = 2; vorhanden.some((e) => e.id === id); n++) id = `${basis}-${n}`;
+  return id;
+}
+
+/** Der Aufbau des Stores, auch fuer die Sandbox der KI-Vorschau (`src/lib/kiPlan.ts`). */
+export const storeInit: StateCreator<AppState> = (set, get) => ({
   venue: defaultVenue,
   sourceListText: '',
   // Kein `projectVersion++`: die eingelesene Liste ist kein Teil des Projekts,
@@ -917,7 +926,7 @@ export const useStore = create<AppState>((set, get) => ({
   customLenses: loadCustomLenses(),
 
   addCustomLens: (lens) => {
-    const id = `custom-lens-${Date.now()}`;
+    const id = freieId(`custom-lens-${Date.now()}`, get().customLenses);
     const full: Lens = { ...lens, id, isCustom: true };
     set((s) => {
       const updated = [...s.customLenses, full];
@@ -957,7 +966,7 @@ export const useStore = create<AppState>((set, get) => ({
   customCameras: loadCustomCameras(),
 
   addCustomCamera: (camera) => {
-    const id = `custom-cam-${Date.now()}`;
+    const id = freieId(`custom-cam-${Date.now()}`, get().customCameras);
     const full: Camera = { ...camera, id };
     set((s) => {
       const updated = [...s.customCameras, full];
@@ -1858,7 +1867,9 @@ export const useStore = create<AppState>((set, get) => ({
       },
     });
   },
-}));
+});
+
+export const useStore = create<AppState>()(storeInit);
 
 // #199 — „ungespeichert" haengt an `projectVersion`. Rueckgaengig/
 // Wiederherstellen und jede Aktion, die das Hochzaehlen vergisst, aenderten

@@ -1,4 +1,5 @@
-import { useStore } from '../store/useStore';
+import type { StoreApi } from 'zustand';
+import { useStore, type AppState } from '../store/useStore';
 import { beginGesture, endGesture, history } from '../store/history';
 import { getExportRegistry } from '../store/exportRegistry';
 import { CAMERAS, getCameraById, getEffectiveSensor } from '../data/cameras';
@@ -13,6 +14,7 @@ import { effectiveCameraPos } from '../utils/camera';
 import { groundHeightAt } from '../utils/stageBody';
 import type { AimTarget, FramingName, ReferencePerson, VenueCamera } from '../types';
 import { ausrichtungAuf } from '../utils/kameraZiel';
+import { eigeneKameraGleich, kameraMitOptikAnlegen, pruefeKamera, pruefeObjektiv } from '../lib/katalogEintrag';
 
 /**
  * Die MCP-Werkzeuge des Planers (#218), benannt nach dem Arbeitsschritt am
@@ -28,6 +30,38 @@ export interface WerkzeugAntwort {
 
 type Args = Record<string, unknown>;
 type Werkzeug = (args: Args) => WerkzeugAntwort | Promise<WerkzeugAntwort>;
+
+/**
+ * Gegen welchen Store die Werkzeuge laufen. Normal der echte; die
+ * KI-Vorschau (`src/lib/kiPlan.ts`) setzt fuer ihren Probelauf eine Kopie
+ * ein — ohne die Abonnenten des echten Stores (Mischer-Spiegel, Autosave,
+ * Historie), die sonst einen Zwischenstand saehen.
+ */
+let aktiverStore: StoreApi<AppState> = useStore;
+const stand = () => aktiverStore.getState();
+/** Mehrere Werkzeuge als EIN Undo-Schritt (KI-Vorschlag uebernehmen). */
+let inTransaktion = false;
+
+export function mitZiel<T>(store: StoreApi<AppState>, fn: () => T): T {
+  const vorher = aktiverStore;
+  aktiverStore = store;
+  try {
+    return fn();
+  } finally {
+    aktiverStore = vorher;
+  }
+}
+
+export function alsEinSchritt<T>(fn: () => T): T {
+  beginGesture();
+  inTransaktion = true;
+  try {
+    return fn();
+  } finally {
+    inTransaktion = false;
+    endGesture();
+  }
+}
 
 class Fehler extends Error {}
 
@@ -45,7 +79,7 @@ const r1 = (v: number) => Math.round(v * 10) / 10;
 const r2 = (v: number) => Math.round(v * 100) / 100;
 
 function kamera(id: unknown): VenueCamera {
-  const s = useStore.getState();
+  const s = stand();
   const key = str(id, 'cameraId');
   const cam = s.cameras.find((c) => c.id === key) ?? s.cameras.find((c) => c.label.toLowerCase() === key.toLowerCase());
   if (!cam) throw new Fehler(`no camera "${key}"`);
@@ -53,12 +87,13 @@ function kamera(id: unknown): VenueCamera {
 }
 
 function person(id: string): ReferencePerson | undefined {
-  const s = useStore.getState();
+  const s = stand();
   return s.persons.find((p) => p.id === id) ?? s.persons.find((p) => p.label.toLowerCase() === id.toLowerCase());
 }
 
 /** Eine Aenderung = ein Undo-Schritt. */
 function schritt<T>(fn: () => T): T {
+  if (inTransaktion || aktiverStore !== useStore) return fn();
   beginGesture();
   try {
     return fn();
@@ -68,7 +103,7 @@ function schritt<T>(fn: () => T): T {
 }
 
 function optik(cam: VenueCamera) {
-  const s = useStore.getState();
+  const s = stand();
   const camDef = getCameraById(cam.cameraId, s.customCameras);
   const lensDef = getLensById(cam.lensId, s.customLenses);
   if (!camDef || !lensDef) return null;
@@ -91,7 +126,7 @@ function kameraZeile(cam: VenueCamera): string {
 }
 
 export function sceneOutline(): string {
-  const s = useStore.getState();
+  const s = stand();
   const v = s.venue;
   const zeilen = [`Venue "${v.name}" ${v.widthM}×${v.heightM} m`];
   zeilen.push(`  Stages (${v.stages.length})`);
@@ -105,7 +140,7 @@ export function sceneOutline(): string {
 }
 
 function kameraDetail(cam: VenueCamera): Record<string, unknown> {
-  const s = useStore.getState();
+  const s = stand();
   const o = optik(cam);
   const detail: Record<string, unknown> = { kind: 'camera', ...cam };
   delete detail.source;
@@ -130,7 +165,7 @@ function kameraDetail(cam: VenueCamera): Record<string, unknown> {
 }
 
 export function getNode(id: string): Record<string, unknown> | null {
-  const s = useStore.getState();
+  const s = stand();
   const cam = s.cameras.find((c) => c.id === id) ?? s.cameras.find((c) => c.label.toLowerCase() === id.toLowerCase());
   if (cam) return kameraDetail(cam);
   const p = person(id);
@@ -154,7 +189,7 @@ function ziel(args: Args): { x: number; y: number; z: number; label: string; tar
   if (typeof args.targetId === 'string') {
     const p = person(args.targetId);
     if (!p) throw new Fehler(`no person or object "${args.targetId}"`);
-    const boden = groundHeightAt(useStore.getState().venue.stages, p.x, p.y);
+    const boden = groundHeightAt(stand().venue.stages, p.x, p.y);
     const hoehe = optNum(args.z, 'z') ?? boden + p.height * 0.9;
     return { x: p.x, y: p.y, z: hoehe, label: p.label, target: { kind: 'person', id: p.id } };
   }
@@ -164,7 +199,7 @@ function ziel(args: Args): { x: number; y: number; z: number; label: string; tar
 }
 
 function kurzeAntwort(cam: VenueCamera, was: string): WerkzeugAntwort {
-  const neu = useStore.getState().cameras.find((c) => c.id === cam.id) ?? cam;
+  const neu = stand().cameras.find((c) => c.id === cam.id) ?? cam;
   return { text: `${was}\n${kameraZeile(neu)}` };
 }
 
@@ -172,7 +207,7 @@ function catalogQuery(args: Args): WerkzeugAntwort {
   const kind = typeof args.kind === 'string' ? args.kind : 'cameras';
   const q = typeof args.query === 'string' ? args.query.toLowerCase() : '';
   const limit = Math.min(50, Math.max(1, Math.round(optNum(args.limit, 'limit') ?? 20)));
-  const s = useStore.getState();
+  const s = stand();
   const hit = (t: string) => !q || t.toLowerCase().includes(q);
   let rows: string[];
   if (kind === 'lenses') {
@@ -212,7 +247,7 @@ export const WERKZEUGE: Record<string, Werkzeug> = {
   list_catalog: catalogQuery,
 
   place_camera: (a) => {
-    const s = useStore.getState();
+    const s = stand();
     const cameraId = typeof a.cameraModelId === 'string' ? a.cameraModelId : undefined;
     const camDef = cameraId ? getCameraById(cameraId, s.customCameras) : undefined;
     if (cameraId && !camDef) throw new Fehler(`no camera model "${cameraId}" — see list_catalog`);
@@ -222,7 +257,7 @@ export const WERKZEUGE: Record<string, Werkzeug> = {
     const y = num(a.y, 'y');
     return schritt(() => {
       s.addCamera(camDef && CAMERAS.some((c) => c.id === camDef.id) ? camDef.id : undefined, lensId);
-      const alle = useStore.getState().cameras;
+      const alle = stand().cameras;
       const neu = alle[alle.length - 1];
       const patch: Partial<VenueCamera> = { x, y, z: optNum(a.z, 'z') ?? neu.z };
       if (typeof a.label === 'string' && a.label.trim()) patch.label = a.label.trim();
@@ -233,7 +268,7 @@ export const WERKZEUGE: Record<string, Werkzeug> = {
         patch.activeMount = pick.mount;
         if (lens) Object.assign(patch, { lensId: lens.id, focalLength: lens.focalLengthMin, aperture: lens.maxApertureWide });
       }
-      useStore.getState().updateCamera(neu.id, patch);
+      stand().updateCamera(neu.id, patch);
       return kurzeAntwort(neu, 'placed');
     });
   },
@@ -247,14 +282,14 @@ export const WERKZEUGE: Record<string, Werkzeug> = {
     }
     if (Object.keys(patch).length === 0) throw new Fehler('nothing to change');
     return schritt(() => {
-      useStore.getState().updateCamera(cam.id, patch);
+      stand().updateCamera(cam.id, patch);
       return kurzeAntwort(cam, 'moved');
     });
   },
 
   set_lens: (a) => {
     const cam = kamera(a.cameraId);
-    const s = useStore.getState();
+    const s = stand();
     const patch: Partial<VenueCamera> = {};
     let lens = getLensById(cam.lensId, s.customLenses);
     if (typeof a.lensId === 'string') {
@@ -273,7 +308,7 @@ export const WERKZEUGE: Record<string, Werkzeug> = {
     if (fd !== undefined) patch.focusDistance = fd;
     if (Object.keys(patch).length === 0) throw new Fehler('nothing to change');
     return schritt(() => {
-      useStore.getState().updateCamera(cam.id, patch);
+      stand().updateCamera(cam.id, patch);
       return kurzeAntwort(cam, 'lens set');
     });
   },
@@ -283,7 +318,7 @@ export const WERKZEUGE: Record<string, Werkzeug> = {
     const z = ziel(a);
     const v = aimValues(cam, z);
     return schritt(() => {
-      useStore.getState().updateCamera(cam.id, { ...v, aimTarget: z.target });
+      stand().updateCamera(cam.id, { ...v, aimTarget: z.target });
       return kurzeAntwort(cam, `aimed at ${z.label} (${r2(z.x)}, ${r2(z.y)}, ${r2(z.z)})`);
     });
   },
@@ -298,7 +333,7 @@ export const WERKZEUGE: Record<string, Werkzeug> = {
     if (!o) throw new Fehler('camera body or lens unknown');
     const f = FRAMINGS[framing];
     const extent = (f.axis === 'width' ? p.width : p.height) * f.factor;
-    const boden = groundHeightAt(useStore.getState().venue.stages, p.x, p.y);
+    const boden = groundHeightAt(stand().venue.stages, p.x, p.y);
     const mitte = f.axis === 'height' ? boden + Math.max(extent / 2, p.height - extent / 2) : boden + p.height / 2;
     const v = aimValues(cam, { x: p.x, y: p.y, z: mitte });
     const urteil = reachVerdict({ distanceM: v.focusDistance, axis: f.axis, extentM: extent, optics: { sensor: o.sensor, lens: o.lensDef } });
@@ -318,7 +353,7 @@ export const WERKZEUGE: Record<string, Werkzeug> = {
       } else if (urteil.kind === 'in-gap') {
         note = ` — between extender ranges (${Math.round(urteil.belowMm)} / ${Math.round(urteil.aboveMm)} mm)`;
       }
-      useStore.getState().updateCamera(cam.id, patch);
+      stand().updateCamera(cam.id, patch);
       return kurzeAntwort(cam, `framed ${framing} shot on ${p.label}${note}`);
     });
   },
@@ -347,6 +382,33 @@ export const WERKZEUGE: Record<string, Werkzeug> = {
     history.redo();
     return { text: 'redone' };
   },
+
+  // Eigene Katalog-Eintraege: dieselbe Pruefung wie Formular und KI
+  // (`lib/katalogEintrag.ts`). Die Bibliothek gehoert nicht zur Plan-Historie;
+  // geloescht wird ein Eintrag in der Kamera-Bibliothek.
+  create_camera_model: (a) => {
+    const k = pruefeKamera({ ...a, sensor: a.sensor ?? { name: a.sensorName, widthMm: a.sensorWidthMm, heightMm: a.sensorHeightMm } });
+    if (!k.ok) throw new Fehler(k.fehler.join('; '));
+    const doppelt = eigeneKameraGleich(k.wert);
+    if (doppelt) throw new Fehler(`custom camera "${doppelt.manufacturer} ${doppelt.model}" already exists: ${doppelt.id}`);
+    let optik;
+    if (a.integratedLens !== undefined) {
+      if (k.wert.mount !== 'integrated') throw new Fehler('integratedLens needs mount "integrated"');
+      const o = pruefeObjektiv({ manufacturer: k.wert.manufacturer, model: k.wert.model, ...(a.integratedLens as Args) }, true);
+      if (!o.ok) throw new Fehler(`integratedLens: ${o.fehler.join('; ')}`);
+      optik = o.wert;
+    }
+    const ids = kameraMitOptikAnlegen(k.wert, optik);
+    return { text: `created camera model ${ids.cameraId}${ids.lensId ? ` with built-in lens ${ids.lensId}` : ''} — use it as cameraModelId in place_camera` };
+  },
+
+  create_lens: (a) => {
+    const o = pruefeObjektiv(a);
+    if (!o.ok) throw new Fehler(o.fehler.join('; '));
+    if (o.wert.mount === 'integrated' && !o.wert.forCameraIds?.length) throw new Fehler('a built-in lens needs forCameraIds');
+    const id = stand().addCustomLens(o.wert);
+    return { text: `created lens ${id} (${o.wert.mount}, ${o.wert.focalLengthMin}–${o.wert.focalLengthMax} mm, f/${o.wert.maxApertureWide})` };
+  },
 };
 
 /** Zusaetzliche Namen fuer dieselben Werkzeuge. */
@@ -360,6 +422,20 @@ export async function werkzeugAusfuehren(name: string, args: Args): Promise<Werk
   if (!fn) return { text: `unknown tool "${name}"`, isError: true };
   try {
     return await fn(args ?? {});
+  } catch (e) {
+    if (e instanceof Fehler) return { text: e.message, isError: true };
+    throw e;
+  }
+}
+
+/** Synchron, fuer die Schreibwerkzeuge der KI-Vorschau (kein Rendern). */
+export function werkzeugSync(name: string, args: Args): WerkzeugAntwort {
+  const fn = WERKZEUGE[ALIASE[name] ?? name];
+  if (!fn) return { text: `unknown tool "${name}"`, isError: true };
+  try {
+    const r = fn(args ?? {});
+    if (r instanceof Promise) return { text: `${name} cannot run in a proposal`, isError: true };
+    return r;
   } catch (e) {
     if (e instanceof Fehler) return { text: e.message, isError: true };
     throw e;
