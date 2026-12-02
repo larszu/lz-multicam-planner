@@ -18,6 +18,15 @@
 // ───────────────────────────────────────────────────────────────────────────
 import { useEffect, useSyncExternalStore } from 'react';
 import { loadJSON, saveJSON } from '../../utils/storage';
+import type { VenueCamera } from '../../types';
+
+/**
+ * Abweichende Einstellung NUR fuer dieses eine Bild (z. B. Weit/Tele im
+ * Export). Der Store bleibt unberuehrt — sonst haengt das Bild daran, dass
+ * React neu gerendert und der Browser gemalt hat, und das tut ein
+ * verdecktes Fenster nicht.
+ */
+export type BildUeber = Partial<Pick<VenueCamera, 'focalLength' | 'extenderActive' | 'focusDistance' | 'pan' | 'tilt'>>;
 
 /** Grosse Fenster (Vorschau, PVW/PGM) oder Multiview-Kachel. */
 export type BildRolle = 'gross' | 'kachel';
@@ -27,7 +36,7 @@ export type KameraLook = 'rendered' | 'simple';
 
 export interface Renderer3D {
   /** Rendert `camId` in `canvas` (CSS-Breite `cssW`). `false`, wenn nicht moeglich. */
-  render(camId: string, canvas: HTMLCanvasElement, cssW: number, dpr: number, rolle: BildRolle): boolean;
+  render(camId: string, canvas: HTMLCanvasElement, cssW: number, dpr: number, rolle: BildRolle, ueber?: BildUeber): boolean;
 }
 
 let aktiv: Renderer3D | null = null;
@@ -61,8 +70,8 @@ export function bildVersion3D(): number {
   return version;
 }
 
-export function render3D(camId: string, canvas: HTMLCanvasElement, cssW: number, dpr: number, rolle: BildRolle): boolean {
-  return aktiv ? aktiv.render(camId, canvas, cssW, dpr, rolle) : false;
+export function render3D(camId: string, canvas: HTMLCanvasElement, cssW: number, dpr: number, rolle: BildRolle, ueber?: BildUeber): boolean {
+  return aktiv ? aktiv.render(camId, canvas, cssW, dpr, rolle, ueber) : false;
 }
 
 /** Re-rendert bei jeder Szenen- oder Renderer-Aenderung. */

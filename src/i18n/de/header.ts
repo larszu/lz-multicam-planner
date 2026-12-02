@@ -57,6 +57,8 @@ export const header: Record<string, string> = {
   // Gebündelte Import-/Export-Menüs
   'header.export': 'Export',
   'header.export.title': 'Ansichten als PNG exportieren',
+  'header.export.pdf': 'PDF aller Kameras (A4)',
+  'header.export.pdf.desc': 'A4: Übersichtsplan, dann je Kamera eine Seite mit Bildern am Weit- und Teleende',
   'header.export.current': 'Aktuelle Kamera',
   'header.export.current.desc': 'Ausgewählte Kamera bei aktueller Brennweite',
   'header.export.all': 'Alle Kameras',

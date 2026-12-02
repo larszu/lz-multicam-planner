@@ -10,7 +10,7 @@ import { erzeugeMensch, publikumsVariante } from '../../avplan/scene3d';
 import { figurGroesse, personDarstellung, sitzHub, type PersonDarstellung } from '../../utils/personGestalt';
 import { STUHL_BLICK_DEG } from '../../utils/auswahl';
 
-export function PersonMesh({ x, z, height, label, objectType, color, showLabel = true, facingDeg }: { x: number; z: number; height: number; label: string; objectType?: StageObjectType; color?: string; showLabel?: boolean; facingDeg?: number }) {
+export function PersonMesh({ x, z, height, width, label, objectType, color, showLabel = true, facingDeg }: { x: number; z: number; height: number; width?: number; label: string; objectType?: StageObjectType; color?: string; showLabel?: boolean; facingDeg?: number }) {
   const type = objectType ?? 'person';
   const defaultColor =
     type === 'drums' ? '#ef4444' :
@@ -22,11 +22,15 @@ export function PersonMesh({ x, z, height, label, objectType, color, showLabel =
     type === 'table' ? '#a16207' :
     type === 'lectern' ? '#7c3aed' :
     type === 'schneetiger' ? '#e0f2fe' :
+    type === 'flipchart' ? '#64748b' :
+    type === 'pinboard' ? '#b45309' :
     '#f59e0b';
   const col = color ?? defaultColor;
 
   return (
-    <group position={[x, height / 2, z]} rotation={type === 'chair' ? [0, Math.PI / 2 - ((facingDeg ?? STUHL_BLICK_DEG) * Math.PI) / 180, 0] : undefined}>
+    // Jedes Objekt dreht um die Hochachse: ohne Angabe 90° — die Lage, die es
+    // vor dem Drehen hatte. Vorderseite ist lokal +z.
+    <group position={[x, height / 2, z]} rotation={[0, Math.PI / 2 - ((facingDeg ?? STUHL_BLICK_DEG) * Math.PI) / 180, 0]}>
       {type === 'drums' ? (
         <>
           <mesh position={[0, -height * 0.15, 0]}>
@@ -85,6 +89,54 @@ export function PersonMesh({ x, z, height, label, objectType, color, showLabel =
               <boxGeometry args={[0.06, height * 0.8, 0.06]} />
               <meshStandardMaterial color="#57534e" />
             </mesh>
+          ))}
+        </>
+      ) : type === 'flipchart' ? (
+        <>
+          {/* Block 70×100 cm, leicht nach hinten geneigt, Oberkante auf voller Hoehe */}
+          <group position={[0, height * 0.237, 0]} rotation={[-0.08, 0, 0]}>
+            <mesh>
+              <boxGeometry args={[0.74, height * 0.54, 0.03]} />
+              <meshStandardMaterial color={col} />
+            </mesh>
+            <mesh position={[0, -height * 0.01, 0.017]}>
+              <boxGeometry args={[0.7, height * 0.5, 0.004]} />
+              <meshStandardMaterial color="#f8fafc" />
+            </mesh>
+          </group>
+          {[-0.3, 0.3].map((lx) => (
+            <mesh key={lx} position={[lx, -height * 0.25, 0.02]}>
+              <cylinderGeometry args={[0.012, 0.012, height * 0.5, 6]} />
+              <meshStandardMaterial color="#57534e" />
+            </mesh>
+          ))}
+          <mesh position={[0, 0, -height * 0.13]} rotation={[0.25, 0, 0]}>
+            <cylinderGeometry args={[0.012, 0.012, height * 1.03, 6]} />
+            <meshStandardMaterial color="#57534e" />
+          </mesh>
+        </>
+      ) : type === 'pinboard' ? (
+        <>
+          {/* Tafel 120×150 cm (Kork im Rahmen) auf zwei T-Fuessen */}
+          <mesh position={[0, height * 0.115, 0]}>
+            <boxGeometry args={[width ?? 1.2, height * 0.77, 0.04]} />
+            <meshStandardMaterial color="#9ca3af" />
+          </mesh>
+          <mesh position={[0, height * 0.115, 0.021]}>
+            <boxGeometry args={[(width ?? 1.2) - 0.06, height * 0.77 - 0.06, 0.004]} />
+            <meshStandardMaterial color={col} />
+          </mesh>
+          {[-1, 1].map((seite) => (
+            <group key={seite} position={[seite * ((width ?? 1.2) / 2 - 0.05), 0, 0]}>
+              <mesh position={[0, -height * 0.385, 0]}>
+                <boxGeometry args={[0.04, height * 0.23, 0.04]} />
+                <meshStandardMaterial color="#57534e" />
+              </mesh>
+              <mesh position={[0, -height * 0.49, 0]}>
+                <boxGeometry args={[0.05, 0.03, 0.5]} />
+                <meshStandardMaterial color="#57534e" />
+              </mesh>
+            </group>
           ))}
         </>
       ) : type === 'lectern' ? (
@@ -215,7 +267,7 @@ export function RealPerson({ id, height, darstellung, color, facingDeg }: { id: 
 export function Figur({ person, facingDeg, name, objektName }: { person: ReferencePerson; facingDeg: number; name: boolean; objektName: boolean }) {
   const darstellung = useMemo(() => personDarstellung(person), [person.id, person.label, person.objectType]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!darstellung) {
-    return <PersonMesh x={0} z={0} height={person.height} label={person.label} objectType={person.objectType} color={person.color} showLabel={objektName} facingDeg={person.facingDeg} />;
+    return <PersonMesh x={0} z={0} height={person.height} width={person.width} label={person.label} objectType={person.objectType} color={person.color} showLabel={objektName} facingDeg={person.facingDeg} />;
   }
   const hub = sitzHub(darstellung.pose, person.height, person.seatHeight);
   return (

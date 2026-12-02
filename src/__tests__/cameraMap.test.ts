@@ -8,6 +8,8 @@ import {
   parseCutText,
   parseFcpxmlCuts,
   pdfWithJpeg,
+  pdfMitSeiten,
+  A4_PT,
   planMassstabText,
   scaleBarM,
   timecodeSeconds,
@@ -122,5 +124,22 @@ describe('PDF', () => {
     expect(text.slice(xref, xref + 4)).toBe('xref');
     const off3 = Number(/0000000000 65535 f \n(?:\d{10} 00000 n \n){2}(\d{10})/.exec(text)?.[1]);
     expect(text.slice(off3, off3 + 7)).toBe('3 0 obj');
+  });
+
+  it('writes one A4 page per JPEG with a valid cross-reference table', () => {
+    const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
+    const seite = { jpeg, widthPx: 1240, heightPx: 1754, pageW: A4_PT.w, pageH: A4_PT.h };
+    const text = new TextDecoder('latin1').decode(pdfMitSeiten([seite, seite, seite], 'Blatt'));
+    expect(text).toContain('/Count 3');
+    expect(text).toContain('/MediaBox [0 0 595.28 841.89]');
+    expect(text.match(/\/Type \/Page /g)).toHaveLength(3);
+    const xref = Number(/startxref\n(\d+)/.exec(text)?.[1]);
+    const tabelle = text.slice(xref).split('\n');
+    expect(tabelle[1]).toBe('0 13');
+    // Jeder Eintrag zeigt auf genau sein Objekt.
+    for (let n = 1; n < 13; n++) {
+      const off = Number(tabelle[2 + n].slice(0, 10));
+      expect(text.slice(off, off + `${n} 0 obj`.length)).toBe(`${n} 0 obj`);
+    }
   });
 });

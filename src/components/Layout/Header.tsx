@@ -1,6 +1,6 @@
 import { useStore, APP_VERSION, hatZwischenablage } from '../../store/useStore';
 import { auswahlGroesse, bereinigt } from '../../utils/auswahl';
-import { FiCamera, FiBox, FiSliders, FiSave, FiUpload, FiDownload, FiX, FiCheck, FiMap, FiMapPin, FiPlus, FiSettings, FiRotateCcw, FiRotateCw, FiCopy, FiClipboard, FiTrash2, FiSun, FiLink, FiLink2, FiZap } from 'react-icons/fi';
+import { FiCamera, FiBox, FiSliders, FiSave, FiUpload, FiDownload, FiX, FiCheck, FiMap, FiMapPin, FiFileText, FiPlus, FiSettings, FiRotateCcw, FiRotateCw, FiCopy, FiClipboard, FiTrash2, FiSun, FiLink, FiLink2, FiZap } from 'react-icons/fi';
 import { gruppenLage } from '../../utils/anordnen';
 import { history, useHistoryState } from '../../store/history';
 import { toVenueExchange, parseVenueExchange } from '../../utils/venueExchange';
@@ -27,6 +27,7 @@ import { buildStamp } from '../../utils/documentStamp';
 import { openFirstSteps } from './firstStepsEvent';
 import { canOpenWithTarget, currentElectronPath, openedFromInput, openProjectWithTarget, reportDocumentState, saveProject, saveProjectAs, useProjectFileState } from '../../store/projectSave';
 import { CAMERA_MAP_EVENT } from '../../utils/cameraMap';
+import { KAMERA_PDF_EVENT } from '../../utils/kameraBlatt';
 const KiPlanDialog = lazy(() => import('../Ki/KiPlanDialog'));
 
 
@@ -443,6 +444,13 @@ export default function Header({
                 note={t('header.export.allWidetele.desc', 'Two PNGs per camera (lens min and max)')}
               >
                 {t('header.export.allWidetele', 'All — wide + tele')}
+              </MenuItem>
+              <MenuItem
+                icon={<FiFileText size={13} />}
+                onClick={() => { close(); window.dispatchEvent(new CustomEvent(KAMERA_PDF_EVENT)); }}
+                note={t('header.export.pdf.desc', 'A4: overview plan, then one page per camera with wide and tele pictures')}
+              >
+                {t('header.export.pdf', 'PDF of all cameras (A4)')}
               </MenuItem>
               <MenuItem
                 icon={<FiMap size={13} />}

@@ -12,6 +12,8 @@ export interface View3DPrefs {
   showLight: boolean;
   /** Showlicht unter freiem Himmel statt in der Halle: Sonne, Himmel, Wetter. */
   daylight: boolean;
+  /** Sonnenbahn (gelb/orange) ueber dem 2D-Plan, solange Tageslicht an ist. */
+  sunPath: boolean;
   sky: HimmelPrefs;
   videoBoard: boolean;
   /** Grundriss-Bild auf dem Boden (nur wenn eines geladen ist). */
@@ -40,6 +42,7 @@ export const DEFAULT_VIEW3D_PREFS: View3DPrefs = {
   audience: true,
   showLight: true,
   daylight: false,
+  sunPath: true,
   sky: HIMMEL_STANDARD,
   videoBoard: false,
   floorPlan: true,

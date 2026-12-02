@@ -357,10 +357,30 @@ export function parseFcpxmlCuts(xml: string, cameras: Pick<VenueCamera, 'id' | '
 
 // ── PDF ──
 
+/** Eine PDF-Seite: ein JPEG, das die Seite ganz fuellt. Seitenmass in Punkt. */
+export interface PdfSeite {
+  jpeg: Uint8Array;
+  widthPx: number;
+  heightPx: number;
+  pageW: number;
+  pageH: number;
+}
+
+/** DIN A4 hochkant in Punkt (1/72 Zoll). */
+export const A4_PT = { w: 595.28, h: 841.89 } as const;
+
 /** Ein PDF mit einer Seite, die ein JPEG ganz fuellt. */
 export function pdfWithJpeg(jpeg: Uint8Array, widthPx: number, heightPx: number, title: string): Uint8Array {
   const pageW = 842;
-  const pageH = Math.round((pageW * heightPx) / widthPx);
+  return pdfMitSeiten([{ jpeg, widthPx, heightPx, pageW, pageH: Math.round((pageW * heightPx) / widthPx) }], title);
+}
+
+/**
+ * Ein PDF mit einer Seite je JPEG. Von Hand geschrieben statt per
+ * Bibliothek: mehr als Bild-Seiten braucht es nicht, und so laeuft es im
+ * Browser wie in Electron ohne neue Abhaengigkeit.
+ */
+export function pdfMitSeiten(seiten: PdfSeite[], title: string): Uint8Array {
   const enc = new TextEncoder();
   const parts: Uint8Array[] = [];
   const offsets: number[] = [];
@@ -368,22 +388,29 @@ export function pdfWithJpeg(jpeg: Uint8Array, widthPx: number, heightPx: number,
   const add = (b: Uint8Array) => { parts.push(b); len += b.length; };
   const str = (s: string) => add(enc.encode(s));
   const pdfText = (s: string) => s.replace(/[\\()]/g, (c) => `\\${c}`).replace(/[^\x20-\x7e]/g, '?');
+  const zahl = (n: number) => String(Math.round(n * 100) / 100);
   str('%PDF-1.4\n');
   const obj = (n: number, body: () => void) => { offsets[n] = len; str(`${n} 0 obj\n`); body(); str('\nendobj\n'); };
+  // 1 Katalog, 2 Seitenbaum, 3 Info; je Seite drei Objekte ab 4.
+  const seitenNr = seiten.map((_, i) => 4 + i * 3);
   obj(1, () => str('<< /Type /Catalog /Pages 2 0 R >>'));
-  obj(2, () => str('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'));
-  obj(3, () => str(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`));
-  obj(4, () => {
-    str(`<< /Type /XObject /Subtype /Image /Width ${widthPx} /Height ${heightPx} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`);
-    add(jpeg);
-    str('\nendstream');
+  obj(2, () => str(`<< /Type /Pages /Kids [${seitenNr.map((n) => `${n} 0 R`).join(' ')}] /Count ${seiten.length} >>`));
+  obj(3, () => str(`<< /Title (${pdfText(title)}) /Producer (LZ Multicam Planner) >>`));
+  seiten.forEach((s, i) => {
+    const n = seitenNr[i];
+    obj(n, () => str(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${zahl(s.pageW)} ${zahl(s.pageH)}] /Resources << /XObject << /Im0 ${n + 1} 0 R >> >> /Contents ${n + 2} 0 R >>`));
+    obj(n + 1, () => {
+      str(`<< /Type /XObject /Subtype /Image /Width ${s.widthPx} /Height ${s.heightPx} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${s.jpeg.length} >>\nstream\n`);
+      add(s.jpeg);
+      str('\nendstream');
+    });
+    const content = `q ${zahl(s.pageW)} 0 0 ${zahl(s.pageH)} 0 0 cm /Im0 Do Q`;
+    obj(n + 2, () => str(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`));
   });
-  const content = `q ${pageW} 0 0 ${pageH} 0 0 cm /Im0 Do Q`;
-  obj(5, () => str(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`));
-  obj(6, () => str(`<< /Title (${pdfText(title)}) /Producer (LZ Multicam Planner) >>`));
+  const anzahl = 4 + seiten.length * 3;
   const xref = len;
-  str(`xref\n0 7\n0000000000 65535 f \n${offsets.slice(1).map((o) => `${String(o).padStart(10, '0')} 00000 n \n`).join('')}`);
-  str(`trailer\n<< /Size 7 /Root 1 0 R /Info 6 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  str(`xref\n0 ${anzahl}\n0000000000 65535 f \n${offsets.slice(1).map((o) => `${String(o).padStart(10, '0')} 00000 n \n`).join('')}`);
+  str(`trailer\n<< /Size ${anzahl} /Root 1 0 R /Info 3 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
   const outBytes = new Uint8Array(len);
   let at = 0;
   for (const p of parts) { outBytes.set(p, at); at += p.length; }

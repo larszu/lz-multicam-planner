@@ -4,7 +4,7 @@
 import { useEffect } from 'react';
 import { useStore } from '../store/useStore';
 import { isEditable } from '../store/history';
-import { auswahlGroesse, bereinigt, leereAuswahl } from '../utils/auswahl';
+import { auswahlGroesse, bereinigt, DREH_SCHRITT_DEG, leereAuswahl } from '../utils/auswahl';
 import { gruppenLage } from '../utils/anordnen';
 
 const textMarkiert = () => (typeof window !== 'undefined' ? (window.getSelection?.()?.toString() ?? '') !== '' : false);
@@ -26,6 +26,10 @@ export function auswahlTaste(e: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey
     if (e.shiftKey) s.gruppeAufheben();
     else s.auswahlGruppieren();
     return true;
+  }
+  // R / Shift+R: ausgewaehlte Personen und Objekte um 15° drehen.
+  if (!mod && key === 'r' && a.personIds.length > 0) {
+    return s.auswahlDrehen(e.shiftKey ? -DREH_SCHRITT_DEG : DREH_SCHRITT_DEG) > 0;
   }
   if (!mod && (e.key === 'Delete' || e.key === 'Backspace')) {
     if (auswahlGroesse(a) === 0) return false;
