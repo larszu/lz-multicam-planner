@@ -139,7 +139,8 @@ export interface Lens {
 // ── Object type presets ──
 export type StageObjectType =
   | 'person' | 'person-guitar' | 'sitting-person' | 'drums' | 'keys'
-  | 'mic-stand' | 'chair' | 'table' | 'lectern' | 'schneetiger' | 'custom';
+  | 'mic-stand' | 'chair' | 'table' | 'lectern' | 'schneetiger' | 'custom'
+  | 'flipchart' | 'pinboard';
 
 /** Form eines Fahrwegs (#235). */
 export type TravelShape = 'line' | 'arc' | 'swing';
@@ -293,8 +294,9 @@ export interface ReferencePerson {
   /** When true, the object can't be dragged in the 2D/3D plan. */
   locked?: boolean;
   /** Blickrichtung im Plan in Grad wie der Kamera-Pan (0 = +x, 90 = +y).
-   *  Stuehle: wohin die Sitzflaeche zeigt. Personen ohne Angabe blicken zu
-   *  den Kameras (#250). */
+   *  Stuehle: wohin die Sitzflaeche zeigt; Tische, Pinnwand, Flipchart und
+   *  andere Objekte: wohin ihre Vorderseite zeigt (ohne Angabe 90°, die
+   *  bisherige Lage). Personen ohne Angabe blicken zu den Kameras (#250). */
   facingDeg?: number;
   /** Id des Stuhls, auf dem die Person sitzt; geht mit, wenn er bewegt wird. */
   seatedOn?: string;

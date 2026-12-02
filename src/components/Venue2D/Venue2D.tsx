@@ -22,7 +22,7 @@ import { capturePlanAtWorldScale } from '../../utils/exportCapture';
 import { getExportRegistry } from '../../store/exportRegistry';
 import React, { useRef, useCallback, useEffect, useState, useMemo } from 'react';
 import type Konva from 'konva';
-import { FiCopy, FiLock, FiUnlock, FiTrash2, FiLink, FiLink2 } from 'react-icons/fi';
+import { FiCopy, FiLock, FiUnlock, FiTrash2, FiLink, FiLink2, FiSun } from 'react-icons/fi';
 import { MdAlignHorizontalLeft, MdAlignHorizontalCenter, MdAlignHorizontalRight, MdAlignVerticalTop, MdAlignVerticalCenter, MdAlignVerticalBottom, MdHorizontalDistribute, MdVerticalDistribute } from 'react-icons/md';
 import { useTranslation, format } from '../../i18n';
 import { useIstHell } from '../../lib/useIstHell';
@@ -36,7 +36,8 @@ import { usePlanLaden } from '../../lib/usePlanLaden';
 import { teilplanAnlegen } from '../../lib/teilplanAnlegen';
 import EditGroupsBar from './EditGroupsBar';
 import RaumOverlay, { type RaumAuswahl } from './RaumOverlay';
-import { auswahlGroesse, imRahmen, istAusgewaehlt, leereAuswahl, naechsterName, rahmenAus, STUHL_BLICK_DEG, vereinige, type AuswahlArt } from '../../utils/auswahl';
+import { auswahlGroesse, blickVon, imRahmen, istAusgewaehlt, leereAuswahl, naechsterName, normalisiereBlick, rahmenAus, STUHL_BLICK_DEG, vereinige, type AuswahlArt } from '../../utils/auswahl';
+import { personDarstellung } from '../../utils/personGestalt';
 import { gruppenLage, mitGruppen, type Achse, type Ausrichtung } from '../../utils/anordnen';
 
 // Shared style for context-menu items (issue #38).
@@ -278,7 +279,7 @@ export default function Venue2D() {
     () => (showForeign ? foreignFixturesFrom(avForeign.lighting) : []),
     [showForeign, avForeign.lighting],
   );
-  const [ansicht3D] = useView3DPrefs();
+  const [ansicht3D, setAnsicht3D] = useView3DPrefs();
   const [sky] = useProjektHimmel();
   const W = venue.widthM * ppm;
   const H = venue.heightM * ppm;
@@ -668,6 +669,19 @@ export default function Venue2D() {
     [updateCamera],
   );
 
+  // Dreh-Griff an Objekten und Personen: wie der Pan-Griff der Kamera,
+  // Shift rastet auf 15°.
+  const handlePersonRotate = useCallback(
+    (id: string, radius: number, e: Konva.KonvaEventObject<DragEvent>) => {
+      let deg = (Math.atan2(e.target.y(), e.target.x()) * 180) / Math.PI;
+      if (shiftHeld.current) deg = Math.round(deg / 15) * 15;
+      const rad = (deg * Math.PI) / 180;
+      e.target.position({ x: Math.cos(rad) * radius, y: Math.sin(rad) * radius });
+      updatePerson(id, { facingDeg: normalisiereBlick(deg) });
+    },
+    [updatePerson],
+  );
+
   // Rig-Ausricht-Griff: dreht Schiene/Chassis/Beinstellung, ohne den Pan der
   // Kamera anzufassen. Shift rastet auf 15°.
   const handleRigRotate = useCallback(
@@ -954,6 +968,20 @@ export default function Venue2D() {
       <div style={{ position: 'absolute', top: 12, right: 12, zIndex: 10, background: P.chip, padding: '4px 10px', borderRadius: 'var(--radius-bc-full)', fontSize: 11, color: P.chipText, pointerEvents: 'none', backdropFilter: 'blur(4px)' }}>
         {(zoom * 100).toFixed(0)}%
       </div>
+      {ansicht3D.daylight && (
+        <button
+          type="button"
+          aria-pressed={ansicht3D.sunPath}
+          onClick={() => setAnsicht3D({ sunPath: !ansicht3D.sunPath })}
+          title={ansicht3D.sunPath ? t('venue.sunPath.hide', 'Hide the sun path over the plan') : t('venue.sunPath.show', 'Show the sun path over the plan')}
+          className={`absolute right-3 top-11 z-10 flex min-h-8 items-center gap-1 rounded-bc-full border border-bc-border px-2.5 text-[11px] font-medium shadow-bc-1 backdrop-blur [@media(pointer:coarse)]:min-h-11 ${
+            ansicht3D.sunPath ? 'bg-bc-accent/15 text-bc-accent hover:bg-bc-accent/25' : 'bg-bc-panel/90 text-bc-muted hover:text-bc-text'
+          }`}
+        >
+          <FiSun size={12} aria-hidden="true" />
+          {t('venue.sunPath', 'Sun path')}
+        </button>
+      )}
       <Stage
         ref={stageRef}
         width={containerSize.w}
@@ -1246,11 +1274,21 @@ export default function Venue2D() {
             type === 'table' ? '#a16207' :
             type === 'lectern' ? '#7c3aed' :
             type === 'schneetiger' ? '#e0f2fe' :
+            type === 'flipchart' ? '#64748b' :
+            type === 'pinboard' ? '#b45309' :
             '#f59e0b'
           );
           const footW = Math.max(6, p.width * ppm);
           const gewaehlt = istAusgewaehlt(auswahl, 'person', p.id);
-          const blick = ((p.facingDeg ?? STUHL_BLICK_DEG) * Math.PI) / 180;
+          const mensch = personDarstellung(p) !== null;
+          const blickDeg = blickVon(p);
+          const blick = (blickDeg * Math.PI) / 180;
+          // Objekte drehen als Ganzes; Menschen bleiben ein Punkt und zeigen
+          // ihre Blickrichtung als Strich, sobald sie eine haben.
+          const drehung = mensch ? 0 : blickDeg - STUHL_BLICK_DEG;
+          const zeigeBlick = type === 'chair' || (mensch && p.facingDeg !== undefined);
+          const drehGriff = gewaehlt && auswahlGroesse(auswahl) === 1 && !p.locked && !lockPersons && !drawingWall;
+          const griffR = Math.max(22, footW / 2 + 14);
           return (
             <Group key={p.id} x={p.x * ppm} y={p.y * ppm} draggable={!p.locked && !lockPersons && !drawingWall}
               onClick={(e) => { if (!lockPersons) auswahlKlick('person', p.id, e); }}
@@ -1260,18 +1298,51 @@ export default function Venue2D() {
               onDragEnd={(e) => handlePersonDragEnd(p.id, e)}
               onContextMenu={(e) => { e.evt.preventDefault(); if (!lockPersons) openContextMenu('person', p.id, !!p.locked, e); }}>
               {gewaehlt && <Circle radius={Math.max(9, footW / 2 + 4)} stroke={P.beschriftung} strokeWidth={1.5} dash={[4, 3]} listening={false} />}
-              {type === 'chair' && (
+              {zeigeBlick && (
                 <Line points={[0, 0, Math.cos(blick) * Math.max(9, footW * 0.7), Math.sin(blick) * Math.max(9, footW * 0.7)]} stroke={col} strokeWidth={2} listening={false} />
               )}
-              {type === 'table' || type === 'drums' || type === 'keys' ? (
-                <Rect x={-footW / 2} y={-footW / 4} width={footW} height={footW / 2} fill={col} opacity={0.55} stroke={col} strokeWidth={1} cornerRadius={2} />
-              ) : type === 'schneetiger' ? (
-                <Rect x={-footW / 2} y={-footW / 4} width={footW} height={footW / 2} fill={col} opacity={0.85} stroke="#1f2937" strokeWidth={1} cornerRadius={footW / 4} />
-              ) : (
-                <Circle radius={Math.max(5, footW / 3)} fill={col} stroke="#fff" strokeWidth={1} opacity={0.85} />
-              )}
+              <Group rotation={drehung}>
+                {type === 'table' || type === 'drums' || type === 'keys' ? (
+                  <Rect x={-footW / 2} y={-footW / 4} width={footW} height={footW / 2} fill={col} opacity={0.55} stroke={col} strokeWidth={1} cornerRadius={2} />
+                ) : type === 'schneetiger' ? (
+                  <Rect x={-footW / 2} y={-footW / 4} width={footW} height={footW / 2} fill={col} opacity={0.85} stroke="#1f2937" strokeWidth={1} cornerRadius={footW / 4} />
+                ) : type === 'flipchart' ? (
+                  <>
+                    {/* Dreibein von oben: Block vorn (+y), drittes Bein hinten */}
+                    <Line points={[-footW / 2, footW * 0.15, footW / 2, footW * 0.15, 0, -footW * 0.55]} closed fill={col} opacity={0.25} stroke={col} strokeWidth={1} />
+                    <Line points={[-footW / 2, footW * 0.15, footW / 2, footW * 0.15]} stroke={col} strokeWidth={4} lineCap="round" />
+                  </>
+                ) : type === 'pinboard' ? (
+                  <>
+                    {/* Tafel als Balken, die Fuesse quer darunter */}
+                    {[-1, 1].map((seite) => (
+                      <Line key={seite} points={[seite * (footW / 2 - 2), -0.25 * ppm, seite * (footW / 2 - 2), 0.25 * ppm]} stroke={col} strokeWidth={2} opacity={0.7} />
+                    ))}
+                    <Rect x={-footW / 2} y={-Math.max(2, 0.03 * ppm)} width={footW} height={Math.max(4, 0.06 * ppm)} fill={col} stroke={col} strokeWidth={1} />
+                  </>
+                ) : (
+                  <Circle radius={Math.max(5, footW / 3)} fill={col} stroke="#fff" strokeWidth={1} opacity={0.85} />
+                )}
+              </Group>
               {showObjectLabels && (
                 <Text x={-26} y={8} text={`${p.locked ? '🔒 ' : ''}${p.label} (${p.height}m)`} fontSize={9} fill={col} align="center" width={52} />
+              )}
+              {drehGriff && (
+                <>
+                  <Line points={[0, 0, griffR * Math.cos(blick), griffR * Math.sin(blick)]} stroke={P.beschriftung} strokeWidth={1} dash={[3, 3]} opacity={0.45} listening={false} />
+                  <Circle
+                    x={griffR * Math.cos(blick)}
+                    y={griffR * Math.sin(blick)}
+                    radius={6}
+                    fill="#132040" stroke="#ffffff" strokeWidth={2}
+                    draggable
+                    onDragStart={(e) => { e.cancelBubble = true; }}
+                    onDragMove={(e) => { e.cancelBubble = true; handlePersonRotate(p.id, griffR, e); }}
+                    onDragEnd={(e) => { e.cancelBubble = true; }}
+                    onMouseEnter={(e) => { const st = e.target.getStage(); if (st) st.container().style.cursor = 'crosshair'; }}
+                    onMouseLeave={(e) => { const st = e.target.getStage(); if (st) st.container().style.cursor = 'grab'; }}
+                  />
+                </>
               )}
             </Group>
           );
@@ -1362,7 +1433,7 @@ export default function Venue2D() {
         })}
       </Layer>
 
-      {ansicht3D.daylight && <SonnenOverlay sky={sky} breitePx={W} hoehePx={H} schrift={P.beschriftung} />}
+      {ansicht3D.daylight && ansicht3D.sunPath && <SonnenOverlay sky={sky} breitePx={W} hoehePx={H} schrift={P.beschriftung} />}
 
       {/* ── Read-only foreign lighting (Lampen aus dem Light-Planner via .avplan) ── */}
       {foreignFixtures.length > 0 && (

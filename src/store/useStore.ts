@@ -44,7 +44,7 @@ import { zielFolgen } from '../utils/kameraZiel';
 import { mitFixierung, type Ansicht3D, type Ansicht3DModus } from '../utils/ansicht3d';
 import type { PositionUebernahme } from '../utils/kameraPositionen';
 import { rigLimits } from '../utils/rigLimits';
-import { ablegen, aufstehen, bereinigt, einfuegen as kopieEinfuegen, freierStuhl, hinsetzen, istAusgewaehlt, kopiere, leereAuswahl, naechsterName, sitzendeFolgen, umschalten, type Auswahl, type AuswahlArt, type Zwischenablage } from '../utils/auswahl';
+import { ablegen, aufstehen, bereinigt, drehen, einfuegen as kopieEinfuegen, freierStuhl, hinsetzen, istAusgewaehlt, kopiere, leereAuswahl, naechsterName, sitzendeFolgen, umschalten, type Auswahl, type AuswahlArt, type Zwischenablage } from '../utils/auswahl';
 import { ausrichten, gruppeAufloesen, gruppenBereinigen, gruppeVon, gruppieren, mitGruppen, mitSitzenden, verteilen, type Achse, type Ausrichtung, type Positionen, type Punkt } from '../utils/anordnen';
 
 // Injected by Vite from package.json. In a release build that came through
@@ -199,6 +199,8 @@ export interface AppState {
   auswahlAusrichten: (wie: Ausrichtung) => void;
   /** Verteilt die Auswahl mit gleichen Abstaenden (ab drei Objekten). */
   auswahlVerteilen: (achse: Achse) => void;
+  /** Dreht die ausgewaehlten Personen und Objekte um `deltaDeg`; liefert, wie viele. */
+  auswahlDrehen: (deltaDeg: number) => number;
   /** Fasst die ausgewaehlten Personen und Objekte zu einer Gruppe zusammen. */
   auswahlGruppieren: () => void;
   /** Loest die Gruppen der angegebenen (sonst der ausgewaehlten) Personen auf. */
@@ -617,6 +619,10 @@ export const OBJECT_PRESETS: Record<string, { height: number; width: number; lab
   'table':           { height: 0.75, width: 1.2,  label: 'Table',      color: '#a16207' },
   'lectern':         { height: 1.2,  width: 0.7,  label: 'Lectern',    color: '#7c3aed' },
   'schneetiger':     { height: 1.1,  width: 1.8,  label: 'Schneetiger', color: '#e0f2fe' },
+  // Flipchart: Block 70×100 cm auf dem Dreibein, Oberkante 1,90 m.
+  'flipchart':       { height: 1.9,  width: 0.7,  label: 'Flipchart',  color: '#64748b' },
+  // Pinnwand: Tafel 120×150 cm auf zwei Fuessen, Unterkante 0,45 m.
+  'pinboard':        { height: 1.95, width: 1.2,  label: 'Pin board',  color: '#b45309' },
   'custom':          { height: 1.0,  width: 0.5,  label: 'Object',     color: '#f59e0b' },
 };
 
@@ -907,6 +913,15 @@ export const storeInit: StateCreator<AppState> = (set, get) => ({
   auswahlVerteilen: (achse) => {
     const s = get();
     anordnen(s, verteilen(auswahlPunkte(s), achse));
+  },
+
+  auswahlDrehen: (deltaDeg) => {
+    const s = get();
+    const ids = bereinigt(s.auswahl, s.cameras, s.persons).personIds;
+    const persons = drehen(s.persons, ids, deltaDeg);
+    if (persons === s.persons) return 0;
+    set({ persons, cameras: zielFolgen(s.cameras, { persons, venue: s.venue }), projectVersion: s.projectVersion + 1 });
+    return ids.length;
   },
 
   auswahlGruppieren: () =>

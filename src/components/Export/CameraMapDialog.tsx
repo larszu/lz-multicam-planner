@@ -4,49 +4,16 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { FiX } from 'react-icons/fi';
 import { useStore } from '../../store/useStore';
 import { useTranslation, format } from '../../i18n';
-import { getCameraById, getEffectiveSensor } from '../../data/cameras';
-import { getLensById } from '../../data/lenses';
-import { computeFov } from '../../utils/fov';
-import { rigLine } from '../../i18n/mount';
-import { describeStand, projectStand } from '../../utils/projectStand';
 import {
-  buildCameraMapSvg,
   CAMERA_MAP_EVENT,
   parseCutText,
   parseFcpxmlCuts,
   pdfWithJpeg,
-  planMassstabText,
   type CutSegment,
-  type MapCamera,
   type MapNumbering,
   type MapTheme,
 } from '../../utils/cameraMap';
-
-function herunterladen(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-function svgAlsCanvas(svg: string, w: number, h: number, faktor = 2): Promise<HTMLCanvasElement> {
-  return new Promise((ok, fehler) => {
-    const img = new Image();
-    img.onload = () => {
-      const c = document.createElement('canvas');
-      c.width = w * faktor;
-      c.height = h * faktor;
-      const ctx = c.getContext('2d');
-      if (!ctx) return fehler(new Error('canvas'));
-      ctx.drawImage(img, 0, 0, c.width, c.height);
-      ok(c);
-    };
-    img.onerror = () => fehler(new Error('svg'));
-    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-  });
-}
+import { herunterladen, karteAusStand, svgAlsCanvas } from './kameraKarte';
 
 export default function CameraMapDialog() {
   const { t } = useTranslation();
@@ -74,43 +41,8 @@ export default function CameraMapDialog() {
 
   const karte = useMemo(() => {
     if (!offen) return null;
-    const mapCams: MapCamera[] = cameras.map((cam) => {
-      const cd = getCameraById(cam.cameraId, customCameras);
-      const ld = getLensById(cam.lensId, customLenses);
-      let fovDeg: number | undefined;
-      if (cd && ld) {
-        const sensor = getEffectiveSensor(cd, ld, cam.useSpeedbooster, cam.sensorModeIndex, cam.activeMount);
-        fovDeg = computeFov(sensor, cam.focalLength, cam.focusDistance, cam.extenderActive, ld.squeeze ?? 1).horizontalDeg;
-      }
-      const range = ld ? (ld.focalLengthMin === ld.focalLengthMax ? `${ld.focalLengthMin} mm` : `${ld.focalLengthMin}–${ld.focalLengthMax} mm`) : '';
-      return {
-        cam,
-        fovDeg,
-        optics: [cd ? `${cd.manufacturer} ${cd.model}` : '', range, `@ ${cam.focalLength.toFixed(0)} mm`].filter(Boolean).join(' · '),
-        rig: rigLine(t, cam),
-      };
-    });
-    const s = useStore.getState();
-    return buildCameraMapSvg({
-      title: `${t('cameraMap.title', 'Camera map')} — ${venue.name}`,
-      subtitle: `${describeStand(projectStand(s), t)} · ${format(t('cameraMap.count', '{n} cameras'), { n: cameras.length })}`,
-      venue,
-      walls,
-      plan: backgroundPlan,
-      cameras: mapCams,
-      theme,
-      labels,
-      numbering,
-      cuts: cuts.length ? cuts : undefined,
-      texts: {
-        legend: t('cameraMap.legend', 'Cameras'),
-        scale: format(t('cameraMap.venue', 'venue {w} × {h} m'), { w: venue.widthM, h: venue.heightM }),
-        planSource: backgroundPlan
-          ? format(t('cameraMap.planSource', 'Floor plan: {name} · {scale}'), { name: backgroundPlan.sourceName ?? t('cameraMap.planUnnamed', 'image'), scale: planMassstabText(backgroundPlan) })
-          : t('cameraMap.noPlan', 'No floor plan'),
-        stamp: `LZ Multicam Planner · ${new Date().toLocaleString()}`,
-      },
-    });
+    const stand = { ...useStore.getState(), venue, walls, cameras, backgroundPlan, customCameras, customLenses };
+    return karteAusStand(stand, t, { theme, labels, numbering, cuts });
   }, [offen, cameras, customCameras, customLenses, venue, walls, backgroundPlan, theme, labels, numbering, cuts, t]);
 
   if (!offen || !karte) return null;

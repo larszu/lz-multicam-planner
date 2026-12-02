@@ -25,7 +25,7 @@ import type { StageFace } from '../../utils/stageBody';
 import { groundHeightAt, stageColor, stageFaces, stageLabelAnchor, stageOpacity } from '../../utils/stageBody';
 import { alphaSuffix, shadeHex } from '../../utils/color';
 import { format, translate } from '../../i18n';
-import { getKameraLook, render3D } from '../Render3D/kameraBild3d';
+import { getKameraLook, render3D, type BildUeber } from '../Render3D/kameraBild3d';
 import { canvasIstLeer } from '../Render3D/kontextVerlust';
 import {
   DEFAULT_PATTERN_ROWS,
@@ -502,7 +502,7 @@ export function drawCameraView(args: DrawCameraViewArgs): ProjectedPerson[] | un
     return Math.max(-SAFE, Math.min(SAFE, v));
   }
 
-  const drawPerson = (cx: number, feetY: number, headY: number, dist: number, objectType?: StageObjectType, label?: string, customColor?: string) => {
+  const drawPerson = (cx: number, feetY: number, headY: number, dist: number, objectType?: StageObjectType, label?: string, customColor?: string, objWidth?: number, objHeight?: number) => {
     const pxH = Math.abs(headY - feetY);
     if (pxH < 1) return;
     const type = objectType ?? 'person';
@@ -601,6 +601,27 @@ export function drawCameraView(args: DrawCameraViewArgs): ProjectedPerson[] | un
       ctx.beginPath(); ctx.moveTo(cx + topW / 2 - pxH * 0.06, topY + pxH * 0.04); ctx.lineTo(cx + topW / 2 - pxH * 0.06, feetY); ctx.stroke();
       ctx.fillStyle = c + 'cc'; ctx.strokeStyle = c; ctx.lineWidth = 1.3;
       ctx.beginPath(); ctx.rect(cx - topW / 2, topY, topW, pxH * 0.08); ctx.fill(); ctx.stroke();
+    } else if (type === 'flipchart') {
+      // Block 70×100 cm auf dem Dreibein; pxH ist die Gesamthoehe 1,9 m.
+      const c = customColor ?? '#64748b';
+      const w = pxH * 0.37;
+      const top = feetY - pxH;
+      ctx.strokeStyle = '#57534e'; ctx.lineWidth = Math.max(1, pxH * 0.015);
+      ctx.beginPath(); ctx.moveTo(cx - w * 0.4, top + pxH * 0.5); ctx.lineTo(cx - w * 0.5, feetY); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx + w * 0.4, top + pxH * 0.5); ctx.lineTo(cx + w * 0.5, feetY); ctx.stroke();
+      ctx.fillStyle = c; ctx.beginPath(); ctx.rect(cx - w / 2, top, w, pxH * 0.53); ctx.fill();
+      ctx.fillStyle = '#f8fafc'; ctx.strokeStyle = c; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.rect(cx - w * 0.46, top + pxH * 0.02, w * 0.92, pxH * 0.5); ctx.fill(); ctx.stroke();
+    } else if (type === 'pinboard') {
+      // Tafel 120×150 cm auf zwei Fuessen; Breite aus dem Objekt.
+      const c = customColor ?? '#b45309';
+      const w = Math.max(pxH * 0.3, (objWidth ?? 1.2) / Math.max(0.1, objHeight ?? 1.95) * pxH);
+      const top = feetY - pxH;
+      ctx.strokeStyle = '#57534e'; ctx.lineWidth = Math.max(1, pxH * 0.02);
+      ctx.beginPath(); ctx.moveTo(cx - w * 0.45, top + pxH * 0.77); ctx.lineTo(cx - w * 0.45, feetY); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx + w * 0.45, top + pxH * 0.77); ctx.lineTo(cx + w * 0.45, feetY); ctx.stroke();
+      ctx.fillStyle = '#9ca3af'; ctx.beginPath(); ctx.rect(cx - w / 2, top, w, pxH * 0.77); ctx.fill();
+      ctx.fillStyle = c + 'dd'; ctx.beginPath(); ctx.rect(cx - w / 2 + 2, top + 2, w - 4, pxH * 0.77 - 4); ctx.fill();
     } else if (type === 'lectern') {
       const c = customColor ?? '#7c3aed';
       const w = pxH * 0.55;
@@ -771,6 +792,8 @@ export function drawCameraView(args: DrawCameraViewArgs): ProjectedPerson[] | un
         type === 'lectern' ? '#7c3aed' :
         type === 'sitting-person' ? '#38bdf8' :
         type === 'schneetiger' ? '#e0f2fe' :
+        type === 'flipchart' ? '#64748b' :
+        type === 'pinboard' ? '#b45309' :
         '#22c55e'
       );
       ctx.fillStyle = labelColor;
@@ -850,7 +873,7 @@ export function drawCameraView(args: DrawCameraViewArgs): ProjectedPerson[] | un
       blurPx = Math.min(12, outOfFocus * (cam.focalLength / 50) / Math.max(1, cam.aperture) * 0.6);
     }
     if (blurPx > 0.5) ctx.filter = `blur(${blurPx.toFixed(1)}px)`;
-    drawPerson(feetSx, feetSy, headSy, feetProj.dist, person.objectType, `${person.label} (${person.height.toFixed(1)}m)`, person.color);
+    drawPerson(feetSx, feetSy, headSy, feetProj.dist, person.objectType, `${person.label} (${person.height.toFixed(1)}m)`, person.color, person.width, person.height);
     if (blurPx > 0.5) ctx.filter = 'none';
   });
 
@@ -1056,18 +1079,30 @@ const BILD_OVERLAYS: CameraViewOverlays = { grid: true, safeAreas: true, thirds:
 
 /**
  * Bild der gewaehlten Kamera mit Bedien-Overlays, ohne offenen Kamerablick —
- * fuer Shot-Framegrab und Export, wenn die 3D-Ansicht gerade nicht im
- * Kamerablick steht.
+ * fuer den Shot-Framegrab, wenn die 3D-Ansicht gerade nicht im Kamerablick
+ * steht.
  */
 export function renderSelectedCameraView(cssW = 640): HTMLCanvasElement | null {
+  const id = useStore.getState().selectedCameraId;
+  return id ? renderCameraView(id, cssW) : null;
+}
+
+/**
+ * Bild einer Kamera mit Bedien-Overlays — fuer Export und PDF. `ueber`
+ * stellt NUR fuer dieses Bild etwas anders (Weit/Tele), ohne den Store
+ * anzufassen: das Bild entsteht synchron aus genau diesem Stand und haengt
+ * nicht daran, dass React neu rendert oder der Browser malt.
+ */
+export function renderCameraView(camId: string, cssW = 640, ueber?: BildUeber): HTMLCanvasElement | null {
   const s = useStore.getState();
-  const cam = s.cameras.find((c) => c.id === s.selectedCameraId);
-  if (!cam) return null;
+  const gespeichert = s.cameras.find((c) => c.id === camId);
+  if (!gespeichert) return null;
+  const cam = ueber ? { ...gespeichert, ...ueber } : gespeichert;
   const canvas = document.createElement('canvas');
   // Dasselbe gerenderte Bild wie im Kamerablick (dieselbe Szene, dieselbe
   // Pipeline) — die 2D-Zeichnung nur, wenn der Nutzer sie gewaehlt hat oder
   // der Renderer nicht da ist.
-  const bild = kameraBildGerendert(cam.id, cssW);
+  const bild = kameraBildGerendert(cam.id, cssW, ueber);
   const projected = drawCameraView({
     canvas,
     cssW,
@@ -1089,10 +1124,10 @@ export const KAMERABLICK_LOOK_KEY = 'multicam-preview-look';
  * Das gerenderte Bild einer Kamera aus dem gemeinsamen Renderer, oder `null`,
  * wenn der Kamerablick auf „einfach" steht oder der Renderer nicht bereit ist.
  */
-export function kameraBildGerendert(camId: string, cssW: number): HTMLCanvasElement | null {
+export function kameraBildGerendert(camId: string, cssW: number, ueber?: BildUeber): HTMLCanvasElement | null {
   if (getKameraLook(KAMERABLICK_LOOK_KEY) !== 'rendered') return null;
   const c = document.createElement('canvas');
   // Ein leeres (schwarzes) Bild kommt aus einem verlorenen Kontext (#268) —
   // dann die 2D-Zeichnung statt eines schwarzen Kamerabilds.
-  return render3D(camId, c, cssW, 1, 'gross') && !canvasIstLeer(c) ? c : null;
+  return render3D(camId, c, cssW, 1, 'gross', ueber) && !canvasIstLeer(c) ? c : null;
 }

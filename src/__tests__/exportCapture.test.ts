@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { capturePlanAtWorldScale, withTemporaryView, type PlanStage } from '../utils/exportCapture';
+import { capturePlanAtWorldScale, einBild, warteAufMalen, withTemporaryView, type PlanStage } from '../utils/exportCapture';
 
 function fakeStage(scale: number, x: number, y: number) {
   const st = { scale, x, y };
@@ -44,5 +44,31 @@ describe('Export-Aufnahme ohne Ansichtssprung (#249)', () => {
     expect(withTemporaryView(() => restore, () => 42)).toBe(42);
     expect(() => withTemporaryView(() => restore, () => { throw new Error('x'); })).toThrow('x');
     expect(restore).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('Export wartet nicht auf ein Bild, das nie kommt', () => {
+  // Ein verdecktes oder minimiertes Fenster (Electron hinter einer anderen App)
+  // bekommt kein requestAnimationFrame — der Export blieb dann haengen.
+  it('ohne requestAnimationFrame geht es nach der Frist weiter', async () => {
+    vi.useFakeTimers();
+    const nie = vi.fn();
+    let fertig = false;
+    void warteAufMalen(250, nie).then(() => { fertig = true; });
+    await vi.advanceTimersByTimeAsync(449);
+    expect(fertig).toBe(false);
+    await vi.advanceTimersByTimeAsync(2);
+    expect(fertig).toBe(true);
+    expect(nie).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
+  });
+
+  it('mit Bild geht es sofort weiter, nicht erst nach der Frist', async () => {
+    vi.useFakeTimers();
+    let fertig = false;
+    void einBild(100, (cb) => setTimeout(cb, 16)).then(() => { fertig = true; });
+    await vi.advanceTimersByTimeAsync(17);
+    expect(fertig).toBe(true);
+    vi.useRealTimers();
   });
 });

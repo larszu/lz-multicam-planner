@@ -49,3 +49,29 @@ export function capturePlanAtWorldScale(stage: PlanStage, worldW: number, worldH
 
 /** Groesse des 3D-Bildes im Export — 16:9 wie die Kachel und wie `defaultView`. */
 export const EXPORT_3D_SIZE = { width: 1280, height: 720 } as const;
+
+/**
+ * Ein Bild abwarten — oder hoechstens `maxMs`. Ein verdecktes Fenster (anderes
+ * Programm im Vollbild, Electron hinter einem anderen Fenster) bekommt kein
+ * requestAnimationFrame; ein Export, der nur darauf wartet, steht dann still
+ * bei „Export wird erstellt…", ohne je eine Datei zu schreiben.
+ */
+export function einBild(maxMs = 100, raf: ((cb: () => void) => unknown) | undefined = globalThis.requestAnimationFrame?.bind(globalThis)): Promise<void> {
+  return new Promise<void>((resolve) => {
+    let fertig = false;
+    const weiter = () => {
+      if (fertig) return;
+      fertig = true;
+      resolve();
+    };
+    raf?.(weiter);
+    setTimeout(weiter, maxMs);
+  });
+}
+
+/** Zwei Bilder plus Ruhezeit: so lange brauchen Konva und R3F, um neu zu malen. */
+export async function warteAufMalen(settleMs = 250, raf?: (cb: () => void) => unknown): Promise<void> {
+  await einBild(100, raf);
+  await einBild(100, raf);
+  await new Promise<void>((resolve) => setTimeout(resolve, settleMs));
+}

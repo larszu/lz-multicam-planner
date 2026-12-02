@@ -24,7 +24,8 @@ import { registryLines } from '../../utils/paintRegistry';
 import { useTranslation, format } from '../../i18n';
 import { mountTypeLabel } from '../../i18n/mount';
 import { amZiel, shotSizeLabel, zielPunkt } from '../../utils/kameraZiel';
-import { renderSelectedCameraView } from '../Preview/cameraViewRenderer';
+import { renderCameraView } from '../Preview/cameraViewRenderer';
+import { warteAufMalen } from '../../utils/exportCapture';
 import { bedarf3DAnfordern, bereit3D, warteAuf3D } from '../Render3D/kameraBild3d';
 import { spaltenMassstab } from '../../utils/exportSpalten';
 import { exportBericht, type ExportEintrag, type ExportErgebnis, type ExportKachel } from '../../utils/exportBericht';
@@ -69,23 +70,8 @@ export default function ExportPanel() {
     return null;
   }, []);
 
-  const capturePreviewCanvas = useCallback((): HTMLCanvasElement | null => {
-    const registry = getExportRegistry();
-    try {
-      const bild = registry.renderPreviewOffscreen?.(1280) ?? registry.capturePreviewCanvas?.() ?? null;
-      if (bild) return bild;
-    } catch { /* fall through */ }
-    return renderSelectedCameraView(1280);
-  }, []);
-
-  /** Wait two animation frames + a settle delay for Konva/R3F to paint at new dimensions. */
-  const waitForPaint = useCallback(async (settleMs = 250) => {
-    await new Promise<void>((resolve) => {
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        setTimeout(resolve, settleMs);
-      }));
-    });
-  }, []);
+  /** Wait two frames + a settle delay for Konva/R3F to paint at new dimensions. */
+  const waitForPaint = useCallback((settleMs = 250) => warteAufMalen(settleMs), []);
 
   /** Render a single export PNG for a given camera + optional focal length override. */
   const renderOne = useCallback(async (targetCam: VenueCamera, opts?: { focalOverride?: number; variantLabel?: string }): Promise<ExportErgebnis> => {
@@ -219,7 +205,9 @@ export default function ExportPanel() {
 
     const plan2D = capture2DCanvas();
     const view3D = capture3DCanvas();
-    const previewCanvas = capturePreviewCanvas();
+    // Direkt aus Kamera + Brennweite dieses Blatts, nicht aus dem, was der
+    // Kamerablick zuletzt gezeigt hat.
+    const previewCanvas = renderCameraView(targetCam.id, 1280, { focalLength });
     const fehlend: ExportKachel[] = [];
     if (!plan2D) fehlend.push('2d');
     if (!view3D) fehlend.push('3d');
@@ -638,7 +626,7 @@ export default function ExportPanel() {
     if (needFocalChange) useStore.getState().updateCamera(targetCam.id, { focalLength: originalFocal });
     if (needSelectionChange) useStore.getState().selectCamera(originalSelected);
     return geschrieben ? { ok: true, fehlend } : { ok: false, grund: 'image' };
-  }, [cameras, venue, capture2DCanvas, capture3DCanvas, capturePreviewCanvas, waitForPaint, t]);
+  }, [cameras, venue, capture2DCanvas, capture3DCanvas, waitForPaint, t]);
 
   const generateExport = useCallback(async (mode: ExportMode = 'current') => {
     const state = useStore.getState();

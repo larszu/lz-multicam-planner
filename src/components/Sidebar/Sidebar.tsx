@@ -5,7 +5,8 @@ import { activeLensAdapter, adaptersForBody, FLANGE_FOCAL_MM } from '../../data/
 import { FRAME_MASKS, formatLabel, maskedFov } from '../../utils/rahmenmaske';
 import { parseLensModelCode } from '../../utils/lensModelCode';
 import ControlRouteFields from './ControlRouteFields';
-import { SITZT_AUF_STUHL, STUHL_BLICK_DEG } from '../../utils/auswahl';
+import { blickVon, normalisiereBlick, SITZT_AUF_STUHL } from '../../utils/auswahl';
+import { personDarstellung } from '../../utils/personGestalt';
 import { computeFov, computeDof } from '../../utils/fov';
 import { checkPresets, presetRows, type PresetFinding } from '../../utils/ptzPresets';
 import { conflictsForCamera, conflictText } from '../../utils/sightline';
@@ -3128,6 +3129,8 @@ export default function Sidebar() {
                 p.objectType === 'table' ? '🪑' :
                 p.objectType === 'lectern' ? '🎙️' :
                 p.objectType === 'schneetiger' ? '🐅' :
+                p.objectType === 'flipchart' ? '📋' :
+                p.objectType === 'pinboard' ? '📌' :
                 p.objectType === 'custom' ? '◇' : '👤';
               const gewaehlt = auswahl.personIds.includes(p.id);
               const stuehle = SITZT_AUF_STUHL.has(p.objectType) ? persons.filter((c) => c.objectType === 'chair' && (c.id === p.seatedOn || !persons.some((o) => o.seatedOn === c.id))) : [];
@@ -3145,21 +3148,35 @@ export default function Sidebar() {
                   <input className="bg-transparent text-bc-text-bright text-xs w-16 outline-none" value={p.label}
                     onChange={(e) => updatePerson(p.id, { label: e.target.value })} />
                   <span className="text-bc-dim">{p.height}m</span>
-                  {p.objectType === 'chair' && (
-                    <label className="flex items-center gap-0.5 text-[10px] text-bc-muted" title={t('sidebar.obj.facing.title', 'Direction the seat faces in the plan: 0° right, 90° down, 180° left, 270° up')}>
-                      {t('sidebar.obj.facing', 'Facing')}
-                      <input
-                        type="number"
-                        className="w-11 bg-bc-panel border border-bc-border px-1 py-0.5 text-bc-text-bright text-[10px] tabular-nums"
-                        step={15}
-                        value={Math.round(p.facingDeg ?? STUHL_BLICK_DEG)}
-                        onChange={(e) => {
-                          const v = parseFloat(e.target.value);
-                          if (Number.isFinite(v)) updatePerson(p.id, { facingDeg: ((v % 360) + 360) % 360 });
-                        }}
-                      />°
-                    </label>
-                  )}
+                  {(() => {
+                    // Menschen ohne Angabe blicken zu den Kameras (leer = automatisch).
+                    const mensch = personDarstellung(p) !== null;
+                    const sitzt = !!p.seatedOn;
+                    const titel = sitzt
+                      ? t('sidebar.obj.facing.seated', 'Faces the way its chair faces')
+                      : mensch
+                        ? t('sidebar.obj.facing.person', 'Direction the person faces in the plan: 0° right, 90° down, 180° left, 270° up. Empty: towards the cameras. R / Shift+R turns the selection by 15°.')
+                        : t('sidebar.obj.facing.object', 'Direction the front faces in the plan: 0° right, 90° down, 180° left, 270° up. R / Shift+R turns the selection by 15°.');
+                    return (
+                      <label className="flex items-center gap-0.5 text-[10px] text-bc-muted" title={titel}>
+                        {t('sidebar.obj.facing', 'Facing')}
+                        <input
+                          type="number"
+                          className="w-11 bg-bc-panel border border-bc-border px-1 py-0.5 text-bc-text-bright text-[10px] tabular-nums"
+                          step={15}
+                          disabled={sitzt}
+                          placeholder={mensch ? t('sidebar.obj.facing.auto', 'auto') : undefined}
+                          aria-label={format(t('sidebar.obj.facing.aria', 'Facing of {name} in degrees'), { name: p.label })}
+                          value={mensch && p.facingDeg === undefined ? '' : Math.round(blickVon(p))}
+                          onChange={(e) => {
+                            if (e.target.value === '' && mensch) { updatePerson(p.id, { facingDeg: undefined }); return; }
+                            const v = parseFloat(e.target.value);
+                            if (Number.isFinite(v)) updatePerson(p.id, { facingDeg: normalisiereBlick(v) });
+                          }}
+                        />°
+                      </label>
+                    );
+                  })()}
                   {stuehle.length > 0 && (
                     <select
                       className="bg-bc-panel border border-bc-border px-1 py-0.5 text-bc-text-bright text-[10px]"
@@ -3210,6 +3227,12 @@ export default function Sidebar() {
               </button>
               <button onClick={() => addStageObject('lectern')} className="flex items-center justify-center gap-1 px-1 py-1 bg-bc-accent/20 text-bc-accent text-[10px] hover:bg-bc-accent/30">
                 🎙️ {t('sidebar.objLectern', 'Lectern')}
+              </button>
+              <button onClick={() => addStageObject('flipchart')} className="flex items-center justify-center gap-1 px-1 py-1 bg-bc-accent/20 text-bc-accent text-[10px] hover:bg-bc-accent/30">
+                📋 {t('sidebar.objFlipchart', 'Flipchart')}
+              </button>
+              <button onClick={() => addStageObject('pinboard')} className="flex items-center justify-center gap-1 px-1 py-1 bg-bc-accent/20 text-bc-accent text-[10px] hover:bg-bc-accent/30">
+                📌 {t('sidebar.objPinboard', 'Pin board')}
               </button>
               <button onClick={() => addStageObject('schneetiger')} className="col-span-3 flex items-center justify-center gap-1 px-1 py-1 bg-sky-500/20 text-sky-300 text-[10px] hover:bg-sky-500/30">
                 🐅 {t('sidebar.objSnowTiger', 'Snow tiger')}

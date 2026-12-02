@@ -180,6 +180,30 @@ export const sitzendeHoehe = (sitz: number) => Math.round((1.3 * sitz) / SITZFLA
 
 export const blickVon = (p: Pick<ReferencePerson, 'facingDeg'>) => p.facingDeg ?? STUHL_BLICK_DEG;
 
+/** Blickrichtung auf 0–360° (eine Nachkommastelle). */
+export const normalisiereBlick = (deg: number) => Math.round((((deg % 360) + 360) % 360) * 10) / 10 % 360;
+
+/** Schritt der Taste R (Shift+R zurueck). */
+export const DREH_SCHRITT_DEG = 15;
+
+/**
+ * Dreht Personen und Objekte um ihre eigene Hochachse. Wer auf einem Stuhl
+ * sitzt, der mitgedreht wird, dreht mit dem Stuhl und nicht noch einmal
+ * selbst.
+ */
+export function drehen(persons: ReferencePerson[], ids: readonly string[], deltaDeg: number): ReferencePerson[] {
+  const gewaehlt = new Set(ids);
+  let out = persons;
+  for (const id of ids) {
+    const alt = out.find((p) => p.id === id);
+    if (!alt || alt.locked) continue;
+    if (alt.seatedOn && gewaehlt.has(alt.seatedOn)) continue;
+    const neu = { ...alt, facingDeg: normalisiereBlick(blickVon(alt) + deltaDeg) };
+    out = sitzendeFolgen(out.map((p) => (p.id === id ? neu : p)), alt, neu);
+  }
+  return out;
+}
+
 /** Der freie Stuhl, auf den `person` an (x, y) faellt — oder null. */
 export function stuhlBei(person: Pick<ReferencePerson, 'id' | 'objectType'>, x: number, y: number, persons: ReferencePerson[]): ReferencePerson | null {
   if (!SITZT_AUF_STUHL.has(person.objectType)) return null;

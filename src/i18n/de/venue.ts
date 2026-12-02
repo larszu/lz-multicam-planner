@@ -160,5 +160,8 @@ export const venue: Record<string, string> = {
   'venue.coverage.selected': 'Gewählte Kamera',
   'venue.coverage.share.title': 'Anteil der Publikumsfläche, den mindestens eine Kamera sieht',
   'venue.coverage.share': '{p} % im Bild',
+  'venue.sunPath': 'Sonnenbahn',
+  'venue.sunPath.hide': 'Sonnenbahn über dem Plan ausblenden',
+  'venue.sunPath.show': 'Sonnenbahn über dem Plan einblenden',
   'venue.coverage.title': 'Publikumsflächen danach einfärben, wie viele Kameras sie im Bild haben (Schwenk, Neigung und Optik, feste Wände verdecken) — oder nur die Lücken zeigen.',
 };

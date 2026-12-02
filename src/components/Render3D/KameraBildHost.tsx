@@ -95,10 +95,11 @@ function HostSzene() {
   useEffect(() => {
     const auto = prefs.quality === 'auto';
     setzeRenderer3D({
-      render(camId, canvas, cssW, dpr, rolle) {
+      render(camId, canvas, cssW, dpr, rolle, ueber) {
         const st = useStore.getState();
-        const cam = st.cameras.find((c) => c.id === camId);
-        if (!cam || !(cssW > 0)) return false;
+        const gespeichert = st.cameras.find((c) => c.id === camId);
+        if (!gespeichert || !(cssW > 0)) return false;
+        const cam = ueber ? { ...gespeichert, ...ueber } : gespeichert;
         // Ohne Kontext kaeme nur ein schwarzes Bild — dann lieber die
         // 2D-Zeichnung des Aufrufers (#268).
         if (kontextWeg(gl)) return false;

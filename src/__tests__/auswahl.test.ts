@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { ReferencePerson } from '../types';
-import { ablegen, einfuegen, imRahmen, kopiere, leereAuswahl, rahmenAus, sitzendeFolgen, stuhlBei, umschalten } from '../utils/auswahl';
+import { ablegen, drehen, einfuegen, imRahmen, kopiere, leereAuswahl, normalisiereBlick, rahmenAus, sitzendeFolgen, stuhlBei, umschalten } from '../utils/auswahl';
 import { sitzHub } from '../utils/personGestalt';
 
 // #250 — mehrere Objekte markieren, kopieren, einfuegen; Personen auf Stuehle.
@@ -184,5 +184,41 @@ describe('Auswahl im Store', () => {
     expect(s().persons).toHaveLength(2);
     expect(taste('Backspace')).toBe(true);
     expect(s().persons).toHaveLength(1);
+  });
+
+  it('Drehen: Tische, Pinnwand und Flipchart drehen um 15° je Taste R, Shift+R zurueck, ein Rueckgaengig-Schritt', async () => {
+    const { useStore, history, spaeter } = await frisch();
+    const { auswahlTaste } = await import('../lib/useAuswahlTasten');
+    const s = () => useStore.getState();
+    const taste = (key: string, shiftKey = false) => auswahlTaste({ key, ctrlKey: false, metaKey: false, altKey: false, shiftKey, target: null });
+    s().addStageObject('table', 2, 2);
+    s().addStageObject('pinboard', 4, 2);
+    s().addStageObject('flipchart', 6, 2);
+    spaeter();
+    const [tisch, wand, flip] = s().persons;
+    expect(wand).toMatchObject({ objectType: 'pinboard', width: 1.2 });
+    expect(flip).toMatchObject({ objectType: 'flipchart', height: 1.9, width: 0.7 });
+    expect(taste('r')).toBe(false);
+    s().setAuswahl({ cameraIds: [], personIds: [tisch.id, wand.id] });
+    expect(taste('r')).toBe(true);
+    expect(taste('r')).toBe(true);
+    expect(s().persons.map((p) => p.facingDeg)).toEqual([120, 120, undefined]);
+    expect(taste('R', true)).toBe(true);
+    expect(s().persons[0].facingDeg).toBe(105);
+    spaeter();
+    history.undo();
+    expect(s().persons[0].facingDeg).toBeUndefined();
+  });
+
+  it('Drehen laesst Gesperrtes stehen, bleibt in 0–360° und nimmt die Sitzenden mit dem Stuhl mit', () => {
+    const persons = [
+      stuhl('s', 2, 2, { facingDeg: 350 }),
+      person('p', 2, 2, { objectType: 'sitting-person', seatedOn: 's', facingDeg: 350 }),
+      person('z', 5, 5, { locked: true }),
+    ];
+    const neu = drehen(persons, ['s', 'p', 'z'], 30);
+    expect(neu.map((p) => p.facingDeg)).toEqual([20, 20, undefined]);
+    expect(normalisiereBlick(-15)).toBe(345);
+    expect(normalisiereBlick(720)).toBe(0);
   });
 });
