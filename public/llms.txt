@@ -18,3 +18,9 @@ Key facts:
 - [README](https://github.com/larszu/lz-multicam-planner/blob/main/README.md): overview and quick start
 - [Feature reference](https://github.com/larszu/lz-multicam-planner/blob/main/docs/FEATURES.md): every function in detail
 - [License](https://github.com/larszu/lz-multicam-planner/blob/main/LICENSE): terms of use
+
+## Related
+
+- [LZ Scopes](https://larszu.github.io/lz-scopes/about.html): software waveform monitor and vectorscope, by the same author
+- [LZ Cable Planner](https://larszu.github.io/cable-planner/about.html): broadcast and AV cable planning, by the same author
+- [Lars Zumpe Medienproduktion](https://zumpelars.de): publisher
