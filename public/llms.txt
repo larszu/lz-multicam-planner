@@ -1,0 +1,20 @@
+# LZ Multicam Planner
+
+> LZ Multicam Planner is a free camera and lens planning tool for broadcast, live events and video production. You draw cameras into a floor plan and see at once whether the lenses fit: field of view and depth of field in the plan, a photoreal 3D view through every lens, multiview and PDF export. It runs in the browser and as a desktop app for macOS, Windows and Linux.
+
+Key facts:
+- Field of view (FOV) and depth of field (DoF) calculator for common sensor sizes.
+- Camera and lens database with real sensor sizes and focal lengths (377 cameras, 835 lenses per the feature reference), plus camera rigs.
+- 2D floor plan with camera cones; import of image, PDF and DXF floor plans.
+- Photoreal 3D view, multiview with tally, shot list, A4 PDF export of all cameras.
+- Optional AI-assisted planning and an MCP server in the desktop app.
+- Free to use, also commercially. Source available, not open source. Author: Lars Zumpe (Lars Zumpe Medienproduktion, https://zumpelars.de).
+
+## Links
+
+- [About and FAQ](https://larszu.github.io/lz-multicam-planner/about.html): product overview with frequently asked questions
+- [Web app](https://larszu.github.io/lz-multicam-planner/): the planner in the browser
+- [Releases](https://github.com/larszu/lz-multicam-planner/releases/latest): desktop downloads
+- [README](https://github.com/larszu/lz-multicam-planner/blob/main/README.md): overview and quick start
+- [Feature reference](https://github.com/larszu/lz-multicam-planner/blob/main/docs/FEATURES.md): every function in detail
+- [License](https://github.com/larszu/lz-multicam-planner/blob/main/LICENSE): terms of use

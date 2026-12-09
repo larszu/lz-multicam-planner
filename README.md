@@ -222,6 +222,23 @@ If LZ Multicam Planner saves you time on your next show, you can buy me a coffee
 
 Donations are optional — the app stays free to use.
 
+## FAQ
+
+**Is LZ Multicam Planner free?**  
+Yes. Using the published builds costs nothing, also commercially. It is source available, not open source: redistribution and derived works need written permission.
+
+**How do I calculate which lens I need for a camera position?**  
+Place the camera on the floor plan and pick body and lens from the catalog. The camera's cone shows the frame width at the focus distance, and the 3D camera view shows the picture through that lens, so you can step through the lenses that fit. The FOV and DoF calculator gives horizontal, vertical and diagonal field of view and depth of field for any sensor size, focal length, aperture and distance.
+
+**Can I import a floor plan?**  
+Yes. Import an image, PDF or DXF floor plan and calibrate it with two points. A vector PDF or DXF also gives walls, doors, windows and scale without AI. A DWG is not read directly; save it as DXF first.
+
+**Does it run in the browser?**  
+Yes. The web app runs in the browser, and desktop apps are available for macOS, Windows and Linux. Browser projects stay in the local storage of your browser.
+
+**Can an AI assistant work in the plan?**  
+Yes, optionally. The desktop app has an MCP server that lets an AI assistant on the same computer place cameras, aim them, set lenses and render previews step by step. It is off by default, listens only on the local computer and needs a token.
+
 ## License
 
 Free to use, source available — not open source. © 2026 Lars Zumpe, all rights
