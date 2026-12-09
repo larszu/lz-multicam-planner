@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LZ Multicam Planner – Camera, Lens and Field-of-View Planner</title>
+<meta name="description" content="Free camera and lens planner: draw cameras into a floor plan, check field of view and depth of field, and look through every lens in 3D. Browser and desktop.">
+<meta name="author" content="Lars Zumpe">
+<link rel="canonical" href="https://larszu.github.io/lz-multicam-planner/about.html">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="LZ Multicam Planner">
+<meta property="og:title" content="LZ Multicam Planner – Camera, Lens and Field-of-View Planner">
+<meta property="og:description" content="Free camera and lens planner: draw cameras into a floor plan, check field of view and depth of field, and look through every lens in 3D. Browser and desktop.">
+<meta property="og:url" content="https://larszu.github.io/lz-multicam-planner/about.html">
+<meta property="og:image" content="https://larszu.github.io/lz-multicam-planner/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="LZ Multicam Planner – Camera, Lens and Field-of-View Planner">
+<meta name="twitter:description" content="Free camera and lens planner: draw cameras into a floor plan, check field of view and depth of field, and look through every lens in 3D. Browser and desktop.">
+<meta name="twitter:image" content="https://larszu.github.io/lz-multicam-planner/og-image.jpg">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "LZ Multicam Planner",
+  "applicationCategory": "DesignApplication",
+  "operatingSystem": "macOS, Windows, Linux, Web",
+  "url": "https://larszu.github.io/lz-multicam-planner/about.html",
+  "downloadUrl": "https://github.com/larszu/lz-multicam-planner/releases/latest",
+  "screenshot": "https://larszu.github.io/lz-multicam-planner/og-image.jpg",
+  "description": "Free planning tool that draws cameras into a floor plan and shows at once whether the lenses fit: field of view, depth of field, camera and lens database, photoreal 3D view through every lens, multiview and PDF export.",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "EUR"
+  },
+  "author": {
+    "@type": "Person",
+    "name": "Lars Zumpe"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Lars Zumpe Medienproduktion",
+    "url": "https://zumpelars.de"
+  },
+  "featureList": [
+    "Field of view (FOV) and depth of field (DoF) calculator",
+    "Camera and lens database with real sensor sizes and focal lengths",
+    "2D floor plan with camera cones",
+    "DXF, PDF and image floor plan import",
+    "Photoreal 3D view through every lens",
+    "Multiview with preview, program and tally",
+    "Shot list and rig moves",
+    "PDF export of all cameras",
+    "AI-assisted planning (optional)",
+    "MCP server for AI assistants"
+  ],
+  "sameAs": [
+    "https://github.com/larszu/lz-multicam-planner"
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Is LZ Multicam Planner free?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. Using the published builds costs nothing, also commercially. It is source available, not open source: redistribution and derived works need written permission."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I calculate which lens I need for a camera position?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Place the camera on the floor plan and pick body and lens from the catalog. The camera's cone shows the frame width at the focus distance, and the 3D camera view shows the picture through that lens, so you can step through the lenses that fit. The FOV and DoF calculator gives horizontal, vertical and diagonal field of view and depth of field for any sensor size, focal length, aperture and distance."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Which cameras and lenses are in the database?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The feature reference lists 377 cameras from 36 brands and 835 lenses from 37 brands, each with its real sensor size and focal length, plus camera rigs such as jibs and cranes. You can also create your own cameras and lenses."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I import a floor plan?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. Import an image, PDF or DXF floor plan and calibrate it with two points. A vector PDF or DXF also gives walls, doors, windows and scale without AI. A DWG is not read directly; save it as DXF first."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does it run in the browser?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. The web app runs in the browser, and desktop apps are available for macOS, Windows and Linux. Browser projects stay in the local storage of your browser."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can an AI assistant work in the plan?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes, optionally. The desktop app has an MCP server that lets an AI assistant on the same computer place cameras, aim them, set lenses and render previews step by step. It is off by default, listens only on the local computer and needs a token."
+      }
+    }
+  ]
+}
+</script>
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;color:#132040;background:#f7f6f2}
+header{background:#132040;color:#f7f6f2;padding:48px 20px}
+.w{max-width:820px;margin:0 auto}
+header h1{margin:0 0 12px;font-size:clamp(1.8rem,5vw,2.6rem);line-height:1.2}
+header p{margin:0;font-size:1.1rem;color:#dfe5f0}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+.cta a{background:#f7f6f2;color:#132040;padding:12px 20px;border-radius:12px;text-decoration:none;font-weight:600}
+.cta a.s{background:transparent;color:#f7f6f2;border:1px solid #8fa0bf}
+main{padding:32px 20px 48px}
+h2{color:#1D324F;margin:40px 0 12px;font-size:1.5rem}
+img{max-width:100%;height:auto;border-radius:14px;display:block;margin:0 0 8px}
+ul{padding-left:1.2em}li{margin:6px 0}
+details{background:#fff;border:1px solid #d9dde6;border-radius:12px;padding:12px 16px;margin:10px 0}
+summary{cursor:pointer;font-weight:600;color:#1D324F}
+details p{margin:8px 0 0}
+a{color:#1D324F}
+footer{padding:24px 20px 40px;color:#4a5a78;font-size:.9rem}
+</style>
+</head>
+<body>
+<header><div class="w">
+<h1>LZ Multicam Planner</h1>
+<p>LZ Multicam Planner is a free camera and lens planning tool for broadcast, live events and video production: you draw cameras into a floor plan and see at once whether the lenses fit, in the plan, in 3D and as a picture.</p>
+<div class="cta"><a href="./">Open the web app</a><a class="s" href="https://github.com/larszu/lz-multicam-planner/releases/latest">Download</a><a class="s" href="https://github.com/larszu/lz-multicam-planner">GitHub</a></div>
+</div></header>
+<main><div class="w">
+<img src="og-image.jpg" width="1200" height="630" alt="LZ Multicam Planner: floor plan with camera cones, photoreal 3D view, camera preview and multiview">
+
+<h2>What it does</h2>
+<ul>
+<li><strong>Field of view (FOV) and depth of field (DoF) calculator</strong> for nine sensor sizes, with horizontal, vertical and diagonal angle, frame width at distance, hyperfocal distance and 35 mm equivalent.</li>
+<li><strong>Camera and lens database</strong> with real sensor sizes and focal lengths: 377 cameras from 36 brands and 835 lenses from 37 brands, plus camera rigs, adapters and B4 converters. Custom cameras and lenses are possible.</li>
+<li><strong>2D floor plan</strong> with camera cones that show the frame width at the focus distance and a depth-of-field band.</li>
+<li><strong>Floor plan import</strong> from image, PDF or DXF, calibrated with two points. Vector PDF and DXF give walls, doors and windows without AI.</li>
+<li><strong>Photoreal 3D view</strong> with a look through every lens, following pan, tilt and zoom.</li>
+<li><strong>Multiview</strong> with preview and program, including tally colours.</li>
+<li><strong>Shot list and rig moves</strong> with transitions and a storyboard export.</li>
+<li><strong>PDF export of all cameras</strong> (A4), PNG sheet and camera map as SVG, PNG or PDF.</li>
+<li><strong>AI-assisted planning</strong> (optional, with your own API key) and an <strong>MCP server</strong> in the desktop app so an AI assistant can work in the plan.</li>
+</ul>
+
+<h2>Who it is for</h2>
+<p>Camera and broadcast planners, live-event and concert productions, stadium and sport productions, churches and conferences. The built-in templates cover a football stadium, stadium event, small and large concert, church and conference.</p>
+
+<h2>Platforms and download</h2>
+<p>The web app runs in the browser at <a href="./">https://larszu.github.io/lz-multicam-planner/</a>. Desktop apps for macOS, Windows and Linux are on the <a href="https://github.com/larszu/lz-multicam-planner/releases/latest">releases page</a>. It is free to use and source available, not open source.</p>
+
+<h2>FAQ</h2>
+<details><summary>Is LZ Multicam Planner free?</summary><p>Yes. Using the published builds costs nothing, also commercially. It is source available, not open source: redistribution and derived works need written permission.</p></details>
+<details><summary>How do I calculate which lens I need for a camera position?</summary><p>Place the camera on the floor plan and pick body and lens from the catalog. The camera's cone shows the frame width at the focus distance, and the 3D camera view shows the picture through that lens, so you can step through the lenses that fit. The FOV and DoF calculator gives horizontal, vertical and diagonal field of view and depth of field for any sensor size, focal length, aperture and distance.</p></details>
+<details><summary>Which cameras and lenses are in the database?</summary><p>The feature reference lists 377 cameras from 36 brands and 835 lenses from 37 brands, each with its real sensor size and focal length, plus camera rigs such as jibs and cranes. You can also create your own cameras and lenses.</p></details>
+<details><summary>Can I import a floor plan?</summary><p>Yes. Import an image, PDF or DXF floor plan and calibrate it with two points. A vector PDF or DXF also gives walls, doors, windows and scale without AI. A DWG is not read directly; save it as DXF first.</p></details>
+<details><summary>Does it run in the browser?</summary><p>Yes. The web app runs in the browser, and desktop apps are available for macOS, Windows and Linux. Browser projects stay in the local storage of your browser.</p></details>
+<details><summary>Can an AI assistant work in the plan?</summary><p>Yes, optionally. The desktop app has an MCP server that lets an AI assistant on the same computer place cameras, aim them, set lenses and render previews step by step. It is off by default, listens only on the local computer and needs a token.</p></details>
+
+<h2>Auf Deutsch</h2>
+<p>LZ Multicam Planner zeichnet Kameras in den Raum und zeigt sofort, ob die Optiken passen. Der Grundriss zeigt den echten Bildwinkel, die fotorealistische 3D-Ansicht den Blick durch jede Kamera, und Multiview zeigt Preview und Program. Das Programm läuft im Browser und als Desktop-App und ist kostenlos nutzbar. Es richtet sich an Broadcast, Live-Events, Kirchen, Konferenzen und Sport.</p>
+
+<h2>Links</h2>
+<ul>
+<li><a href="./">Web app</a></li>
+<li><a href="https://github.com/larszu/lz-multicam-planner/releases/latest">Download (latest release)</a></li>
+<li><a href="https://github.com/larszu/lz-multicam-planner">GitHub repository</a></li>
+<li><a href="https://github.com/larszu/lz-multicam-planner/blob/main/docs/FEATURES.md">Feature reference</a></li>
+<li><a href="https://zumpelars.de">Lars Zumpe Medienproduktion</a></li>
+</ul>
+</div></main>
+<footer><div class="w">&copy; 2026 Lars Zumpe, Lars Zumpe Medienproduktion. All rights reserved.</div></footer>
+</body>
+</html>
