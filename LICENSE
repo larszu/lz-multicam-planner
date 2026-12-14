@@ -13,11 +13,13 @@ DEUTSCH
    Rechten und macht die Software nicht zu Open Source.
 
 2. NUTZUNGSRECHT FÜR ENDANWENDER
-   Lars Zumpe gewährt jeder natürlichen oder juristischen Person das
-   nicht-ausschliessliche, nicht übertragbare, jederzeit widerrufliche
-   Recht, die offiziell veröffentlichten Programmfassungen (Installer und
-   Binärdateien) unentgeltlich zu eigenen Zwecken zu installieren und zu
-   nutzen — auch geschäftlich, etwa zur Planung eigener Produktionen.
+   Für neue Programmfassungen nach Inkrafttreten dieser Lizenz wird ein
+   Nutzungsrecht nur im Umfang einer ausdrücklich angebotenen Gratisedition,
+   Testlizenz oder eines gesonderten Lizenz- bzw. Abonnementvertrags gewährt.
+   Die jeweilige Freigabe bestimmt Dauer, Umfang und Anzahl der Nutzer oder
+   Geräte. Die gewerbliche Nutzung im eigenen Betrieb ist im vereinbarten
+   Umfang zulässig. Rechte an früher unter anderen Bedingungen veröffentlichten
+   Fassungen bleiben unberührt.
 
 3. NICHT GESTATTET
    Ohne vorherige schriftliche Zustimmung von Lars Zumpe ist untersagt:
@@ -67,11 +69,12 @@ ENGLISH (convenience translation; the German text prevails)
    source code transfers no rights and does not make the software open
    source.
 
-2. END-USER RIGHT. Lars Zumpe grants any person or entity a non-exclusive,
-   non-transferable, revocable right to install and use the officially
-   released builds (installers and binaries) free of charge for their own
-   purposes, including commercial use such as planning their own
-   productions.
+2. END-USER RIGHT. For new releases after this licence takes effect, use is
+   permitted only within an expressly offered free edition, trial or separate
+   licence or subscription agreement. That grant specifies term, scope and
+   permitted users or devices. Commercial use in the customer's own business
+   is permitted within that scope. Rights to earlier releases under their
+   original terms remain unaffected.
 
 3. NOT PERMITTED without prior written consent: (a) redistribution, resale,
    rental, sublicensing or making available to the public; (b) modification,
@@ -101,4 +104,8 @@ ENGLISH (convenience translation; the German text prevails)
 9. GOVERNING LAW is the law of the Federal Republic of Germany.
 
 --------------------------------------------------------------------------
-Kontakt / Contact: Lars Zumpe — lars@zumpe.dev
+Kontakt / Contact: Lars Zumpe — https://zumpelars.de/
+
+KOMMERZIELLE VERWERTUNG / COMMERCIAL EXPLOITATION
+Der Rechteinhaber behält sich hinsichtlich seiner eigenen Bestandteile insbesondere den Vertrieb von Binärdateien, Dauer- und Abonnementlizenzen, SaaS-/Hosting-Angeboten, OEM-Lizenzen sowie entgeltlichen Support und Updates vor. Dritte erhalten solche Rechte nur durch gesonderte Vereinbarung. Die Rechte Dritter, zwingende gesetzliche Nutzerrechte (insbesondere §§ 69d–69g UrhG) und zwingende Verbraucherrechte bleiben unberührt und gehen entgegenstehenden Bestimmungen vor. Diese Datei ersetzt keine gesonderten Kundenvertragsbedingungen. Keine Einschränkung bereits wirksam gewährter Rechte.
+The rights holder reserves commercial distribution, perpetual and subscription licensing, SaaS/hosting, OEM licensing, paid support and updates for components it owns. Third parties need a separate agreement. Third-party rights and mandatory statutory user and consumer rights prevail over conflicting provisions. This file is not a substitute for customer contract terms and does not restrict rights previously validly granted.
