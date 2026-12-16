@@ -171,5 +171,9 @@
     "vite": "^8.1.0",
     "vitest": "^4.1.9"
   },
-  "license": "UNLICENSED"
+  "license": "UNLICENSED",
+  "overrides": {
+    "tar": "^8.0.2",
+    "node-gyp": "^13.2.0"
+  }
 }
