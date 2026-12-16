@@ -873,7 +873,7 @@ export interface Stage {
  */
 export interface Venue extends RaumErweiterung {
   name: string;
-  /** Central project number (`P2026-NNN`), typed in or read from `.lzm-projekt.json`; missing in older files. */
+  /** Central project number (`2026_NNN`), typed in or read from `.lzm-projekt.json`; missing in older files. */
   projectNumber?: string;
   widthM: number;
   heightM: number; // depth
