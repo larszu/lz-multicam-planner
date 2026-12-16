@@ -45,3 +45,24 @@ export function makeThumbnail(
     return null;
   }
 }
+
+/** Breite eines hochgeladenen Storyboardbilds in Pixeln. */
+export const STORYBOARD_WIDTH = 640;
+
+/** Bilddatei → verkleinerte JPEG-data-URL fuer `Shot.storyboardBild`; `null`, wenn sie sich nicht lesen laesst. */
+export async function storyboardBildAusDatei(file: Blob): Promise<string | null> {
+  try {
+    const bmp = await createImageBitmap(file);
+    const c = document.createElement('canvas');
+    c.width = bmp.width;
+    c.height = bmp.height;
+    c.getContext('2d')?.drawImage(bmp, 0, 0);
+    bmp.close?.();
+    return makeThumbnail(c, STORYBOARD_WIDTH);
+  } catch {
+    return null;
+  }
+}
+
+/** Das Bild, das die Kachel einer Einstellung zeigt: eigenes Storyboardbild vor Framegrab. */
+export const kachelBild = (shot: { storyboardBild?: string; thumbnail?: string }): string | undefined => shot.storyboardBild || shot.thumbnail;

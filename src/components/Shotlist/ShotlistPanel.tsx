@@ -1,3 +1,4 @@
+import { kachelBild, storyboardBildAusDatei } from '../../utils/shotThumbnail';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   FiCamera,
@@ -497,11 +498,33 @@ export default function ShotlistPanel() {
                     Oberflaechenfarbe. Ein Bild im 16:9-Kasten, das auf Weiss
                     ausgeblendet wird, sieht aus, als fehlte ein Stueck. */}
                 <div className="relative w-28 shrink-0 aspect-video bg-bc-media overflow-hidden flex items-center justify-center">
-                  {shot.thumbnail ? (
-                    <img src={shot.thumbnail} alt="" className="w-full h-full object-contain" />
+                  {kachelBild(shot) ? (
+                    <img src={kachelBild(shot)} alt="" className="w-full h-full object-contain" />
                   ) : (
                     <span className="text-[11px] text-bc-faint">{t('shotlist.noThumb', 'no image')}</span>
                   )}
+                  <label
+                    className="absolute bottom-0.5 right-0.5 bg-bc-scrim text-bc-text-bright text-[10px] px-1 cursor-pointer"
+                    title={t('shotlist.storyboard.title', 'Attach a storyboard picture or viewfinder photo to this shot (click again to replace; Shift-click clears)')}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (e.shiftKey && list) { e.preventDefault(); updateShot(list.id, shot.id, { storyboardBild: undefined }); }
+                    }}
+                  >
+                    {t('shotlist.storyboard', 'Image…')}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const f = e.target.files?.[0];
+                        e.target.value = '';
+                        if (!f || !list) return;
+                        const url = await storyboardBildAusDatei(f);
+                        if (url) updateShot(list.id, shot.id, { storyboardBild: url });
+                      }}
+                    />
+                  </label>
                   <span className="absolute top-0.5 left-0.5 bg-bc-scrim text-bc-yellow-text font-bold text-[11px] px-1">
                     {String(i + 1).padStart(2, '0')}
                   </span>
