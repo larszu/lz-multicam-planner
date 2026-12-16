@@ -68,7 +68,7 @@ export default function StatusBar() {
   const bridgeOn = useBridgeLive((s) => s.enabled);
   return (
     <footer className="bc-statusbar">
-      <span className="truncate font-medium text-bc-text">{venue.name}</span>
+      <span className="truncate font-medium text-bc-text">{venue.projectNumber?.trim() ? `${venue.projectNumber.trim()} · ${venue.name}` : venue.name}</span>
       <span className="text-bc-dim" aria-hidden="true">|</span>
       <span className="whitespace-nowrap">{describeStand(stand, t)}</span>
       <span className="whitespace-nowrap">

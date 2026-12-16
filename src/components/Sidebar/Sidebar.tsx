@@ -2568,6 +2568,15 @@ export default function Sidebar() {
                 onChange={(e) => setVenue({ ...venue, name: e.target.value })}
               />
             </label>
+            <label className="block">
+              <span className="text-bc-muted">{t('sidebar.projectNumber', 'Project no.')}</span>
+              <input
+                className="w-full border border-bc-border bg-bc-panel-raised px-2 py-1 text-bc-text-bright"
+                value={venue.projectNumber ?? ''}
+                placeholder="P2026-042"
+                onChange={(e) => setVenue({ ...venue, projectNumber: e.target.value })}
+              />
+            </label>
             <div className="grid grid-cols-2 gap-2">
               <label>
                 <span className="text-bc-muted">{t('sidebar.widthM', 'Width (m)')}</span>

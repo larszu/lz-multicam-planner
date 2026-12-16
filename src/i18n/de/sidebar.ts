@@ -208,6 +208,7 @@ export const sidebar: Record<string, string> = {
   'sidebar.pdfRenderFailed': 'PDF konnte nicht gerendert werden: {msg}',
   'sidebar.venueSettings': 'Veranstaltungsort',
   'sidebar.name': 'Name',
+  'sidebar.projectNumber': 'Projekt-Nr.',
   'sidebar.widthM': 'Breite (m)',
   'sidebar.depthM': 'Tiefe (m)',
   'sidebar.zoomLabel': 'Plan-Zoom',

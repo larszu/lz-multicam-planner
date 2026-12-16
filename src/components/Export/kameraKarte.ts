@@ -36,7 +36,7 @@ export function karteAusStand(
     };
   });
   return buildCameraMapSvg({
-    title: `${t('cameraMap.title', 'Camera map')} — ${venue.name}`,
+    title: `${t('cameraMap.title', 'Camera map')} — ${[venue.projectNumber?.trim(), venue.name].filter(Boolean).join(' · ')}`,
     subtitle: `${describeStand(projectStand(s), t)} · ${format(t('cameraMap.count', '{n} cameras'), { n: cameras.length })}`,
     venue,
     walls,

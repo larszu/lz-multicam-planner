@@ -144,7 +144,7 @@ export default function Header({
   }, [handleSave, handleSaveAs]);
 
   // Fenstertitel und (macOS) Dokument-Zustand des Fensters.
-  const titleName = fileState.fileName ?? venue.name;
+  const titleName = [venue.projectNumber?.trim(), fileState.fileName ?? venue.name].filter(Boolean).join(' · ');
   useEffect(() => {
     document.title = `${unsaved ? '● ' : ''}${titleName} — LZ Multicam Planner`;
     reportDocumentState(currentElectronPath(), unsaved);
