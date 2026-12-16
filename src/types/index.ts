@@ -470,6 +470,8 @@ export interface VenueCamera {
   pan: number; // degrees, 0 = pointing right (horizontal rotation)
   tilt: number; // degrees, 0 = level, negative = looking down
   focalLength: number; // current focal length in mm
+  /** Zuteilung fuer die Crew (#290): Kapitel, Bediener, Zubehoer. */
+  crew?: { kapitel?: string; bediener?: string; zubehoer?: string[] };
   /** Schwenk-/Neige-Versatz je PDF-Bild (Grad), um ungünstiges Framing am Weit- oder Teleende zu vermeiden (#286). Nur Export, nicht die Live-Kamera. */
   pdfAusschnitt?: { wide?: { pan: number; tilt: number }; tele?: { pan: number; tilt: number } };
   aperture: number; // current f-stop

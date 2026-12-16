@@ -28,6 +28,7 @@ import { openFirstSteps } from './firstStepsEvent';
 import { canOpenWithTarget, currentElectronPath, openedFromInput, openProjectWithTarget, reportDocumentState, saveProject, saveProjectAs, useProjectFileState } from '../../store/projectSave';
 import { CAMERA_MAP_EVENT } from '../../utils/cameraMap';
 import { KAMERA_PDF_EVENT } from '../../utils/kameraBlatt';
+import { crewKarte, materialCsv, materialliste, zuteilungCsv } from '../../utils/crewLink';
 import { kameraBerichtHtml } from '../../utils/kameraBericht';
 import { optikPaketErstellen, optikPaketText } from '../../utils/optikPaket';
 import { CAMERAS } from '../../data/cameras';
@@ -455,6 +456,29 @@ export default function Header({
                 note={t('header.export.pdf.desc', 'A4: overview plan, then one page per camera with wide and tele pictures')}
               >
                 {t('header.export.pdf', 'PDF of all cameras (A4)')}
+              </MenuItem>
+              <MenuItem
+                icon={<FiDownload size={13} />}
+                onClick={() => {
+                  close();
+                  const s = useStore.getState();
+                  if (s.cameras.length === 0) return;
+                  const titel = [s.venue.projectNumber?.trim(), s.venue.name || 'MultiCam'].filter(Boolean).join(' · ');
+                  const karten = s.cameras.map((_, i) => crewKarte(s.cameras, i, titel, s)!);
+                  const datei = (name: string, text: string, typ: string) => {
+                    const a = document.createElement('a');
+                    a.href = URL.createObjectURL(new Blob(['\ufeff' + text], { type: typ }));
+                    a.download = name;
+                    a.click();
+                    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+                  };
+                  datei('kamerazuteilung.csv', zuteilungCsv(karten), 'text/csv');
+                  datei('materialliste.csv', materialCsv(materialliste(s.cameras, s)), 'text/csv');
+                  datei('crew-karten.json', JSON.stringify(karten, null, 2), 'application/json');
+                }}
+                note={t('header.export.crew.desc', 'Camera assignment, material list and one read-only card per camera (CSV, JSON)')}
+              >
+                {t('header.export.crew', 'Crew sheets')}
               </MenuItem>
               <MenuItem
                 icon={<FiDownload size={13} />}
