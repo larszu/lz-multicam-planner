@@ -31,6 +31,7 @@ import { KAMERA_PDF_EVENT } from '../../utils/kameraBlatt';
 import { glbAbmessungen, referenzPruefung } from '../../utils/karteScan';
 import { aenderungenHtml, planAenderungen, standAusDatei } from '../../utils/planAenderungen';
 import { vorlageLoeschen, vorlageSpeichern, vorlagenLesen } from '../../utils/szenenvorlagen';
+import { inventarCsv, kabelCsv, kabelEtiketten, lichtCsv, mikrofonCsv } from '../../utils/crewBerichte';
 import { crewKarte, materialCsv, materialliste, zuteilungCsv } from '../../utils/crewLink';
 import { kameraBerichtHtml } from '../../utils/kameraBericht';
 import { optikPaketErstellen, optikPaketText } from '../../utils/optikPaket';
@@ -571,8 +572,12 @@ export default function Header({
                   datei('kamerazuteilung.csv', zuteilungCsv(karten), 'text/csv');
                   datei('materialliste.csv', materialCsv(materialliste(s.cameras, s)), 'text/csv');
                   datei('crew-karten.json', JSON.stringify(karten, null, 2), 'application/json');
+                  datei('kabelkennzeichnung.csv', kabelCsv(kabelEtiketten(s.cameras)), 'text/csv');
+                  datei('mikrofone.csv', mikrofonCsv(s.persons), 'text/csv');
+                  datei('licht.csv', lichtCsv(s.avForeign?.lighting), 'text/csv');
+                  datei('inventar.csv', inventarCsv(materialliste(s.cameras, s), s.persons), 'text/csv');
                 }}
-                note={t('header.export.crew.desc', 'Camera assignment, material list and one read-only card per camera (CSV, JSON)')}
+                note={t('header.export.crew.desc', 'Assignment, material list, cable labels (both ends), microphones, lights, inventory and a read-only card per camera (CSV, JSON)')}
               >
                 {t('header.export.crew', 'Crew sheets')}
               </MenuItem>
