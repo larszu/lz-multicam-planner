@@ -78,6 +78,7 @@ import { foreignFixturesFrom } from '../../utils/foreignView';
 import { gegenlichtFuer } from '../../utils/gegenlicht';
 import { vFovForHFov } from '../../utils/view3dScene';
 import { MOUNT_TYPE_LABELS } from '../../types';
+import { wegpunktDazu } from '../../utils/personWeg';
 import { fahrtAusschnitt } from '../../utils/fahrtAusschnitt';
 import { amZiel, fokusEntfernung, istFestbrennweite, shotSizeLabel, zielPunkt } from '../../utils/kameraZiel';
 import { kamerablickWuenschen } from '../Venue3D/kamerablickWunsch';
@@ -3241,6 +3242,22 @@ export default function Sidebar() {
                     title={t('sidebar.customAccentColour', 'Custom accent colour')}
                   />
                   <span className="text-bc-dim">({p.x.toFixed(1)}, {p.y.toFixed(1)})</span>
+                  <button
+                    onClick={() => updatePerson(p.id, { weg: wegpunktDazu(p) })}
+                    className="px-1 text-[10px] text-bc-accent hover:underline"
+                    title={t('sidebar.obj.waypoint.title', 'Add a waypoint at the current position, 5 s after the last one. The rehearsal walks the person along these points.')}
+                  >
+                    {t('sidebar.obj.waypoint', '+ Waypoint')}{p.weg?.length ? ` (${p.weg.length})` : ''}
+                  </button>
+                  {p.weg?.length ? (
+                    <button
+                      onClick={() => updatePerson(p.id, { weg: undefined })}
+                      className="px-1 text-[10px] text-bc-dim hover:underline"
+                      title={t('sidebar.obj.waypointClear.title', 'Remove the walking path of this person.')}
+                    >
+                      {t('sidebar.obj.waypointClear', 'Clear path')}
+                    </button>
+                  ) : null}
                   <button onClick={() => removePerson(p.id)} className="ml-auto p-0.5 hover:text-bc-red-text"><FiTrash2 size={11} /></button>
                 </div>
               );
