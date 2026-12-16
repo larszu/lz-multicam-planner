@@ -1,4 +1,4 @@
-import { useStore, APP_VERSION, hatZwischenablage } from '../../store/useStore';
+import { useStore, APP_VERSION, hatZwischenablage, buildProjectFile } from '../../store/useStore';
 import { auswahlGroesse, bereinigt } from '../../utils/auswahl';
 import { FiCamera, FiBox, FiSliders, FiSave, FiUpload, FiDownload, FiX, FiCheck, FiMap, FiMapPin, FiFileText, FiPlus, FiSettings, FiRotateCcw, FiRotateCw, FiCopy, FiClipboard, FiTrash2, FiSun, FiLink, FiLink2, FiZap } from 'react-icons/fi';
 import { gruppenLage } from '../../utils/anordnen';
@@ -29,6 +29,7 @@ import { canOpenWithTarget, currentElectronPath, openedFromInput, openProjectWit
 import { CAMERA_MAP_EVENT } from '../../utils/cameraMap';
 import { KAMERA_PDF_EVENT } from '../../utils/kameraBlatt';
 import { aenderungenHtml, planAenderungen, standAusDatei } from '../../utils/planAenderungen';
+import { vorlageLoeschen, vorlageSpeichern, vorlagenLesen } from '../../utils/szenenvorlagen';
 import { crewKarte, materialCsv, materialliste, zuteilungCsv } from '../../utils/crewLink';
 import { kameraBerichtHtml } from '../../utils/kameraBericht';
 import { optikPaketErstellen, optikPaketText } from '../../utils/optikPaket';
@@ -375,6 +376,45 @@ export default function Header({
               >
                 {t('header.saveAs', 'Save as…')}
               </MenuItem>
+
+              <MenuSeparator />
+              <MenuHeading>{t('header.scene.heading', 'Scene templates')}</MenuHeading>
+              <MenuItem
+                icon={<FiSave size={13} />}
+                onClick={() => {
+                  close();
+                  const name = prompt(t('header.scene.name', 'Name of the template'));
+                  if (!name) return;
+                  if (!vorlageSpeichern(localStorage, name, JSON.parse(JSON.stringify(buildProjectFile(useStore.getState()))))) alert(t('header.scene.failed', 'The template could not be saved.'));
+                }}
+              >
+                {t('header.scene.save', 'Save scene as template…')}
+              </MenuItem>
+              <MenuItem
+                icon={<FiTrash2 size={13} />}
+                onClick={() => {
+                  close();
+                  const liste = vorlagenLesen(localStorage);
+                  const name = prompt(t('header.scene.deletePrompt', 'Delete which template?'), liste[0]?.name ?? '');
+                  const v = liste.find((x) => x.name === name);
+                  if (v) vorlageLoeschen(localStorage, v.id);
+                }}
+                disabled={vorlagenLesen(localStorage).length === 0}
+              >
+                {t('header.scene.delete', 'Delete a template…')}
+              </MenuItem>
+              {vorlagenLesen(localStorage).map((v) => (
+                <MenuItem
+                  key={v.id}
+                  icon={<FiUpload size={13} />}
+                  onClick={() => {
+                    close();
+                    if (confirm(format(t('header.scene.apply', 'Replace the open plan with “{name}”?'), { name: v.name }))) useStore.getState().applyProjectFile(v.datei as never);
+                  }}
+                >
+                  {v.name}
+                </MenuItem>
+              ))}
 
               <MenuSeparator />
               <MenuHeading>{t('header.exchange.avplanSection', 'Full project (.avplan)')}</MenuHeading>
