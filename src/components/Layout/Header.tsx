@@ -28,6 +28,7 @@ import { openFirstSteps } from './firstStepsEvent';
 import { canOpenWithTarget, currentElectronPath, openedFromInput, openProjectWithTarget, reportDocumentState, saveProject, saveProjectAs, useProjectFileState } from '../../store/projectSave';
 import { CAMERA_MAP_EVENT } from '../../utils/cameraMap';
 import { KAMERA_PDF_EVENT } from '../../utils/kameraBlatt';
+import { aenderungenHtml, planAenderungen, standAusDatei } from '../../utils/planAenderungen';
 import { crewKarte, materialCsv, materialliste, zuteilungCsv } from '../../utils/crewLink';
 import { kameraBerichtHtml } from '../../utils/kameraBericht';
 import { optikPaketErstellen, optikPaketText } from '../../utils/optikPaket';
@@ -456,6 +457,32 @@ export default function Header({
                 note={t('header.export.pdf.desc', 'A4: overview plan, then one page per camera with wide and tele pictures')}
               >
                 {t('header.export.pdf', 'PDF of all cameras (A4)')}
+              </MenuItem>
+              <MenuItem
+                icon={<FiFileText size={13} />}
+                onClick={() => {
+                  close();
+                  const input = document.createElement('input');
+                  input.type = 'file';
+                  input.accept = '.json,.mcplan,.avplan';
+                  input.onchange = async () => {
+                    const f = input.files?.[0];
+                    if (!f) return;
+                    const alt = standAusDatei(await f.text());
+                    if (!alt) { alert(t('header.changes.failed', 'This file holds no camera list.')); return; }
+                    const s = useStore.getState();
+                    const html = aenderungenHtml(planAenderungen(alt, { cameras: s.cameras, persons: s.persons }), { titel: s.venue.name || 'MultiCam', datum: new Date().toLocaleDateString() });
+                    const a = document.createElement('a');
+                    a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+                    a.download = 'plan-changes.html';
+                    a.click();
+                    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+                  };
+                  input.click();
+                }}
+                note={t('header.changes.desc', 'Compare the open plan with an older file: what changed, and whom it concerns')}
+              >
+                {t('header.changes', 'Changes since a file (HTML)')}
               </MenuItem>
               <MenuItem
                 icon={<FiDownload size={13} />}
