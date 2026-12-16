@@ -29,6 +29,9 @@ import { canOpenWithTarget, currentElectronPath, openedFromInput, openProjectWit
 import { CAMERA_MAP_EVENT } from '../../utils/cameraMap';
 import { KAMERA_PDF_EVENT } from '../../utils/kameraBlatt';
 import { kameraBerichtHtml } from '../../utils/kameraBericht';
+import { optikPaketErstellen, optikPaketText } from '../../utils/optikPaket';
+import { CAMERAS } from '../../data/cameras';
+import { LENSES } from '../../data/lenses';
 const KiPlanDialog = lazy(() => import('../Ki/KiPlanDialog'));
 
 
@@ -452,6 +455,22 @@ export default function Header({
                 note={t('header.export.pdf.desc', 'A4: overview plan, then one page per camera with wide and tele pictures')}
               >
                 {t('header.export.pdf', 'PDF of all cameras (A4)')}
+              </MenuItem>
+              <MenuItem
+                icon={<FiDownload size={13} />}
+                onClick={() => {
+                  close();
+                  const s = useStore.getState();
+                  const text = optikPaketText(optikPaketErstellen([...CAMERAS, ...s.customCameras], [...LENSES, ...s.customLenses]));
+                  const a = document.createElement('a');
+                  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+                  a.download = 'optik-paket.json';
+                  a.click();
+                  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+                }}
+                note={t('header.export.optics.desc', 'Camera bodies and lenses as one versioned JSON package for the other planners')}
+              >
+                {t('header.export.optics', 'Optics package (JSON)')}
               </MenuItem>
               <MenuItem
                 icon={<FiFileText size={13} />}
