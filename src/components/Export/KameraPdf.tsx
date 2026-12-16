@@ -258,7 +258,7 @@ async function kameraPdfErstellen(t: T, fortschritt: (fertig: number, gesamt: nu
   try {
     if (!bereit3D() && await warteAuf3D()) await warteAufMalen(800);
     const datum = new Date();
-    const titel = s.venue.name || 'MultiCam';
+    const titel = [s.venue.projectNumber?.trim(), s.venue.name || 'MultiCam'].filter(Boolean).join(' · ');
     const unter = `${describeStand(projectStand(s), t)} · ${datum.toLocaleDateString()} · ${format(t('cameraMap.count', '{n} cameras'), { n: cams.length })}`;
     const fuss = `${titel} · ${datum.toLocaleString()} · LZ Multicam Planner v${APP_VERSION}`;
     const seiten: PdfSeite[] = [];

@@ -158,7 +158,7 @@ export default function ExportPanel() {
     ctx.textAlign = 'right';
     ctx.fillStyle = '#9ca3af';
     ctx.font = '14px sans-serif';
-    ctx.fillText(format(t('preview.export.headerMeta', '{venue} — {stand} — LZ Multicam Planner v{av}'), { venue: venue.name, stand: describeStand(projectStand(useStore.getState()), t, { withChanges: true }), av: APP_VERSION }), EW - padding, 30);
+    ctx.fillText(format(t('preview.export.headerMeta', '{venue} — {stand} — LZ Multicam Planner v{av}'), { venue: venue.projectNumber?.trim() ? `${venue.projectNumber.trim()} · ${venue.name}` : venue.name, stand: describeStand(projectStand(useStore.getState()), t, { withChanges: true }), av: APP_VERSION }), EW - padding, 30);
     ctx.fillText(format(t('preview.export.exportedAt', 'Exported: {when}'), { when: new Date().toLocaleString() }), EW - padding, 50);
     if (adapterInfo) {
       ctx.fillStyle = '#f59e0b';

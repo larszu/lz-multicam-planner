@@ -23,7 +23,7 @@ import type { ProjectFile } from '../types';
 
 /** Bruecke aus `electron/preload.cjs`. */
 export interface ProjectFileBridge {
-  saveAs(defaultName: string, text: string): Promise<{ path: string; name: string } | null>;
+  saveAs(defaultName: string, text: string): Promise<{ path: string; name: string; projectNumber?: string } | null>;
   write(path: string, text: string): Promise<boolean>;
   open(): Promise<{ path: string; name: string; text: string } | null>;
   setDocumentState(state: { path: string | null; edited: boolean }): void;
@@ -165,6 +165,9 @@ export async function saveProjectAs(texts: SaveTexts): Promise<SaveResult> {
     if (b) {
       const r = await b.saveAs(vorschlag, text);
       if (!r) return 'cancelled';
+      // Hat der Hauptprozess die Nummer aus dem Marker ergaenzt, traegt sie auch der Store.
+      const venue = useStore.getState().venue;
+      if (r.projectNumber && !venue.projectNumber?.trim()) useStore.setState({ venue: { ...venue, projectNumber: r.projectNumber } });
       setTarget({ kind: 'electron', name: r.name, path: r.path });
       markSaved(project);
       setNotice(null);

@@ -86,6 +86,8 @@ const lastDir = () => {
   return last ? path.dirname(last) : app.getPath('documents');
 };
 
+const { textMitProjektNummer } = require('./lzmProjektMarker.cjs');
+
 ipcMain.handle('project-file:save-as', async (event, defaultName, text) => {
   const win = BrowserWindow.fromWebContents(event.sender);
   const safeName = path.basename(String(defaultName || 'project.mcplan'));
@@ -95,9 +97,10 @@ ipcMain.handle('project-file:save-as', async (event, defaultName, text) => {
   });
   if (r.canceled || !r.filePath) return null;
   const filePath = /\.(mcplan|json)$/i.test(r.filePath) ? r.filePath : `${r.filePath}.mcplan`;
-  await fs.promises.writeFile(filePath, String(text), 'utf8');
+  const m = textMitProjektNummer(String(text), filePath);
+  await fs.promises.writeFile(filePath, m.text, 'utf8');
   approvedPaths.add(filePath);
-  return { path: filePath, name: path.basename(filePath) };
+  return { path: filePath, name: path.basename(filePath), projectNumber: m.projectNumber };
 });
 
 ipcMain.handle('project-file:write', async (_event, filePath, text) => {
@@ -106,7 +109,7 @@ ipcMain.handle('project-file:write', async (_event, filePath, text) => {
     // Erst daneben schreiben, dann umbenennen: ein Abbruch mitten im
     // Schreiben laesst die alte Datei heil.
     const tmp = `${filePath}.tmp-${process.pid}`;
-    await fs.promises.writeFile(tmp, String(text), 'utf8');
+    await fs.promises.writeFile(tmp, textMitProjektNummer(String(text), filePath).text, 'utf8');
     await fs.promises.rename(tmp, filePath);
     return true;
   } catch {
@@ -119,7 +122,7 @@ ipcMain.handle('project-file:open', async (event) => {
   const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: PROJECT_FILTERS, defaultPath: lastDir() });
   if (r.canceled || !r.filePaths[0]) return null;
   const filePath = r.filePaths[0];
-  const text = await fs.promises.readFile(filePath, 'utf8');
+  const text = textMitProjektNummer(await fs.promises.readFile(filePath, 'utf8'), filePath).text;
   approvedPaths.add(filePath);
   return { path: filePath, name: path.basename(filePath), text };
 });
