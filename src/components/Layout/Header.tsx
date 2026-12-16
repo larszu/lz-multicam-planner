@@ -28,6 +28,7 @@ import { openFirstSteps } from './firstStepsEvent';
 import { canOpenWithTarget, currentElectronPath, openedFromInput, openProjectWithTarget, reportDocumentState, saveProject, saveProjectAs, useProjectFileState } from '../../store/projectSave';
 import { CAMERA_MAP_EVENT } from '../../utils/cameraMap';
 import { KAMERA_PDF_EVENT } from '../../utils/kameraBlatt';
+import { glbAbmessungen, referenzPruefung } from '../../utils/karteScan';
 import { aenderungenHtml, planAenderungen, standAusDatei } from '../../utils/planAenderungen';
 import { vorlageLoeschen, vorlageSpeichern, vorlagenLesen } from '../../utils/szenenvorlagen';
 import { crewKarte, materialCsv, materialliste, zuteilungCsv } from '../../utils/crewLink';
@@ -497,6 +498,34 @@ export default function Header({
                 note={t('header.export.pdf.desc', 'A4: overview plan, then one page per camera with wide and tele pictures')}
               >
                 {t('header.export.pdf', 'PDF of all cameras (A4)')}
+              </MenuItem>
+              <MenuItem
+                icon={<FiUpload size={13} />}
+                onClick={() => {
+                  close();
+                  const input = document.createElement('input');
+                  input.type = 'file';
+                  input.accept = '.glb';
+                  input.onchange = async () => {
+                    const f = input.files?.[0];
+                    if (!f) return;
+                    const m = glbAbmessungen(await f.arrayBuffer());
+                    if (!m) { alert(t('header.scan.failed', 'This GLB holds no readable room geometry.')); return; }
+                    const s = useStore.getState();
+                    const bekannt = Number(prompt(format(t('header.scan.reference', 'Scan size {w} × {d} m. Known length of the room (m, optional, for the check):'), { w: m.breiteM.toFixed(2), d: m.tiefeM.toFixed(2) })) || '');
+                    const pruef = referenzPruefung(bekannt, s.venue.widthM, m.breiteM);
+                    const meldung = [
+                      m.transformiert ? t('header.scan.transformed', 'Note: the scan has transformed nodes; the size is that of the raw data.') : '',
+                      pruef ? format(t('header.scan.check', 'Check against {k} m: plan {g} %, scan {s} %.'), { k: bekannt, g: (pruef.grundrissProzent ?? 0).toFixed(1), s: (pruef.dreiDProzent ?? 0).toFixed(1) }) : '',
+                      format(t('header.scan.apply', 'Set the room to {w} × {d} m? Cameras keep their positions.'), { w: m.breiteM.toFixed(2), d: m.tiefeM.toFixed(2) }),
+                    ].filter(Boolean).join('\n');
+                    if (confirm(meldung)) s.setVenue({ ...s.venue, widthM: Math.round(m.breiteM * 100) / 100, heightM: Math.round(m.tiefeM * 100) / 100 });
+                  };
+                  input.click();
+                }}
+                note={t('header.scan.desc', 'Read the room size from a GLB scan (RoomPlan export) and check it against a known length')}
+              >
+                {t('header.scan', 'Room from GLB scan…')}
               </MenuItem>
               <MenuItem
                 icon={<FiFileText size={13} />}
