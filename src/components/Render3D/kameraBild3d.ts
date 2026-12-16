@@ -26,7 +26,7 @@ import type { VenueCamera } from '../../types';
  * React neu gerendert und der Browser gemalt hat, und das tut ein
  * verdecktes Fenster nicht.
  */
-export type BildUeber = Partial<Pick<VenueCamera, 'focalLength' | 'extenderActive' | 'focusDistance' | 'pan' | 'tilt'>>;
+export type BildUeber = Partial<Pick<VenueCamera, 'focalLength' | 'extenderActive' | 'focusDistance' | 'pan' | 'tilt' | 'trackOffset'>>;
 
 /** Grosse Fenster (Vorschau, PVW/PGM) oder Multiview-Kachel. */
 export type BildRolle = 'gross' | 'kachel';
