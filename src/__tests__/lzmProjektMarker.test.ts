@@ -38,6 +38,15 @@ describe('lzm Projektmarker', () => {
     marker(root, JSON.stringify({ nummer: 'quatsch' }));
     expect(findeProjektNummer(path.join(root, 'p.mcplan'))).toBeNull();
   });
+  it('erkennt neues Format 2026_003, S2026_003 und das Altformat', () => {
+    const f = path.join(root, 'p.mcplan');
+    for (const n of ['2026_003', 'S2026_003', 'P2026-003', 'S2026-003']) {
+      marker(root, JSON.stringify({ nummer: n }));
+      expect(findeProjektNummer(f)).toBe(n);
+    }
+    marker(root, JSON.stringify({ nummer: 'P2026_003' }));
+    expect(findeProjektNummer(f)).toBeNull();
+  });
   it('traegt ein, ueberschreibt aber nie', () => {
     marker(root, JSON.stringify({ nummer: 'P2026-003' }));
     const f = path.join(root, 'p.mcplan');

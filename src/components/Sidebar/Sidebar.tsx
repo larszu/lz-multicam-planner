@@ -2573,7 +2573,7 @@ export default function Sidebar() {
               <input
                 className="w-full border border-bc-border bg-bc-panel-raised px-2 py-1 text-bc-text-bright"
                 value={venue.projectNumber ?? ''}
-                placeholder="P2026-042"
+                placeholder="2026_042"
                 onChange={(e) => setVenue({ ...venue, projectNumber: e.target.value })}
               />
             </label>
