@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bildGroesse, blattStufen } from '../utils/kameraBlatt';
+import { bildGroesse, blattStufen, stufenBlick } from '../utils/kameraBlatt';
 import type { VenueCamera } from '../types';
 
 const katalog = { customCameras: [], customLenses: [] };
@@ -39,5 +39,12 @@ describe('Kamerablatt im A4-PDF', () => {
       expect(w).toBeLessThanOrEqual(1100);
       expect(Math.abs(w / h - 16 / 9)).toBeLessThan(0.02);
     }
+  });
+
+  it('PDF-Ausschnitt: Versatz nur fuer Weit und Tele (#286)', () => {
+    const c = { pan: 10, tilt: -5, pdfAusschnitt: { wide: { pan: 3, tilt: -2 } } };
+    expect(stufenBlick(c, 'wide')).toEqual({ pan: 13, tilt: -7 });
+    expect(stufenBlick(c, 'tele')).toEqual({ pan: 10, tilt: -5 });
+    expect(stufenBlick(c, 'current')).toEqual({ pan: 10, tilt: -5 });
   });
 });
