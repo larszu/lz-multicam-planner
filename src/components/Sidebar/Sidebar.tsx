@@ -528,6 +528,40 @@ function CameraCard({
       {/* Ausgeklappte Eigenschaften */}
       {expanded && (
         <div className="mt-2 space-y-2 text-xs">
+          <FieldRow label={t('sidebar.cam.operator', 'Operator · chapter')} htmlFor={`crew-${cam.id}`}>
+            <div className="flex gap-1">
+              <input
+                id={`crew-${cam.id}`}
+                className="w-1/2 border border-bc-border bg-bc-panel-raised text-bc-text-bright"
+                style={{ padding: '3px 6px' }}
+                placeholder={t('sidebar.cam.operator.ph', 'Operator')}
+                value={cam.crew?.bediener ?? ''}
+                onChange={(e) => updateCamera(cam.id, { crew: { ...cam.crew, bediener: e.target.value || undefined } })}
+              />
+              <input
+                className="w-1/2 border border-bc-border bg-bc-panel-raised text-bc-text-bright"
+                style={{ padding: '3px 6px' }}
+                placeholder={t('sidebar.cam.chapter.ph', 'Chapter')}
+                aria-label={t('sidebar.cam.chapter.ph', 'Chapter')}
+                value={cam.crew?.kapitel ?? ''}
+                onChange={(e) => updateCamera(cam.id, { crew: { ...cam.crew, kapitel: e.target.value || undefined } })}
+              />
+            </div>
+          </FieldRow>
+          <FieldRow label={t('sidebar.cam.accessories', 'Accessories')} htmlFor={`acc-${cam.id}`}>
+            <input
+              id={`acc-${cam.id}`}
+              className="w-full border border-bc-border bg-bc-panel-raised text-bc-text-bright"
+              style={{ padding: '3px 6px' }}
+              placeholder={t('sidebar.cam.accessories.ph', 'comma separated')}
+              defaultValue={(cam.crew?.zubehoer ?? []).join(', ')}
+              key={`${cam.id}-${(cam.crew?.zubehoer ?? []).join('|')}`}
+              onBlur={(e) => {
+                const z = e.target.value.split(',').map((x) => x.trim()).filter(Boolean);
+                updateCamera(cam.id, { crew: { ...cam.crew, zubehoer: z.length ? z : undefined } });
+              }}
+            />
+          </FieldRow>
           <FieldRow label={t('sidebar.cam.nameLabel', 'Name')} htmlFor={`name-${cam.id}`}>
             <input
               id={`name-${cam.id}`}
