@@ -9,6 +9,7 @@ import {
   stepCueTime,
   type RepositionWarning,
 } from '../../utils/rehearsal';
+import { personenAnZeit } from '../../utils/personWeg';
 import { shotTargetFromState } from '../../utils/shot';
 import type { Shot } from '../../types';
 
@@ -74,6 +75,8 @@ export function useRehearsal(shots: readonly Shot[]) {
     const s = rehearsalStateAt(tl, t);
     if (s.cueIndex < 0) return s;
     const st = useStore.getState();
+    // Personen laufen ihren Weg zur Probenzeit; Kameras folgen ihrem Ziel selbst (aimFollow).
+    for (const o of personenAnZeit(st.persons, t)) st.updatePerson(o.id, { x: o.x, y: o.y });
     if (force || s.cueIndex !== cueRef.current) {
       cueRef.current = s.cueIndex;
       const cue = tl.cues[s.cueIndex];

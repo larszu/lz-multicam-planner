@@ -281,6 +281,9 @@ export interface Wall {
 export type WallFit = 'tile' | 'scale-v' | 'scale-h' | 'stretch';
 
 // ── Reference person / object in venue ──
+/** Wegpunkt einer Person in der Durchlaufprobe (#291): Zeit in s, Ort in m. */
+export interface PersonWegpunkt { t: number; x: number; y: number }
+
 export interface ReferencePerson {
   id: string;
   x: number; // metres from left
@@ -289,6 +292,8 @@ export interface ReferencePerson {
   width: number; // metres (footprint width)
   label: string;
   objectType: StageObjectType;
+  /** Laufweg in der Durchlaufprobe (#291). Die Person folgt ihm, solange die Probe laeuft. */
+  weg?: PersonWegpunkt[];
   /** Optional custom accent colour (hex). Falls back to type default. */
   color?: string;
   /** When true, the object can't be dragged in the 2D/3D plan. */
