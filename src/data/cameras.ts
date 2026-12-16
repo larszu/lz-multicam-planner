@@ -13,6 +13,13 @@ export const SENSORS: Record<string, SensorSize> = {
   HALF_INCH: { name: '1/2" (6.4×4.8)',         widthMm: 6.4,   heightMm: 4.8,   cropFactor: 5.63 },
   THIRD_INCH:{ name: '1/3" (4.8×3.6)',         widthMm: 4.8,   heightMm: 3.6,   cropFactor: 7.5 },
   QUARTER:   { name: '1/2.3" (6.17×4.55)',     widthMm: 6.17,  heightMm: 4.55,  cropFactor: 5.64 },
+  // ── Analoge Aufnahmeformate (Kamerafenster, #294) ──
+  FILM_16: { name: 'Film 16 mm (10.26×7.49)', widthMm: 10.26, heightMm: 7.49, cropFactor: 3.41 },
+  FILM_S16: { name: 'Film Super 16 (12.52×7.41)', widthMm: 12.52, heightMm: 7.41, cropFactor: 2.97 },
+  FILM_35_ACADEMY: { name: 'Film 35 mm Academy (21.95×16.0)', widthMm: 21.95, heightMm: 16.0, cropFactor: 1.59 },
+  FILM_35_FULL: { name: 'Film 35 mm full aperture (24.89×18.66)', widthMm: 24.89, heightMm: 18.66, cropFactor: 1.39 },
+  FILM_65: { name: 'Film 65 mm 5-perf (52.48×23.01)', widthMm: 52.48, heightMm: 23.01, cropFactor: 0.76 },
+  FILM_IMAX: { name: 'Film IMAX 15/70 (70.41×52.63)', widthMm: 70.41, heightMm: 52.63, cropFactor: 0.49 },
 };
 
 export const CAMERAS: Camera[] = [
