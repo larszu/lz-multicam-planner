@@ -159,7 +159,7 @@
     "@types/suncalc": "^1.9.2",
     "@types/three": "^0.185.0",
     "@vitejs/plugin-react": "^6.0.3",
-    "electron": "^42.5.0",
+    "electron": "^42.11.16",
     "electron-builder": "^26.15.3",
     "eslint": "^10.6.0",
     "eslint-plugin-react-hooks": "^7.1.1",
