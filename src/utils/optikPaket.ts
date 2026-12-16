@@ -34,7 +34,7 @@ export function optikPaketLesen(text: string): OptikPaketErgebnis {
   try {
     j = JSON.parse(text);
   } catch {
-    return { ok: false, fehler: 'Keine gueltige JSON-Datei.' };
+    return { ok: false, fehler: 'Keine gültige JSON-Datei.' };
   }
   const p = j as Partial<OptikPaket> | null;
   if (!p || p.format !== OPTIK_PAKET_FORMAT) return { ok: false, fehler: 'Kein Optik-Paket.' };
@@ -42,12 +42,12 @@ export function optikPaketLesen(text: string): OptikPaketErgebnis {
   if (!Array.isArray(p.cameras) || !Array.isArray(p.lenses)) return { ok: false, fehler: 'Kameras oder Objektive fehlen.' };
   const ids = new Set<string>();
   for (const c of p.cameras as Camera[]) {
-    if (!c || !str(c.id) || !str(c.model) || !c.sensor || !num(c.sensor.widthMm) || !num(c.sensor.heightMm)) return { ok: false, fehler: `Kamera ungueltig: ${String(c?.id ?? '?')}` };
+    if (!c || !str(c.id) || !str(c.model) || !c.sensor || !num(c.sensor.widthMm) || !num(c.sensor.heightMm)) return { ok: false, fehler: `Kamera ungültig: ${String(c?.id ?? '?')}` };
     if (ids.has('c' + c.id)) return { ok: false, fehler: `Kamera doppelt: ${c.id}` };
     ids.add('c' + c.id);
   }
   for (const l of p.lenses as Lens[]) {
-    if (!l || !str(l.id) || !str(l.model) || !num(l.focalLengthMin) || !num(l.focalLengthMax) || l.focalLengthMax < l.focalLengthMin) return { ok: false, fehler: `Objektiv ungueltig: ${String(l?.id ?? '?')}` };
+    if (!l || !str(l.id) || !str(l.model) || !num(l.focalLengthMin) || !num(l.focalLengthMax) || l.focalLengthMax < l.focalLengthMin) return { ok: false, fehler: `Objektiv ungültig: ${String(l?.id ?? '?')}` };
     if (ids.has('l' + l.id)) return { ok: false, fehler: `Objektiv doppelt: ${l.id}` };
     ids.add('l' + l.id);
   }
