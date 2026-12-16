@@ -33,3 +33,24 @@ describe('Planänderungen (#293)', () => {
     expect(standAusDatei('{')).toBeNull();
   });
 });
+
+import { planZusammenfuehren } from '../utils/planAenderungen';
+
+describe('Zusammenführen ohne stilles Überschreiben (#293)', () => {
+  const a = (id: string, extra: Partial<VenueCamera> = {}) => ({ id, label: id, x: 1, y: 1, z: 1, pan: 0, tilt: 0, focalLength: 50, ...extra }) as unknown as VenueCamera;
+  it('Neues kommt dazu, Abweichendes bleibt lokal und wird gemeldet', () => {
+    const lokal = { cameras: [a('1'), a('2', { x: 5 })], persons: [] };
+    const fremd = { cameras: [a('2', { x: 9 }), a('3')], persons: [] };
+    const z = planZusammenfuehren(lokal, fremd);
+    expect(z.cameras.map((c) => c.id)).toEqual(['1', '2', '3']);
+    expect(z.cameras.find((c) => c.id === '2')!.x).toBe(5);
+    expect(z.konflikte.map((k) => k.id)).toEqual(['2']);
+    expect(z.hinzugefuegt.map((k) => k.id)).toEqual(['3']);
+  });
+  it('gleicher Stand: nichts zu tun', () => {
+    const s = { cameras: [a('1')], persons: [] };
+    const z = planZusammenfuehren(s, s);
+    expect(z.konflikte).toEqual([]);
+    expect(z.hinzugefuegt).toEqual([]);
+  });
+});
