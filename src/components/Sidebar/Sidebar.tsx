@@ -78,6 +78,7 @@ import { foreignFixturesFrom } from '../../utils/foreignView';
 import { gegenlichtFuer } from '../../utils/gegenlicht';
 import { vFovForHFov } from '../../utils/view3dScene';
 import { MOUNT_TYPE_LABELS } from '../../types';
+import { fahrtAusschnitt } from '../../utils/fahrtAusschnitt';
 import { amZiel, fokusEntfernung, istFestbrennweite, shotSizeLabel, zielPunkt } from '../../utils/kameraZiel';
 import { kamerablickWuenschen } from '../Venue3D/kamerablickWunsch';
 import PositionenAblage from './PositionenAblage';
@@ -421,6 +422,7 @@ function CameraCard({
 
   const ziel = zielPunkt(cam.aimTarget, { persons, venue });
   const amZielWerte = ziel && effectiveSensor && lensDef ? amZiel(cam, effectiveSensor, lensDef.squeeze, ziel) : null;
+  const fahrtWerte = ziel && effectiveSensor && lensDef ? fahrtAusschnitt(cam, effectiveSensor, lensDef.squeeze, ziel) : null;
   const zielWert = cam.aimTarget?.kind === 'person'
     ? `person:${cam.aimTarget.id}`
     : cam.aimTarget?.kind === 'point'
@@ -1133,6 +1135,12 @@ function CameraCard({
                 label={t('sidebar.cam.frameAtTarget', 'Frame at target')}
                 value={`${amZielWerte.widthM.toFixed(1)} × ${amZielWerte.heightM.toFixed(1)} m · ${shotSizeLabel(t, amZielWerte.size)}`}
               />
+              {fahrtWerte && (
+                <Readout
+                  label={t('sidebar.cam.frameOnPath', 'Subject in frame along the path')}
+                  value={`${Math.round(fahrtWerte.minAnteil * 100)}–${Math.round(fahrtWerte.maxAnteil * 100)} %${fahrtWerte.angeschnitten ? ' · ' + t('sidebar.cam.frameCut', 'cut off') : ''}`}
+                />
+              )}
             </div>
           )}
 

@@ -28,6 +28,7 @@ import { openFirstSteps } from './firstStepsEvent';
 import { canOpenWithTarget, currentElectronPath, openedFromInput, openProjectWithTarget, reportDocumentState, saveProject, saveProjectAs, useProjectFileState } from '../../store/projectSave';
 import { CAMERA_MAP_EVENT } from '../../utils/cameraMap';
 import { KAMERA_PDF_EVENT } from '../../utils/kameraBlatt';
+import { kameraBerichtHtml } from '../../utils/kameraBericht';
 const KiPlanDialog = lazy(() => import('../Ki/KiPlanDialog'));
 
 
@@ -451,6 +452,24 @@ export default function Header({
                 note={t('header.export.pdf.desc', 'A4: overview plan, then one page per camera with wide and tele pictures')}
               >
                 {t('header.export.pdf', 'PDF of all cameras (A4)')}
+              </MenuItem>
+              <MenuItem
+                icon={<FiFileText size={13} />}
+                onClick={() => {
+                  close();
+                  const s = useStore.getState();
+                  if (s.cameras.length === 0) return;
+                  const titel = [s.venue.projectNumber?.trim(), s.venue.name || 'MultiCam'].filter(Boolean).join(' · ');
+                  const html = kameraBerichtHtml(s.cameras, s, { titel, datum: new Date().toLocaleDateString(), version: APP_VERSION });
+                  const a = document.createElement('a');
+                  a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+                  a.download = 'kamerabericht.html';
+                  a.click();
+                  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+                }}
+                note={t('header.export.report.desc', 'Branded HTML sheet: body, format, lens, angle, rig and travel of every camera')}
+              >
+                {t('header.export.report', 'Camera report (HTML)')}
               </MenuItem>
               <MenuItem
                 icon={<FiMap size={13} />}
