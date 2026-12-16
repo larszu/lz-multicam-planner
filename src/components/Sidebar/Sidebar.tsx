@@ -1292,6 +1292,34 @@ function CameraCard({
               onChange={(v) => updateCamera(cam.id, { tilt: v })}
               title={t('sidebar.cam.tilt.title', 'Negative values tilt downwards.')}
             />
+            {(['wide', 'tele'] as const).map((art) => (
+              <div key={art} className="space-y-1">
+                <ValueSlider
+                  label={art === 'wide' ? t('sidebar.cam.pdfWidePan', 'PDF wide: pan offset') : t('sidebar.cam.pdfTelePan', 'PDF tele: pan offset')}
+                  value={cam.pdfAusschnitt?.[art]?.pan ?? 0}
+                  min={-45}
+                  max={45}
+                  step={0.5}
+                  decimals={1}
+                  unit="°"
+                  standard={0}
+                  onChange={(v) => updateCamera(cam.id, { pdfAusschnitt: { ...cam.pdfAusschnitt, [art]: { pan: v, tilt: cam.pdfAusschnitt?.[art]?.tilt ?? 0 } } })}
+                  title={t('sidebar.cam.pdfPan.title', 'Pans the picture in the PDF export only, to avoid awkward framing at this end of the lens.')}
+                />
+                <ValueSlider
+                  label={art === 'wide' ? t('sidebar.cam.pdfWideTilt', 'PDF wide: tilt offset') : t('sidebar.cam.pdfTeleTilt', 'PDF tele: tilt offset')}
+                  value={cam.pdfAusschnitt?.[art]?.tilt ?? 0}
+                  min={-45}
+                  max={45}
+                  step={0.5}
+                  decimals={1}
+                  unit="°"
+                  standard={0}
+                  onChange={(v) => updateCamera(cam.id, { pdfAusschnitt: { ...cam.pdfAusschnitt, [art]: { pan: cam.pdfAusschnitt?.[art]?.pan ?? 0, tilt: v } } })}
+                  title={t('sidebar.cam.pdfTilt.title', 'Tilts the picture in the PDF export only.')}
+                />
+              </div>
+            ))}
           </Group>
 
           <Group id="place" title={t('sidebar.cam.placement', 'Position & rig')} summary={`${mountTypeLabel(t, cam.mountType ?? 'tripod')} · ${cam.z.toFixed(2)} m`}>

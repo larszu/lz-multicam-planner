@@ -12,7 +12,7 @@ import { mountTypeLabel } from '../../i18n/mount';
 import { kontrastText } from '../../utils/color';
 import { describeStand, projectStand } from '../../utils/projectStand';
 import { A4_PT, pdfMitSeiten, type PdfSeite } from '../../utils/cameraMap';
-import { bildGroesse, blattStufen, KAMERA_PDF_EVENT, type BlattStufe } from '../../utils/kameraBlatt';
+import { bildGroesse, blattStufen, stufenBlick, KAMERA_PDF_EVENT, type BlattStufe } from '../../utils/kameraBlatt';
 import { renderCameraView } from '../Preview/cameraViewRenderer';
 import { bedarf3DAnfordern, bereit3D, warteAuf3D } from '../Render3D/kameraBild3d';
 import { warteAufMalen } from '../../utils/exportCapture';
@@ -227,7 +227,7 @@ function kameraSeite(t: T, cam: VenueCamera, nummer: number): HTMLCanvasElement 
     );
     const bx = RAND + (SEITE.w - 2 * RAND - w) / 2;
     const by = y + 36;
-    const bild = renderCameraView(cam.id, Math.min(1280, w), { focalLength: st.focalLength });
+    const bild = renderCameraView(cam.id, Math.min(1280, w), { focalLength: st.focalLength, ...stufenBlick(cam, st.art) });
     x.fillStyle = F.bild;
     x.fillRect(bx, by, w, h);
     if (bild) x.drawImage(bild, bx, by, w, h);

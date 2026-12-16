@@ -58,3 +58,12 @@ export function bildGroesse(n: number, verfuegbar: number, maxBreite: number, be
   const w = Math.min(maxBreite, Math.floor((h * 16) / 9));
   return { w, h: Math.round((w * 9) / 16) };
 }
+
+/**
+ * Schwenk und Neige fuer das PDF-Bild einer Stufe: die der Kamera plus der
+ * Versatz fuer Weit oder Tele (#286). `aktuell` und `fixed` bleiben unveraendert.
+ */
+export function stufenBlick(cam: Pick<VenueCamera, 'pan' | 'tilt' | 'pdfAusschnitt'>, art: StufenArt): { pan: number; tilt: number } {
+  const v = art === 'wide' || art === 'tele' ? cam.pdfAusschnitt?.[art] : undefined;
+  return { pan: cam.pan + (v?.pan ?? 0), tilt: cam.tilt + (v?.tilt ?? 0) };
+}
