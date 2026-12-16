@@ -997,6 +997,8 @@ export interface Shot {
   motionStyle?: CameraMountType;
   /** Framegrab als data-URL. Klein gehalten (JPEG): er steht in der Projektdatei und der Autosicherung. */
   thumbnail?: string;
+  /** Eigenes Storyboard- oder Sucherfoto fuer die Einstellung (#291), verkleinerte JPEG-data-URL. Hat Vorrang vor dem Framegrab. */
+  storyboardBild?: string;
   /** Regie-/Kamera-Notiz. */
   note?: string;
   /** Standzeit auf Program in der Durchlaufprobe (#270). Ohne Angabe 5 s. */
