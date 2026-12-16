@@ -20,8 +20,8 @@ export interface Aenderung {
 
 interface Staende { cameras: readonly VenueCamera[]; persons: readonly ReferencePerson[] }
 
-const KAMERA_FELDER: (keyof VenueCamera)[] = ['label', 'x', 'y', 'z', 'pan', 'tilt', 'focalLength', 'aperture', 'focusDistance', 'cameraId', 'lensId', 'mountType', 'trackOffset'];
-const PERSON_FELDER: (keyof ReferencePerson)[] = ['label', 'x', 'y', 'height', 'objectType'];
+const KAMERA_FELDER: (keyof VenueCamera)[] = ['notes', 'label', 'x', 'y', 'z', 'pan', 'tilt', 'focalLength', 'aperture', 'focusDistance', 'cameraId', 'lensId', 'mountType', 'trackOffset'];
+const PERSON_FELDER: (keyof ReferencePerson)[] = ['label', 'x', 'y', 'height', 'objectType', 'notiz'];
 
 const wert = (v: unknown): string => (typeof v === 'number' ? String(Math.round(v * 100) / 100) : v === undefined || v === null ? '–' : String(v));
 
@@ -81,4 +81,32 @@ export function standAusDatei(text: string): Staende | null {
   } catch {
     return null;
   }
+}
+
+export interface Zusammenfuehrung {
+  cameras: VenueCamera[];
+  persons: ReferencePerson[];
+  /** Objekte, die nur in der fremden Datei standen und hinzugekommen sind. */
+  hinzugefuegt: Aenderung[];
+  /** Objekte in beiden Staenden mit unterschiedlichen Werten: der lokale Stand bleibt, nichts wird still ueberschrieben. */
+  konflikte: Aenderung[];
+}
+
+/**
+ * Fuehrt einen fremden Planstand (z. B. von einem zweiten Geraet nach einer
+ * Offlinephase) lokal ein: Neues kommt dazu, Gleiches bleibt, Abweichendes
+ * wird als Konflikt gemeldet und NICHT ueberschrieben.
+ */
+export function planZusammenfuehren(lokal: Staende, fremd: Staende): Zusammenfuehrung {
+  const lokalIds = new Set([...lokal.cameras.map((c) => c.id), ...lokal.persons.map((p) => p.id)]);
+  const diff = planAenderungen(lokal, fremd);
+  const hinzugefuegt = diff.filter((a) => a.art === 'neu');
+  const konflikte = diff.filter((a) => a.art === 'geändert' && lokalIds.has(a.id));
+  const neueIds = new Set(hinzugefuegt.map((a) => a.id));
+  return {
+    cameras: [...lokal.cameras, ...fremd.cameras.filter((c) => neueIds.has(c.id))],
+    persons: [...lokal.persons, ...fremd.persons.filter((p) => neueIds.has(p.id))],
+    hinzugefuegt,
+    konflikte,
+  };
 }

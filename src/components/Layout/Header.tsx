@@ -29,7 +29,7 @@ import { canOpenWithTarget, currentElectronPath, openedFromInput, openProjectWit
 import { CAMERA_MAP_EVENT } from '../../utils/cameraMap';
 import { KAMERA_PDF_EVENT } from '../../utils/kameraBlatt';
 import { glbAbmessungen, referenzPruefung } from '../../utils/karteScan';
-import { aenderungenHtml, planAenderungen, standAusDatei } from '../../utils/planAenderungen';
+import { aenderungenHtml, planAenderungen, planZusammenfuehren, standAusDatei } from '../../utils/planAenderungen';
 import { vorlageLoeschen, vorlageSpeichern, vorlagenLesen } from '../../utils/szenenvorlagen';
 import { inventarCsv, kabelCsv, kabelEtiketten, lichtCsv, mikrofonCsv } from '../../utils/crewBerichte';
 import { crewKarte, materialCsv, materialliste, zuteilungCsv } from '../../utils/crewLink';
@@ -527,6 +527,31 @@ export default function Header({
                 note={t('header.scan.desc', 'Read the room size from a GLB scan (RoomPlan export) and check it against a known length')}
               >
                 {t('header.scan', 'Room from GLB scan…')}
+              </MenuItem>
+              <MenuItem
+                icon={<FiUpload size={13} />}
+                onClick={() => {
+                  close();
+                  const input = document.createElement('input');
+                  input.type = 'file';
+                  input.accept = '.json,.mcplan,.avplan';
+                  input.onchange = async () => {
+                    const f = input.files?.[0];
+                    if (!f) return;
+                    const fremd = standAusDatei(await f.text());
+                    if (!fremd) { alert(t('header.changes.failed', 'This file holds no camera list.')); return; }
+                    const s = useStore.getState();
+                    const z = planZusammenfuehren({ cameras: s.cameras, persons: s.persons }, fremd);
+                    const meldung = format(t('header.merge.summary', '{n} new object(s) will be added. {k} object(s) differ and stay as they are here:'), { n: z.hinzugefuegt.length, k: z.konflikte.length })
+                      + (z.konflikte.length ? '\n' + z.konflikte.map((k) => `• ${k.name}: ${k.felder.map((x) => `${x.feld} ${x.alt} / ${x.neu}`).join(', ')}`).join('\n') : '');
+                    if (z.hinzugefuegt.length > 0 && confirm(meldung)) useStore.setState({ cameras: z.cameras, persons: z.persons, projectVersion: s.projectVersion + 1 });
+                    else if (z.hinzugefuegt.length === 0) alert(meldung);
+                  };
+                  input.click();
+                }}
+                note={t('header.merge.desc', 'Add what another device created; differing objects stay as they are here and are listed')}
+              >
+                {t('header.merge', 'Merge another plan file…')}
               </MenuItem>
               <MenuItem
                 icon={<FiFileText size={13} />}

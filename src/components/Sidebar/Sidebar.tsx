@@ -3276,6 +3276,13 @@ export default function Sidebar() {
                     title={t('sidebar.customAccentColour', 'Custom accent colour')}
                   />
                   <span className="text-bc-dim">({p.x.toFixed(1)}, {p.y.toFixed(1)})</span>
+                  <input
+                    className="w-24 border border-bc-border bg-bc-panel-raised text-bc-text-bright text-[10px] px-1"
+                    placeholder={t('sidebar.obj.note', 'Note')}
+                    aria-label={t('sidebar.obj.note', 'Note')}
+                    value={p.notiz ?? ''}
+                    onChange={(e) => updatePerson(p.id, { notiz: e.target.value || undefined })}
+                  />
                   <button
                     onClick={() => updatePerson(p.id, { weg: wegpunktDazu(p) })}
                     className="px-1 text-[10px] text-bc-accent hover:underline"

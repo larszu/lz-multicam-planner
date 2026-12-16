@@ -294,6 +294,8 @@ export interface ReferencePerson {
   objectType: StageObjectType;
   /** Laufweg in der Durchlaufprobe (#291). Die Person folgt ihm, solange die Probe laeuft. */
   weg?: PersonWegpunkt[];
+  /** Notiz an diesem Objekt fuer die Crew (#293). */
+  notiz?: string;
   /** Optional custom accent colour (hex). Falls back to type default. */
   color?: string;
   /** When true, the object can't be dragged in the 2D/3D plan. */
