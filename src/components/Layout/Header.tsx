@@ -34,7 +34,7 @@ import { vorlageLoeschen, vorlageSpeichern, vorlagenLesen } from '../../utils/sz
 import { inventarCsv, kabelCsv, kabelEtiketten, lichtCsv, mikrofonCsv } from '../../utils/crewBerichte';
 import { crewKarte, materialCsv, materialliste, zuteilungCsv } from '../../utils/crewLink';
 import { kameraBerichtHtml } from '../../utils/kameraBericht';
-import { optikPaketErstellen, optikPaketText } from '../../utils/optikPaket';
+import { optikPaketErstellen, optikPaketLesen, optikPaketNeu, optikPaketText } from '../../utils/optikPaket';
 import { CAMERAS } from '../../data/cameras';
 import { LENSES } from '../../data/lenses';
 const KiPlanDialog = lazy(() => import('../Ki/KiPlanDialog'));
@@ -605,6 +605,29 @@ export default function Header({
                 note={t('header.export.crew.desc', 'Assignment, material list, cable labels (both ends), microphones, lights, inventory and a read-only card per camera (CSV, JSON)')}
               >
                 {t('header.export.crew', 'Crew sheets')}
+              </MenuItem>
+              <MenuItem
+                icon={<FiUpload size={13} />}
+                onClick={() => {
+                  close();
+                  const input = document.createElement('input');
+                  input.type = 'file';
+                  input.accept = '.json';
+                  input.onchange = async () => {
+                    const f = input.files?.[0];
+                    if (!f) return;
+                    const r = optikPaketLesen(await f.text());
+                    if (!r.ok) { alert(r.fehler); return; }
+                    const s = useStore.getState();
+                    const neu = optikPaketNeu(r.paket, [...CAMERAS, ...s.customCameras], [...LENSES, ...s.customLenses]);
+                    if (neu.cameras.length + neu.lenses.length === 0) { alert(t('header.optics.nothing', 'The package holds nothing new.')); return; }
+                    if (confirm(format(t('header.optics.confirm', 'Add {c} camera(s) and {l} lens(es) from the package?'), { c: neu.cameras.length, l: neu.lenses.length }))) s.importOptikPaket(neu.cameras, neu.lenses);
+                  };
+                  input.click();
+                }}
+                note={t('header.optics.import.desc', 'Add camera bodies and lenses from a package; known ones stay as they are')}
+              >
+                {t('header.optics.import', 'Import optics package…')}
               </MenuItem>
               <MenuItem
                 icon={<FiDownload size={13} />}
