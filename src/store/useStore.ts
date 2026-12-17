@@ -209,6 +209,8 @@ export interface AppState {
   // Custom lenses
   customLenses: Lens[];
   addCustomLens: (lens: Omit<Lens, 'id' | 'isCustom'>) => string;
+  /** Uebernimmt Kameras und Objektive aus einem Optik-Paket (#289) unter ihren eigenen ids; Bekanntes bleibt. */
+  importOptikPaket: (cameras: Camera[], lenses: Lens[]) => void;
   removeCustomLens: (id: string) => void;
   updateCustomLens: (id: string, updates: Partial<Omit<Lens, 'id' | 'isCustom'>>) => void;
 
@@ -939,6 +941,21 @@ export const storeInit: StateCreator<AppState> = (set, get) => ({
 
   // ── Custom Lenses ──
   customLenses: loadCustomLenses(),
+
+  importOptikPaket: (cameras, lenses) => {
+    set((s) => {
+      const camIds = new Set([...s.customCameras.map((c) => c.id)]);
+      const lensIds = new Set([...s.customLenses.map((l) => l.id)]);
+      const cams = [...s.customCameras, ...cameras.filter((c) => !camIds.has(c.id)).map((c) => ({ ...c, isCustom: true }))];
+      const lens = [...s.customLenses, ...lenses.filter((l) => !lensIds.has(l.id)).map((l) => ({ ...l, isCustom: true }))];
+      return {
+        customCameras: cams,
+        customLenses: lens,
+        projectVersion: s.projectVersion + 1,
+        libraryStorageFull: !(saveCustomCamerasStorage(cams) && saveCustomLensesStorage(lens)),
+      };
+    });
+  },
 
   addCustomLens: (lens) => {
     const id = freieId(`custom-lens-${Date.now()}`, get().customLenses);
