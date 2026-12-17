@@ -28,7 +28,7 @@ import { openFirstSteps } from './firstStepsEvent';
 import { canOpenWithTarget, currentElectronPath, openedFromInput, openProjectWithTarget, reportDocumentState, saveProject, saveProjectAs, useProjectFileState } from '../../store/projectSave';
 import { CAMERA_MAP_EVENT } from '../../utils/cameraMap';
 import { KAMERA_PDF_EVENT } from '../../utils/kameraBlatt';
-import { glbAbmessungen, referenzPruefung } from '../../utils/karteScan';
+import { glbAbmessungen, kartenMassstab, referenzPruefung } from '../../utils/karteScan';
 import { aenderungenHtml, planAenderungen, planZusammenfuehren, standAusDatei } from '../../utils/planAenderungen';
 import { vorlageLoeschen, vorlageSpeichern, vorlagenLesen } from '../../utils/szenenvorlagen';
 import { inventarCsv, kabelCsv, kabelEtiketten, lichtCsv, mikrofonCsv } from '../../utils/crewBerichte';
@@ -499,6 +499,41 @@ export default function Header({
                 note={t('header.export.pdf.desc', 'A4: overview plan, then one page per camera with wide and tele pictures')}
               >
                 {t('header.export.pdf', 'PDF of all cameras (A4)')}
+              </MenuItem>
+              <MenuItem
+                icon={<FiMap size={13} />}
+                onClick={() => {
+                  close();
+                  const input = document.createElement('input');
+                  input.type = 'file';
+                  input.accept = 'image/*';
+                  input.onchange = async () => {
+                    const f = input.files?.[0];
+                    if (!f) return;
+                    const dataUrl = await new Promise<string>((ok) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.readAsDataURL(f); });
+                    const img = await new Promise<HTMLImageElement | null>((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = dataUrl; });
+                    if (!img) { alert(t('header.map.failed', 'This image cannot be read.')); return; }
+                    const m = Number(prompt(t('header.map.meters', 'A distance you know on the map, in metres (scale bar or a measured wall):')));
+                    const px = Number(prompt(format(t('header.map.pixels', 'The same distance in image pixels (image is {w} × {h} px):'), { w: img.naturalWidth, h: img.naturalHeight })));
+                    const k = kartenMassstab({ x: 0, y: 0 }, { x: px, y: 0 }, m, Number(prompt(t('header.map.north', 'Direction of north in the image, degrees clockwise from up (0 = up):'), '0')) || 0);
+                    if (!k) { alert(t('header.map.invalid', 'Distance and pixels must be positive numbers.')); return; }
+                    const s = useStore.getState();
+                    const breite = img.naturalWidth * k.meterJePixel;
+                    const tiefe = img.naturalHeight * k.meterJePixel;
+                    const bekannt = Number(prompt(format(t('header.map.check', 'Image covers {w} × {d} m. Known length of a second feature in m (optional, for the check):'), { w: breite.toFixed(1), d: tiefe.toFixed(1) })) || '');
+                    const pruef = referenzPruefung(bekannt, breite, null);
+                    if (pruef && pruef.urteil !== 'ok' && !confirm(format(t('header.map.deviation', 'The width deviates {p} % from the known length. Use the image anyway?'), { p: (pruef.grundrissProzent ?? 0).toFixed(1) }))) return;
+                    s.setBackgroundPlan({
+                      dataUrl, scaleX: k.meterJePixel, scaleY: k.meterJePixel, offsetX: 0, offsetY: 0, opacity: 0.6,
+                      widthPx: img.naturalWidth, heightPx: img.naturalHeight, rotationDeg: k.nordGrad ? (360 - k.nordGrad) % 360 : undefined,
+                      sourceName: f.name, sourceKind: 'image',
+                    });
+                  };
+                  input.click();
+                }}
+                note={t('header.map.desc', 'Satellite image or site map as background: set scale and north, check against a known length; cameras keep their positions')}
+              >
+                {t('header.map', 'Map image as background…')}
               </MenuItem>
               <MenuItem
                 icon={<FiUpload size={13} />}
