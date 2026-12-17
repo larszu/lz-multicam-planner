@@ -13,6 +13,9 @@ import { kontrastText } from '../../utils/color';
 import { describeStand, projectStand } from '../../utils/projectStand';
 import { A4_PT, pdfMitSeiten, type PdfSeite } from '../../utils/cameraMap';
 import { bildGroesse, blattStufen, stufenBlick, KAMERA_PDF_EVENT, type BlattStufe } from '../../utils/kameraBlatt';
+import { fahrtAusschnitt } from '../../utils/fahrtAusschnitt';
+import { zielPunkt, ausrichtungAuf } from '../../utils/kameraZiel';
+import { rigLimits } from '../../utils/rigLimits';
 import { renderCameraView } from '../Preview/cameraViewRenderer';
 import { bedarf3DAnfordern, bereit3D, warteAuf3D } from '../Render3D/kameraBild3d';
 import { warteAufMalen } from '../../utils/exportCapture';
@@ -241,6 +244,46 @@ function kameraSeite(t: T, cam: VenueCamera, nummer: number): HTMLCanvasElement 
   return c;
 }
 
+
+/** Zweite Seite einer Kamera mit Fahrweg und Ziel (#294): das Sucherbild am Anfang und am Ende der Fahrt, auf das Ziel gerichtet. */
+function fahrtSeite(t: T, cam: VenueCamera, nummer: number): HTMLCanvasElement | null {
+  const s = useStore.getState();
+  const blatt = blattStufen(cam, s);
+  const punkt = zielPunkt(cam.aimTarget, { persons: s.persons, venue: s.venue });
+  const travel = rigLimits(cam).travelM;
+  if (!blatt || !punkt || !(travel > 0)) return null;
+  const werte = fahrtAusschnitt(cam, blatt.camDef.sensor, blatt.lensDef.squeeze, punkt, 2);
+  if (!werte) return null;
+  const { c, x } = neueSeite();
+  x.fillStyle = F.text;
+  x.font = `700 36px ${SCHRIFT}`;
+  x.fillText(`${nummer} · ${cam.label}`, RAND, RAND + 36);
+  x.fillStyle = F.dim;
+  x.font = `20px ${SCHRIFT}`;
+  x.fillText(t('pdf.pathPage', 'Viewfinder picture at both ends of the travel, aimed at the target'), RAND, RAND + 70);
+  const oben = RAND + 110;
+  const { w, h } = bildGroesse(2, SEITE.h - RAND - 30 - oben, SEITE.w - 2 * RAND);
+  let y = oben;
+  werte.proben.forEach((pr, i) => {
+    const o = pr.offsetM;
+    const blick = ausrichtungAuf({ ...cam, trackOffset: o }, punkt) ?? { pan: cam.pan, tilt: cam.tilt };
+    x.fillStyle = F.akzent;
+    x.font = `700 20px ${SCHRIFT}`;
+    x.fillText(i === 0 ? t('pdf.pathStart', 'Start of travel') : t('pdf.pathEnd', 'End of travel'), RAND, y + 22);
+    x.fillStyle = F.dim;
+    x.font = `18px ${SCHRIFT}`;
+    x.fillText(`${o.toFixed(1)} m · ${pr.distanceM.toFixed(1)} m ${t('pdf.toTarget', 'to the target')} · ${Math.round(pr.personAnteil * 100)} %`, RAND + 220, y + 22);
+    const bx = RAND + (SEITE.w - 2 * RAND - w) / 2;
+    const by = y + 36;
+    const bild = renderCameraView(cam.id, Math.min(1280, w), { trackOffset: o, pan: blick.pan, tilt: blick.tilt });
+    x.fillStyle = F.bild;
+    x.fillRect(bx, by, w, h);
+    if (bild) x.drawImage(bild, bx, by, w, h);
+    y = by + h + 18;
+  });
+  return c;
+}
+
 async function alsJpeg(c: HTMLCanvasElement): Promise<PdfSeite | null> {
   const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, 'image/jpeg', 0.9));
   if (!blob) return null;
@@ -251,7 +294,8 @@ async function alsJpeg(c: HTMLCanvasElement): Promise<PdfSeite | null> {
 async function kameraPdfErstellen(t: T, fortschritt: (fertig: number, gesamt: number) => void): Promise<Blob | null> {
   const s = useStore.getState();
   const cams = s.cameras;
-  const gesamt = cams.length + 1;
+  const hatFahrt = (c: VenueCamera) => rigLimits(c).travelM > 0 && !!zielPunkt(c.aimTarget, { persons: s.persons, venue: s.venue }) && c.aimTarget !== undefined;
+  const gesamt = cams.length + 1 + cams.filter(hatFahrt).length;
   // Gerenderte Bilder brauchen den gemeinsamen Renderer — fuer die Dauer
   // des PDFs anfordern, wie der PNG-Export.
   const frei = bedarf3DAnfordern();
@@ -270,14 +314,23 @@ async function kameraPdfErstellen(t: T, fortschritt: (fertig: number, gesamt: nu
     for (let i = 0; i < cams.length; i++) {
       const c = kameraSeite(t, cams[i], i + 1);
       if (c) {
-        fusszeile(c.getContext('2d')!, fuss, i + 2, gesamt);
+        fusszeile(c.getContext('2d')!, fuss, seiten.length + 1, gesamt);
         const sj = await alsJpeg(c);
         if (sj) seiten.push(sj);
+      }
+      if (hatFahrt(cams[i])) {
+        const fc = fahrtSeite(t, cams[i], i + 1);
+        if (fc) {
+          fusszeile(fc.getContext('2d')!, fuss, seiten.length + 1, gesamt);
+          const fj = await alsJpeg(fc);
+          if (fj) seiten.push(fj);
+        }
       }
       fortschritt(i + 2, gesamt);
       // Zwischen den Seiten Luft fuer die Oberflaeche (Fortschritt malen).
       await new Promise((r) => setTimeout(r, 0));
     }
+    fortschritt(gesamt, gesamt);
     if (seiten.length === 0) return null;
     return new Blob([pdfMitSeiten(seiten, titel) as BlobPart], { type: 'application/pdf' });
   } finally {
