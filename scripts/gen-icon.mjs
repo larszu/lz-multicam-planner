@@ -1,3 +1,5 @@
+// Quelle der Icons ist larszu/lz-icons (python3 erzeugen.py); die fertigen Dateien
+// werden von dort kopiert. Dieses Skript nur als Notbehelf ohne lz-icons.
 // Renders the app icons from build/icon.svg (master, with the "lz." signet)
 // and build/favicon.svg (pictogram only). Below 48 px the brand icon drops the
 // signet, so the small .ico sizes come from favicon.svg.
