@@ -66,6 +66,7 @@ export const chrome: Record<string, string> = {
   'header.theme.group': 'Darstellung',
   'settings.about.suite':
     'Teil der LZ Planner Suite — Kamerapositionen, Objektive, Deckung und Schichtübergabe.',
+  'settings.about.notices': 'Lizenzen von Drittanbietern',
   'settings.gpu': 'Grafik',
   'settings.gpu.renderer': 'WebGL-Renderer',
   'settings.gpu.noWebgl': 'WebGL nicht verfügbar',
@@ -79,6 +80,7 @@ export const chrome: Record<string, string> = {
   'project.stand.revision': 'Revision {rev}',
   'project.stand.revisionAt': 'Revision {rev} · gespeichert {when}',
   'project.stand.savedAt': 'Gespeichert {when}',
+  'project.discarded': 'Verworfen: Inzwischen ist ein anderes Projekt geöffnet.',
   'project.stand.withChanges': '{stand} + ungespeicherte Änderungen',
   'status.cameras': '{count} Kameras',
   'status.people': '{count} Personen & Objekte',

@@ -34,6 +34,7 @@ import {
 import { setDxfZeichnung } from './planBearbeiten';
 import { alsHintergrundPlan, dxfMeterBreite } from './hintergrundPlan';
 import { planQuelleFuer, setPlanQuelle, setPlanSeite } from './planQuelle';
+import { projektMerken } from '../store/projectSave';
 import { useStore } from '../store/useStore';
 import { useTranslation, format } from '../i18n';
 
@@ -91,6 +92,7 @@ export function usePlanLaden() {
 
   const lade = useCallback(
     async (datei: File) => {
+      const nochDa = projektMerken();
       try {
         // DXF kennt der Paket-Lader nicht: es traegt kein Bild in sich, es
         // wird eines. Gezeichnet wird hier, erkannt spaeter aus denselben Daten.
@@ -100,6 +102,7 @@ export function usePlanLaden() {
         const plan = zeichnung
           ? vektorAlsPlan(zeichnung, datei.name)
           : await ladePlanDatei(datei, { pdf: pdfRenderer() });
+        if (!nochDa()) return;
         setPlanQuelle(bytes ? { art: dxf ? 'dxf' : 'pdf', name: datei.name, daten: bytes, seite: plan.seite, seiten: plan.seiten, bild: plan.src } : null);
         setDxfZeichnung(zeichnung, datei.name, plan.src);
         const bg = {
@@ -155,8 +158,10 @@ export function usePlanLaden() {
     async (seite: number) => {
       const quelle = planQuelleFuer(useStore.getState().backgroundPlan?.dataUrl);
       if (!quelle || quelle.art !== 'pdf' || seite < 0 || seite >= quelle.seiten || seite === quelle.seite) return;
+      const nochDa = projektMerken();
       try {
         const r = await pdfRenderer()(quelle.daten, seite, PLAN_MAX_KANTE);
+        if (!nochDa()) return;
         setPlanSeite(seite, r.dataUrl);
         const alt = useStore.getState().backgroundPlan;
         const gleich = alt && alt.widthPx === r.breite && alt.heightPx === r.hoehe;

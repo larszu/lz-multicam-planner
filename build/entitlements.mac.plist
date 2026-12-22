@@ -2,12 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+  <!-- Ohne diese beiden Rechte startet Electron unter Hardened Runtime nicht. -->
   <key>com.apple.security.cs.allow-jit</key><true/>
   <key>com.apple.security.cs.allow-unsigned-executable-memory</key><true/>
-  <key>com.apple.security.cs.allow-dyld-environment-variables</key><true/>
-  <!-- Treiber und Laufzeiten des Nutzers (DeckLink, NDI) sind nicht von uns signiert -->
-  <key>com.apple.security.cs.disable-library-validation</key><true/>
-  <key>com.apple.security.device.camera</key><true/>
-  <key>com.apple.security.device.audio-input</key><true/>
+  <!-- Exporte landen dort, wo der Auswahldialog hinzeigt. -->
+  <key>com.apple.security.files.user-selected.read-write</key><true/>
 </dict>
 </plist>
