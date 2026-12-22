@@ -1460,6 +1460,9 @@ function CameraCard({
                         {limits.payloadKg ? ` · max ${limits.payloadKg} kg` : ''}
                         {limits.footprintM ? ` · Stellfläche ${limits.footprintM.w.toFixed(1)}×${limits.footprintM.d.toFixed(1)} m` : ''}
                         {limits.rig.notes ? ` — ${limits.rig.notes}` : ''}
+                        {limits.rig.manufacturerUrl && (
+                          <>{' · '}<a className="underline" href={limits.rig.manufacturerUrl} target="_blank" rel="noreferrer">{t('sidebar.cam.datasheet', 'Data sheet')}</a></>
+                        )}
                       </span>
                     )}
                   </FieldRow>

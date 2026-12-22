@@ -50,6 +50,30 @@ describe('Katalog-Integritaet', () => {
   });
 });
 
+describe('Belege', () => {
+  it('nennt nur https-Adressen', () => {
+    for (const r of RIGS) if (r.manufacturerUrl) expect(r.manufacturerUrl, r.id).toMatch(/^https:\/\/\S+$/);
+  });
+
+  it('belegt nur Rigs mit Hersteller, nie allgemeine Bauformen', () => {
+    for (const r of RIGS) if (!r.manufacturer) expect(r.manufacturerUrl, r.id).toBeUndefined();
+  });
+
+  it('legt das Objektiv nie unter die Kopfaufnahme laut Datenblatt', () => {
+    const mitBlatt = RIGS.filter((r) => r.plateHeightM);
+    expect(mitBlatt.map((r) => r.id).sort()).toEqual(['fisher-10', 'fisher-11', 'ped-sachtler-combi', 'ped-vinten-osprey']);
+    for (const r of mitBlatt) {
+      expect(r.minHeightM, r.id).toBeGreaterThanOrEqual(r.plateHeightM!.min);
+      expect(r.maxHeightM, r.id).toBeGreaterThanOrEqual(r.plateHeightM!.max);
+    }
+  });
+
+  it('führt die Traglasten der Pedestals aus dem Datenblatt', () => {
+    expect(getRigById('ped-vinten-osprey')!.payloadKg).toBe(75);
+    expect(getRigById('ped-sachtler-combi')!.payloadKg).toBe(40);
+  });
+});
+
 describe('Jimmy Jib Triangle', () => {
   const jibs = RIGS.filter((r) => r.id.startsWith('jimmyjib-triangle-'));
 
@@ -60,9 +84,22 @@ describe('Jimmy Jib Triangle', () => {
     expect(feet).toEqual([6, 9, 12, 15, 18, 24, 30, 40]);
   });
 
-  it('rechnet den Ausleger korrekt in Meter um', () => {
-    const j18 = getRigById('jimmyjib-triangle-18ft') as CameraRig;
-    expect(j18.armLengthM).toBeCloseTo(18 * FT, 2);
+  it('führt Reichweite und größte Höhe aus dem Blatt von Stanton', () => {
+    // „Triangle & Triangle Pro Jib Arm Specifications", Spalten „Reach" und
+    // „Max Height (incl Tripod & Dolly)". Der 30-ft-Arm kommt dort niedriger
+    // als der 24-ft-Arm.
+    const blatt = Object.fromEntries(jibs.filter((r) => r.manufacturerUrl).map((r) => [r.id.split('-')[2], [r.armLengthM, r.maxHeightM]]));
+    expect(blatt).toEqual({
+      '6ft': [2.12, 3.22], '9ft': [3.0, 3.97], '12ft': [3.95, 4.72], '18ft': [5.78, 6.11],
+      '24ft': [7.61, 7.57], '30ft': [9.44, 6.93], '40ft': [12.18, 8.4],
+    });
+  });
+
+  it('rechnet die Länge ohne Blatt (15 ft) aus Fuß um und nennt sie geschätzt', () => {
+    const j15 = getRigById('jimmyjib-triangle-15ft') as CameraRig;
+    expect(j15.armLengthM).toBeCloseTo(15 * FT, 2);
+    expect(j15.manufacturerUrl).toBeUndefined();
+    expect(j15.notes).toContain('geschätzt');
   });
 
   it('reicht mit längerem Ausleger höher', () => {
@@ -72,7 +109,7 @@ describe('Jimmy Jib Triangle', () => {
   });
 
   it('senkt die Nutzlast beim 40-ft-Ausleger ab', () => {
-    // Datenblatt: bis 30 ft ~50 lb, bei 40 ft nur ~25 lb.
+    // Kopf hoechstens 45 lb; der 40-ft-Arm ist mit 25 lb gerechnet.
     expect(getRigById('jimmyjib-triangle-40ft')!.payloadKg!).toBeLessThan(
       getRigById('jimmyjib-triangle-30ft')!.payloadKg!,
     );

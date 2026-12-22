@@ -39,7 +39,8 @@ LZ Multicam Planner is designed for quick, intuitive camera planning with essent
   Canon, Sony, Sigma, Tamron, Atlas, Hawk, Panavision, DZOFilm, Laowa …) — 798
   with a datasheet link
 - **49 camera rigs** with real dimensions (Jimmy Jib, Technocrane, SuperTechno,
-  Spidercam, Panther, J.L. Fisher, Sachtler, Vinten, Newton, Slidekamera)
+  Spidercam, Panther, J.L. Fisher, Sachtler, Vinten, Newton, Slidekamera) — 20
+  with a data sheet, linked under *Rig model*; estimated heights say so
 - 24 mounts: B4, EF, E, PL, MFT, RF, FZ, L, LPL, XPL, M12, C/CS, Z, X, K, G,
   XCD, integrated …
 - Adapter system: automatic adapter detection with T-stop light loss, sensor crop info, Speed Booster support (e.g., EF→MFT)
