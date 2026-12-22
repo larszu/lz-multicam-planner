@@ -69,28 +69,32 @@ export function defaultProjectFileName(project: { venue: { name: string } }): st
 }
 
 /** Der Weit/Tele-Export stellt eine Kamera kurz um, weil er die Ansichten abbildet. */
-let geliehen: { epoche: number; id: string; focalLength: number } | null = null;
+let geliehen: { epoche: number; id: string; focalLength: number; leihe: number } | null = null;
 
 export function leiheBrennweite(id: string, focalLength: number): void {
   const s = useStore.getState();
   const cam = s.cameras.find((c) => c.id === id);
   if (!cam) return;
-  geliehen = { epoche: s.projectEpoch, id, focalLength: cam.focalLength };
+  geliehen = { epoche: s.projectEpoch, id, focalLength: cam.focalLength, leihe: focalLength };
   s.updateCamera(id, { focalLength });
 }
+
+/** Steht die geliehene Brennweite noch an der Kamera? Eine Vorlage bringt eine andere mit derselben Id. */
+const istGeliehen = (c: VenueCamera, g: typeof geliehen): boolean =>
+  !!g && g.epoche === useStore.getState().projectEpoch && c.id === g.id && c.focalLength === g.leihe;
 
 export function gibBrennweiteZurueck(): void {
   const g = geliehen;
   geliehen = null;
   const s = useStore.getState();
-  if (g && g.epoche === s.projectEpoch) s.updateCamera(g.id, { focalLength: g.focalLength });
+  if (s.cameras.some((c) => istGeliehen(c, g))) s.updateCamera(g!.id, { focalLength: g!.focalLength });
 }
 
 /** Die Kameras, wie sie eingestellt sind. Wer mitten im Export sichert, legte sonst die geliehene Brennweite ab. */
 function ohneLeihe(cameras: VenueCamera[]): VenueCamera[] {
   const g = geliehen;
-  if (!g || g.epoche !== useStore.getState().projectEpoch) return cameras;
-  return cameras.map((c) => (c.id === g.id ? { ...c, focalLength: g.focalLength } : c));
+  if (!cameras.some((c) => istGeliehen(c, g))) return cameras;
+  return cameras.map((c) => (istGeliehen(c, g) ? { ...c, focalLength: g!.focalLength } : c));
 }
 
 export function buildProjectFile(s: {

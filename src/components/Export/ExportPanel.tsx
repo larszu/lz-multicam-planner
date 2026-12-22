@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { kontrastText } from '../../utils/color';
+import { history } from '../../store/history';
 import { projektMerken } from '../../store/projectSave';
 import { useStore, APP_VERSION, gibBrennweiteZurueck, leiheBrennweite } from '../../store/useStore';
 import { getCameraById, getEffectiveSensor, getAdapterInfo } from '../../data/cameras';
@@ -101,7 +102,7 @@ export default function ExportPanel() {
     const needFocalChange = opts?.focalOverride !== undefined && opts.focalOverride !== originalFocal;
 
     if (needSelectionChange) useStore.getState().selectCamera(targetCam.id);
-    if (needFocalChange) leiheBrennweite(targetCam.id, focalLength);
+    if (needFocalChange) history.ohneEintrag(() => leiheBrennweite(targetCam.id, focalLength));
     // Kamera-IDs gibt es in jedem Projekt: weder lesen noch zuruecksetzen, wenn es gewechselt hat.
     const nochDa = projektMerken();
     if (needSelectionChange || needFocalChange) await waitForPaint(250);
@@ -623,7 +624,7 @@ export default function ExportPanel() {
 
     if (!nochDa()) return { ok: false, grund: 'image' };
     // ── Restore overrides ──
-    if (needFocalChange) gibBrennweiteZurueck();
+    if (needFocalChange) history.ohneEintrag(gibBrennweiteZurueck);
     if (needSelectionChange) useStore.getState().selectCamera(originalSelected);
     return geschrieben ? { ok: true, fehlend } : { ok: false, grund: 'image' };
   }, [cameras, venue, capture2DCanvas, capture3DCanvas, waitForPaint, t]);
@@ -697,7 +698,7 @@ export default function ExportPanel() {
       }
     } finally {
       // Nach einem Abbruch mittendrin steht sie noch.
-      gibBrennweiteZurueck();
+      history.ohneEintrag(gibBrennweiteZurueck);
       // Restore original selection (renderOne handles per-camera restore but final
       // cleanup ensures we land on whatever was selected before the batch).
       if (nochDa()) {
