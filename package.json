@@ -55,7 +55,9 @@
     "kopfzeile:check": "node scripts/kopfzeile-check.mjs",
     "farben:check": "node scripts/rohe-farben-check.mjs",
     "form:check": "node scripts/marken-form-check.mjs",
-    "kontrast:check": "node scripts/kontrast-check.mjs"
+    "kontrast:check": "node scripts/kontrast-check.mjs",
+    "lizenzen": "node scripts/drittlizenzen.mjs",
+    "lizenzen:check": "node scripts/drittlizenzen.mjs --check"
   },
   "build": {
     "appId": "com.larszu.multicamplanner",
@@ -68,12 +70,17 @@
       "dist/**/*",
       "electron/**/*",
       "package.json",
-      "!node_modules/@julusian/freetype2/build/**"
+      "!node_modules/@julusian/freetype2/build/**",
+      "!node_modules/@napi-rs/**"
     ],
     "extraResources": [
       {
         "from": "build/icon.png",
         "to": "icon.png"
+      },
+      {
+        "from": "THIRD_PARTY_NOTICES.txt",
+        "to": "legal/THIRD_PARTY_NOTICES.txt"
       }
     ],
     "win": {

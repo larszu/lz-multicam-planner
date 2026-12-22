@@ -52,6 +52,7 @@ import AiSection from './AiSection';
 import BridgeSection from './BridgeSection';
 import GpuSection from './GpuSection';
 import McpSection from './McpSection';
+import ThirdPartyNotices from './ThirdPartyNotices';
 import type { SettingsSection } from './openSettings';
 import hauptlogoDunkel from '../../assets/brand/lzm_hauptlogo_offwhite.svg';
 import hauptlogoHell from '../../assets/brand/lzm_hauptlogo_navy.svg';
@@ -222,6 +223,7 @@ export default function SettingsDialog({ onClose, initialSection = 'general' }: 
                 'Part of the LZ Planner Suite — camera positions, lenses, coverage and shift handover.',
               )}
             </p>
+            <ThirdPartyNotices />
           </section>
           <GpuSection />
           </>)}

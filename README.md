@@ -271,6 +271,9 @@ Free to use, source available — not open source. © 2026 Lars Zumpe, all right
 reserved. Using the published builds costs nothing, also commercially;
 redistribution and derived works need written permission. See [LICENSE](LICENSE).
 
+Third-party components and their licence texts: [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt),
+in the app under Settings → About. After changing dependencies run `npm run lizenzen`; CI checks it.
+
 ---
 
 Made by [Lars Zumpe Medienproduktion](https://larszu.github.io) · Feedback and feature requests welcome in [Issues](https://github.com/larszu/lz-multicam-planner/issues).
