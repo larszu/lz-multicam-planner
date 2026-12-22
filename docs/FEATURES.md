@@ -368,7 +368,10 @@ One view answers *what does this camera see?* — **Camera view** in the 3D view
   with the engaged extender, the active sensor width (crop, converter and desqueeze
   included, so it gives the angle of view shown in the planner) and the reach of the
   rig: height range for rigs that change height during a show, the path of track,
-  slider and crane, arm length. People, instruments, audience areas and video walls
+  slider and crane, arm length. A *Bridge camera* number goes along when one is entered, and
+  for a remote head with a fixed orientation of its own also that direction: where the head
+  looks at pan 0, while pan stays the planned view (not on rails and cranes, where the
+  orientation is that of the track). People, instruments, audience areas and video walls
   come with position, floor height, size, facing and whether they walk. What the plan
   does not know stays out: closest focus (not in the lens catalog), the facing of a
   person set to *auto*, the floor height on a stage without a height. Example with test

@@ -3,7 +3,7 @@ import type { VenueCamera } from '../../types';
 import { useStore } from '../../store/useStore';
 import { optikOf, useBridgeLive } from '../../store/bridgeLive';
 import { useEffect, useState } from 'react';
-import { bridgeNumberFor, focalFromLive, isFresh, liveUpdates } from '../../utils/bridgeLive';
+import { applyUpdates, bridgeNumberFor, focalFromLive, isFresh } from '../../utils/bridgeLive';
 
 /** Live-Kennzeichen, „Apply" und Bridge-Nummer einer Planer-Kamera. */
 const enabledNow = () => useBridgeLive.getState().enabled;
@@ -62,7 +62,7 @@ export default function BridgeLiveRow({ cam, expanded }: { cam: VenueCamera; exp
           type="button"
           className="bc-btn-soft text-xs"
           style={{ padding: '2px 8px' }}
-          onClick={() => updateCamera(cam.id, liveUpdates(cam, live, optikOf(cam)))}
+          onClick={() => updateCamera(cam.id, applyUpdates(cam, live, optikOf(cam)))}
           title={t('bridge.apply.title', 'Write the live pan, tilt and focal length into the plan')}
         >
           {t('bridge.apply', 'Apply')}

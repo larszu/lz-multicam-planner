@@ -61,6 +61,8 @@ export interface SceneCamera {
   sensorWidthMm?: number; // aktive Breite nach Crop, Konverter und Entzerrung
   minFocusM?: number;
   envelope?: SceneEnvelope;
+  bridgeNumber?: number; // Kameranummer der Bridge, nur wenn eingetragen
+  headZero?: number; // Raumrichtung bei Kopf-Pan 0, nur wenn eine eigene Rig-Richtung eingetragen ist
 }
 export interface SceneSubject {
   id: string;
@@ -130,6 +132,8 @@ const FAEHRT_HOEHE = new Set<CameraMountType>([
  *  (Drohne, Steadicam, Fahrzeug …) ist die Vorgabe nur eine Reichweite. */
 const HAT_STRECKE = new Set<CameraMountType>(['dolly', 'slider', 'jib', 'technocrane']);
 const BOGEN_SCHRITTE = 8;
+/** Bei diesen Rigs ist `rigRotation` die Richtung von Schiene, Seil oder Chassis, nicht die des Kopfs. */
+const RIG_RICHTUNG_IST_WEG = new Set<CameraMountType>(['dolly', 'slider', 'jib', 'technocrane', 'cablecam']);
 
 function reichweite(cam: VenueCamera): SceneEnvelope | undefined {
   if (!cam.mountType) return undefined;
@@ -156,12 +160,13 @@ function kamera(c: VenueCamera, def: Camera | undefined, lens: Lens | undefined)
   const sensor = def && lens
     ? getEffectiveSensor(def, lens, c.useSpeedbooster, c.sensorModeIndex, c.activeMount, c.lensAdapterId)
     : undefined;
+  // Ohne Rig und ohne bekannten Body gibt es nichts abzuleiten.
+  const drive = c.drive ?? (c.mountType || def ? driveOf(c, def?.type) : undefined);
   return nurBekannt<SceneCamera>({
     id: c.id,
     label: text(c.label) ?? c.id,
     mount: c.mountType,
-    // Ohne Rig und ohne bekannten Body gibt es nichts abzuleiten.
-    drive: c.drive ?? (c.mountType || def ? driveOf(c, def?.type) : undefined),
+    drive,
     operator: text(c.crew?.bediener),
     wireless: c.wireless ? true : undefined,
     x: zahl(pos.x), y: zahl(pos.y), z: zahl(c.z),
@@ -171,6 +176,9 @@ function kamera(c: VenueCamera, def: Camera | undefined, lens: Lens | undefined)
     // Wie `computeFov`: die entzerrte Breite traegt den horizontalen Bildwinkel.
     sensorWidthMm: sensor ? positiv(sensor.widthMm * (lens?.squeeze ?? 1)) : undefined,
     envelope: reichweite(c),
+    // Nur das eingetragene Feld: aus Namen und Reihenfolge raet die Bridge selbst.
+    bridgeNumber: positiv(c.bridgeCameraNumber),
+    headZero: drive === 'remote' && !(c.mountType && RIG_RICHTUNG_IST_WEG.has(c.mountType)) ? zahl(c.rigRotation) : undefined,
   });
 }
 

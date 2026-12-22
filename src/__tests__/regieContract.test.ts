@@ -15,6 +15,7 @@ import { getCameraById, getEffectiveSensor } from '../data/cameras';
 import { getLensById } from '../data/lenses';
 import { computeFov, horizontalFov } from '../utils/fov';
 import { REGIE_SCENE_KIND, REGIE_SCENE_VERSION, toRegieScene, type RegieSource } from '../utils/regieExport';
+import { applyUpdates } from '../utils/bridgeLive';
 import { DRIVES, SUBJECT_ROLES, ZONE_KINDS } from '../utils/regieDaten';
 import { MOUNT_TYPE_LABELS } from '../types';
 
@@ -22,7 +23,7 @@ const CONTRACT = {
   kind: 'avplan-regie',
   version: 1,
   fileKeys: ['app', 'appVersion', 'cameras', 'exportedAt', 'formatVersion', 'kind', 'projectId', 'stages', 'subjects', 'zones'],
-  cameraKeys: ['drive', 'envelope', 'focalMaxMm', 'focalMinMm', 'id', 'label', 'minFocusM', 'mount', 'operator', 'pan', 'sensorWidthMm', 'tilt', 'wireless', 'x', 'y', 'z'],
+  cameraKeys: ['bridgeNumber', 'drive', 'envelope', 'focalMaxMm', 'focalMinMm', 'headZero', 'id', 'label', 'minFocusM', 'mount', 'operator', 'pan', 'sensorWidthMm', 'tilt', 'wireless', 'x', 'y', 'z'],
   envelopeKeys: ['armM', 'path', 'zMax', 'zMin'],
   subjectKeys: ['facingDeg', 'floorZ', 'heightM', 'id', 'kind', 'label', 'mobile', 'weight', 'widthM', 'x', 'y'],
   stageKeys: ['elevationM', 'h', 'id', 'label', 'w', 'x', 'y'],
@@ -119,6 +120,29 @@ describe('Kameras', () => {
 
   it('die Position ist der Kopf auf der Schiene, wie im Plan', () => {
     expect(kam('cam-3')).toMatchObject({ x: 12, y: 9 });
+  });
+
+  it('Bridge-Nummer nur, wenn sie eingetragen ist', () => {
+    const nr = (over: object) => szene({ ...REGIE_BEISPIEL, cameras: [{ ...REGIE_BEISPIEL.cameras[0], ...over }] }).cameras![0].bridgeNumber;
+    expect(nr({})).toBeUndefined(); // „CAM 1“ bleibt ein Name
+    expect(nr({ bridgeCameraNumber: 5 })).toBe(5);
+  });
+
+  it('Nullrichtung: nur bei Fernkoepfen mit eigener Rig-Richtung, nie die einer Schiene', () => {
+    const k = (over: object) => szene({ ...REGIE_BEISPIEL, cameras: [{ ...REGIE_BEISPIEL.cameras[1], ...over }] }).cameras![0];
+    expect(k({})).not.toHaveProperty('headZero');
+    expect(k({ rigRotation: -90 })).toMatchObject({ headZero: -90, pan: -30 }); // die geplante Ansicht bleibt
+    expect(k({ rigRotation: 0, mountType: 'dolly', drive: 'remote' })).not.toHaveProperty('headZero');
+    expect(k({ rigRotation: 0, drive: 'operator' })).not.toHaveProperty('headZero');
+  });
+
+  it('nach „Apply“ zeigt der Kopf weiter auf dieselbe Nullrichtung', () => {
+    const c = REGIE_BEISPIEL.cameras[1], live = { pose: { pan: 40, tilt: -10 } };
+    const danach = { ...c, ...applyUpdates(c, live) };
+    expect(danach).toMatchObject({ pan: 10, rigRotation: -30 });
+    expect(szene({ ...REGIE_BEISPIEL, cameras: [danach] }).cameras![0]).toMatchObject({ headZero: -30, pan: 10 });
+    // Zweimal dieselbe Pose ist zweimal dieselbe Richtung.
+    expect(applyUpdates(danach, live)).toMatchObject({ pan: 10, rigRotation: -30 });
   });
 
   it('eine Drohne ohne geplante Strecke bekommt keine', () => {
