@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { FiLayers, FiLock, FiRotateCcw, FiRotateCw, FiUnlock } from 'react-icons/fi';
 import type { BackgroundPlan } from '../../types';
 import { useTranslation, format } from '../../i18n';
+import { projektMerken } from '../../store/projectSave';
 import { useStore } from '../../store/useStore';
 import { dxfEbeneAlsWaende, dxfEbenen, drehePlan, planMitEbenen } from '../../lib/planBearbeiten';
 import { planMassstabText } from '../../utils/cameraMap';
@@ -45,8 +46,10 @@ export function PlanDrehen({ plan, onChange }: Props) {
   const drehe = async (deg: number) => {
     if (!deg || laeuft) return;
     setLaeuft(true);
+    const nochDa = projektMerken();
     try {
-      onChange(await drehePlan(plan, deg));
+      const gedreht = await drehePlan(plan, deg);
+      if (nochDa()) onChange(gedreht);
     } catch {
       alert(t('sidebar.plan.rotateFailed', 'The floor plan could not be turned.'));
     } finally {

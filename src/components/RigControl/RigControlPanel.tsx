@@ -10,6 +10,7 @@
 // aufsetzen. Abhaengig ist er nur von "scharf" und "Tempo".
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FiCircle, FiPlay, FiSquare, FiTrash2, FiRepeat, FiCrosshair } from 'react-icons/fi';
+import { beiProjektwechsel } from '../../store/projectSave';
 import { useStore } from '../../store/useStore';
 import { getLensById } from '../../data/lenses';
 import type { RigTake, TakeSample } from '../../types';
@@ -395,6 +396,7 @@ export default function RigControlPanel({ eingebettet = false }: { eingebettet?:
   );
 
   useEffect(() => () => { playCancel.current?.(); }, []);
+  useEffect(() => beiProjektwechsel(stopPlayback), [stopPlayback]);
 
   if (!cam || !limits) {
     return (

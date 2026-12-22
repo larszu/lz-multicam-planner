@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FiCheck, FiChevronLeft, FiChevronRight, FiCpu, FiCrop, FiLoader, FiSettings, FiX, FiZap } from 'react-icons/fi';
+import { projektMerken } from '../../store/projectSave';
 import { useStore } from '../../store/useStore';
 import { AiError } from '../../utils/aiProviders';
 import { useTranslation, format } from '../../i18n';
@@ -67,11 +68,13 @@ export default function PlanErkennungPanel() {
       if (!backgroundPlan) return;
       setFehler(null);
       setZustand('running');
+      const nochDa = projektMerken();
       const opt: PlanLaufOptionen = { ...optionen, bereich };
       try {
         if (quelle && !mitKi) {
           const t0 = Date.now();
           const plan = await planAusQuelle(quelle, {}, backgroundPlan.hiddenLayers ?? []);
+          if (!nochDa()) return setZustand('idle');
           const e = vorschauAusPlan(plan, backgroundPlan, opt, Date.now() - t0);
           nachlauf.current = { plan, neuerPlan: e.plan, venueGroesse: e.venueGroesse };
           setPlanVorschau(e.vorschau);
@@ -84,6 +87,7 @@ export default function PlanErkennungPanel() {
           }
           const img = await bildLaden(backgroundPlan.dataUrl);
           const e = await kiLauf({ ai, img, plan: backgroundPlan, optionen: opt });
+          if (!nochDa()) return setZustand('idle');
           nachlauf.current = { neuerPlan: e.plan };
           setPlanVorschau(e.vorschau);
           setBericht(e.bericht);

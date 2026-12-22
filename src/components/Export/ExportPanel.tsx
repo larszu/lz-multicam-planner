@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { kontrastText } from '../../utils/color';
-import { useStore, APP_VERSION } from '../../store/useStore';
+import { projektMerken } from '../../store/projectSave';
+import { useStore, APP_VERSION, gibBrennweiteZurueck, leiheBrennweite } from '../../store/useStore';
 import { getCameraById, getEffectiveSensor, getAdapterInfo } from '../../data/cameras';
 import { getLensById } from '../../data/lenses';
 import { computeFov, computeDof, personHeightInFrame } from '../../utils/fov';
@@ -100,8 +101,11 @@ export default function ExportPanel() {
     const needFocalChange = opts?.focalOverride !== undefined && opts.focalOverride !== originalFocal;
 
     if (needSelectionChange) useStore.getState().selectCamera(targetCam.id);
-    if (needFocalChange) useStore.getState().updateCamera(targetCam.id, { focalLength });
+    if (needFocalChange) leiheBrennweite(targetCam.id, focalLength);
+    // Kamera-IDs gibt es in jedem Projekt: weder lesen noch zuruecksetzen, wenn es gewechselt hat.
+    const nochDa = projektMerken();
     if (needSelectionChange || needFocalChange) await waitForPaint(250);
+    if (!nochDa()) return { ok: false, grund: 'image' };
 
     // ── Layout constants ──
     const EW = 1920;
@@ -617,8 +621,9 @@ export default function ExportPanel() {
       }, 'image/png');
     });
 
+    if (!nochDa()) return { ok: false, grund: 'image' };
     // ── Restore overrides ──
-    if (needFocalChange) useStore.getState().updateCamera(targetCam.id, { focalLength: originalFocal });
+    if (needFocalChange) gibBrennweiteZurueck();
     if (needSelectionChange) useStore.getState().selectCamera(originalSelected);
     return geschrieben ? { ok: true, fehlend } : { ok: false, grund: 'image' };
   }, [cameras, venue, capture2DCanvas, capture3DCanvas, waitForPaint, t]);
@@ -636,6 +641,7 @@ export default function ExportPanel() {
     }
 
     setExporting(true);
+    const nochDa = projektMerken();
 
     // Nie geoeffnete 3D-Ansicht: einmal kurz zeigen, damit die Szene entsteht.
     const registry = getExportRegistry();
@@ -680,7 +686,7 @@ export default function ExportPanel() {
 
     const bericht: ExportEintrag[] = [];
     try {
-      for (let i = 0; i < jobs.length; i++) {
+      for (let i = 0; i < jobs.length && nochDa(); i++) {
         setExportProgress({ current: i + 1, total: jobs.length });
         const ergebnis = await renderOne(jobs[i].cam, {
           focalOverride: jobs[i].focalOverride,
@@ -690,15 +696,20 @@ export default function ExportPanel() {
         bericht.push({ label: v ? `${jobs[i].cam.label} (${v})` : jobs[i].cam.label, ergebnis });
       }
     } finally {
+      // Nach einem Abbruch mittendrin steht sie noch.
+      gibBrennweiteZurueck();
       // Restore original selection (renderOne handles per-camera restore but final
       // cleanup ensures we land on whatever was selected before the batch).
-      useStore.getState().selectCamera(originalSelected);
-      if (wantsWideTele) useStore.setState({ projectVersion: versionBefore });
+      if (nochDa()) {
+        useStore.getState().selectCamera(originalSelected);
+        if (wantsWideTele) useStore.setState({ projectVersion: versionBefore });
+      }
       hide3D?.();
       frei3D();
       setExporting(false);
       setExportProgress({ current: 0, total: 0 });
     }
+    if (!nochDa()) return;
     const meldung = exportBericht(bericht, t);
     if (meldung) alert(`${t('preview.export.report.title', 'Export incomplete')}\n\n${meldung}`);
   }, [renderOne, waitForPaint, t]);

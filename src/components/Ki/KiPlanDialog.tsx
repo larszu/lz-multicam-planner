@@ -8,13 +8,15 @@ import { AiError } from '../../utils/aiProviders';
 import { kiFragen, type KiAntwort } from '../../lib/kiAbfrage';
 import { kiOpsLesen, kiPlanPrompt, kiUebernehmen, kiVorschau, type KameraFeld, type KiOpsGelesen, type KiVorschau } from '../../lib/kiPlan';
 import { sceneOutline } from '../../mcp/werkzeuge';
+import { projektMerken } from '../../store/projectSave';
 import { useAiSettings } from '../Settings/useAiSettings';
 import { aiErrorHint } from '../Settings/aiErrorHint';
 import { openSettings } from '../Settings/openSettings';
 import { KiKostenZeile, KiModusWahl } from './KiModus';
 import { useAiModus } from './useAiModus';
 
-type Vorschlag = { gelesen: KiOpsGelesen; vorschau: KiVorschau };
+/** `nochDa`: der Vorschlag gilt nur fuer das Projekt, zu dem gefragt wurde. */
+type Vorschlag = { gelesen: KiOpsGelesen; vorschau: KiVorschau; nochDa: () => boolean };
 
 export default function KiPlanDialog({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
@@ -51,6 +53,7 @@ export default function KiPlanDialog({ onClose }: { onClose: () => void }) {
     setFehler(null);
     setVorschlag(null);
     setAntwort(null);
+    const nochDa = projektMerken();
     try {
       const a = await kiFragen(ai, kiPlanPrompt(anweisung, sceneOutline()), {
         modus,
@@ -58,8 +61,9 @@ export default function KiPlanDialog({ onClose }: { onClose: () => void }) {
         brauchbar: (text) => { try { kiOpsLesen(text); return true; } catch { return false; } },
       });
       setAntwort(a);
+      if (!nochDa()) return;
       const gelesen = kiOpsLesen(a.text);
-      setVorschlag({ gelesen, vorschau: kiVorschau(gelesen.ops) });
+      setVorschlag({ gelesen, vorschau: kiVorschau(gelesen.ops), nochDa });
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       const hint = aiErrorHint(e instanceof AiError ? e.kind : 'other', t);
@@ -79,7 +83,7 @@ export default function KiPlanDialog({ onClose }: { onClose: () => void }) {
 
   const uebernehmen = () => {
     if (!vorschlag) return;
-    kiUebernehmen(vorschlag.vorschau);
+    if (vorschlag.nochDa()) kiUebernehmen(vorschlag.vorschau);
     onClose();
   };
 
