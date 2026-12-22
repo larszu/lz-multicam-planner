@@ -155,7 +155,7 @@ describe('Manifest im Release', () => {
     expect(pruefe()).toMatch(/SHA-512/);
     schreibe(sha, '../LZ-Setup.exe');
     expect(pruefe()).toMatch(/unerwarteter Dateiname/);
-    // Der Fehler bis v4.17.1: das Manifest nennt Bindestriche, die Datei traegt Leerzeichen.
+    // Der Fehler bis v4.18.0: das Manifest nennt Bindestriche, die Datei traegt Leerzeichen.
     writeFileSync(path.join(ordner, 'LZ Alt Setup.exe'), inhalt);
     schreibe(sha, 'LZ-Alt-Setup.exe');
     expect(pruefe()).toMatch(/LZ-Alt-Setup\.exe fehlt/);

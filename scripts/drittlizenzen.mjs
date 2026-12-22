@@ -27,7 +27,9 @@ const ZIEL = join(ROOT, 'THIRD_PARTY_NOTICES.txt');
 const lies = (...teile) => readFileSync(join(ROOT, ...teile), 'utf8').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').trim();
 const eigenerText = (datei) => lies('scripts', 'lizenztexte', datei);
 
-const ERLAUBT = new Set(['MIT', 'ISC', '0BSD', 'BSD-2-Clause', 'BSD-3-Clause', 'Apache-2.0']);
+// Python-2.0 (argparse) und BlueOak-1.0.0 (sax) kommen mit electron-updater; beide
+// verlangen nur, dass der Lizenztext mitgeht.
+const ERLAUBT = new Set(['MIT', 'ISC', '0BSD', 'BSD-2-Clause', 'BSD-3-Clause', 'Apache-2.0', 'Python-2.0', 'BlueOak-1.0.0']);
 
 // package.json ohne `license`-Feld; die Kennung folgt aus der LICENSE-Datei.
 const LIZENZ_AUS_DATEI = { suncalc: 'BSD-2-Clause', 'webgl-constants': 'MIT' };
@@ -37,6 +39,8 @@ const TEXT_AUS_REPO = {
   '@mediapipe/tasks-vision': 'mediapipe.txt',
   '@react-three/fiber': 'react-three-fiber.txt',
   draco3d: 'draco3d.txt',
+  // Auch das Quell-Repo hat keine Lizenzdatei: Angabe aus der package.json, dazu der MIT-Text.
+  'lazy-val': 'lazy-val.txt',
   maath: 'maath.txt',
   'stats-gl': 'stats-gl.txt',
 };

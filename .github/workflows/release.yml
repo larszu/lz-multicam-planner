@@ -114,7 +114,7 @@ jobs:
         run: ls -lh release/ || true
 
       # Die App liest dieses Manifest und prueft den Installer gegen die SHA-512
-      # darin (#325). Bis v4.17.1 nannte `latest.yml` die Datei mit Bindestrichen,
+      # darin (#325). Bis v4.18.0 nannte `latest.yml` die Datei mit Bindestrichen,
       # im Release hiess sie mit Punkten (GitHub ersetzt Leerzeichen): das Laden
       # waere mit 404 gescheitert.
       - name: Check update manifest
