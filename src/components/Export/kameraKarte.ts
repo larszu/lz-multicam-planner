@@ -74,11 +74,7 @@ export function svgAlsCanvas(svg: string, w: number, h: number, faktor = 2): Pro
   });
 }
 
-export function herunterladen(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
+// Der Weg zur Datei liegt in src/lib/herunterladen.ts (Browser, Electron und
+// iPhone-App an einer Stelle). Hier nur weitergereicht, damit die beiden
+// Dialoge ihren gewohnten Import behalten.
+export { herunterladen } from '../../lib/herunterladen';

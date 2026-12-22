@@ -29,6 +29,7 @@ import { warteAufMalen } from '../../utils/exportCapture';
 import { bedarf3DAnfordern, bereit3D, warteAuf3D } from '../Render3D/kameraBild3d';
 import { spaltenMassstab } from '../../utils/exportSpalten';
 import { exportBericht, type ExportEintrag, type ExportErgebnis, type ExportKachel } from '../../utils/exportBericht';
+import { herunterladen } from '../../lib/herunterladen';
 
 export type ExportMode = 'current' | 'all' | 'widetele' | 'all-widetele';
 
@@ -612,13 +613,7 @@ export default function ExportPanel() {
     const geschrieben = await new Promise<boolean>((resolve) => {
       out.toBlob((blob) => {
         if (!blob) { resolve(false); return; }
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        a.click();
-        URL.revokeObjectURL(url);
-        resolve(true);
+        herunterladen(blob, filename).then(() => resolve(true), () => resolve(false));
       }, 'image/png');
     });
 

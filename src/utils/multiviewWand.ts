@@ -1,5 +1,6 @@
 import { kontrastText } from './color';
 import type { Rechteck } from './rahmenmaske';
+import { canvasHerunterladen } from '../lib/herunterladen';
 
 /**
  * Standbild der Multiview-Wand als PNG (#220, #236): Preview und Program
@@ -145,12 +146,7 @@ export function zeichneWand(args: {
 }
 
 export function pngSpeichern(canvas: HTMLCanvasElement, dateiname: string): void {
-  const a = document.createElement('a');
-  a.href = canvas.toDataURL('image/png');
-  a.download = dateiname;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
+  void canvasHerunterladen(canvas, dateiname);
 }
 
 export function dateinameTeil(s: string): string {

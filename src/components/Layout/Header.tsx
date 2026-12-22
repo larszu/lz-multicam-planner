@@ -38,6 +38,7 @@ import { kameraBerichtHtml } from '../../utils/kameraBericht';
 import { optikPaketErstellen, optikPaketLesen, optikPaketNeu, optikPaketText } from '../../utils/optikPaket';
 import { CAMERAS } from '../../data/cameras';
 import { LENSES } from '../../data/lenses';
+import { herunterladen, jsonHerunterladen } from '../../lib/herunterladen';
 const KiPlanDialog = lazy(() => import('../Ki/KiPlanDialog'));
 
 
@@ -200,13 +201,7 @@ export default function Header({
       wallForeign: s.wallForeign,
       personForeign: s.personForeign,
     });
-    const blob = new Blob([JSON.stringify(ex, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${s.venue.name.replace(/[^a-zA-Z0-9_-]/g, '_')}.venue.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    void jsonHerunterladen(ex, `${s.venue.name.replace(/[^a-zA-Z0-9_-]/g, '_')}.venue.json`);
   }, []);
 
   // Exportiert die platzierten Kameras als camera-list fuer den Cable-Planner
@@ -214,13 +209,7 @@ export default function Header({
   const handleExportCameras = useCallback(() => {
     const s = useStore.getState();
     const ex = cameraListOf(s, new Date().toISOString());
-    const blob = new Blob([JSON.stringify(ex, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${s.venue.name.replace(/[^a-zA-Z0-9_-]/g, '_')}.cameras.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    void jsonHerunterladen(ex, `${s.venue.name.replace(/[^a-zA-Z0-9_-]/g, '_')}.cameras.json`);
   }, []);
 
   // Szene fuer die Auto-Regie: als Datei oder direkt an die verbundene Bridge.
@@ -228,13 +217,7 @@ export default function Header({
   const [regieGesendet, setRegieGesendet] = useState('');
   const handleExportRegie = useCallback(() => {
     const s = useStore.getState();
-    const blob = new Blob([JSON.stringify(regieSceneOf(s, new Date().toISOString()), null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${s.venue.name.replace(/[^a-zA-Z0-9_-]/g, '_')}.regie.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    void jsonHerunterladen(regieSceneOf(s, new Date().toISOString()), `${s.venue.name.replace(/[^a-zA-Z0-9_-]/g, '_')}.regie.json`);
   }, []);
   const handleSendRegie = () => {
     const ok = sendRegieScene(regieSceneOf(useStore.getState(), new Date().toISOString()));
@@ -248,13 +231,7 @@ export default function Header({
   const handleExportAvplan = useCallback(() => {
     const s = useStore.getState();
     const avplan = buildAvPlanExport(s, new Date().toISOString());
-    const blob = new Blob([JSON.stringify(avplan, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${s.venue.name.replace(/[^a-zA-Z0-9_-]/g, '_')}.avplan`;
-    a.click();
-    URL.revokeObjectURL(url);
+    void jsonHerunterladen(avplan, `${s.venue.name.replace(/[^a-zA-Z0-9_-]/g, '_')}.avplan`);
   }, []);
 
   const handleImportAvplan = useCallback(() => {
@@ -643,11 +620,7 @@ export default function Header({
                     if (!alt) { alert(t('header.changes.failed', 'This file holds no camera list.')); return; }
                     const s = useStore.getState();
                     const html = aenderungenHtml(planAenderungen(alt, { cameras: s.cameras, persons: s.persons }), { titel: s.venue.name || 'MultiCam', datum: new Date().toLocaleDateString() });
-                    const a = document.createElement('a');
-                    a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
-                    a.download = 'plan-changes.html';
-                    a.click();
-                    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+                    void herunterladen(new Blob([html], { type: 'text/html' }), 'plan-changes.html');
                   };
                   input.click();
                 }}
@@ -663,20 +636,19 @@ export default function Header({
                   if (s.cameras.length === 0) return;
                   const titel = [s.venue.projectNumber?.trim(), s.venue.name || 'MultiCam'].filter(Boolean).join(' · ');
                   const karten = s.cameras.map((_, i) => crewKarte(s.cameras, i, titel, s)!);
-                  const datei = (name: string, text: string, typ: string) => {
-                    const a = document.createElement('a');
-                    a.href = URL.createObjectURL(new Blob(['\ufeff' + text], { type: typ }));
-                    a.download = name;
-                    a.click();
-                    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-                  };
-                  datei('kamerazuteilung.csv', zuteilungCsv(karten), 'text/csv');
-                  datei('materialliste.csv', materialCsv(materialliste(s.cameras, s)), 'text/csv');
-                  datei('crew-karten.json', JSON.stringify(karten, null, 2), 'application/json');
-                  datei('kabelkennzeichnung.csv', kabelCsv(kabelEtiketten(s.cameras)), 'text/csv');
-                  datei('mikrofone.csv', mikrofonCsv(s.persons), 'text/csv');
-                  datei('licht.csv', lichtCsv(s.avForeign?.lighting), 'text/csv');
-                  datei('inventar.csv', inventarCsv(materialliste(s.cameras, s), s.persons), 'text/csv');
+                  // In der iPhone-App geht je Datei ein Teilen-Blatt auf; darum
+                  // nacheinander statt alle sieben auf einmal.
+                  const datei = (name: string, text: string, typ: string) =>
+                    herunterladen(new Blob(['\ufeff' + text], { type: typ }), name);
+                  void (async () => {
+                    await datei('kamerazuteilung.csv', zuteilungCsv(karten), 'text/csv');
+                    await datei('materialliste.csv', materialCsv(materialliste(s.cameras, s)), 'text/csv');
+                    await datei('crew-karten.json', JSON.stringify(karten, null, 2), 'application/json');
+                    await datei('kabelkennzeichnung.csv', kabelCsv(kabelEtiketten(s.cameras)), 'text/csv');
+                    await datei('mikrofone.csv', mikrofonCsv(s.persons), 'text/csv');
+                    await datei('licht.csv', lichtCsv(s.avForeign?.lighting), 'text/csv');
+                    await datei('inventar.csv', inventarCsv(materialliste(s.cameras, s), s.persons), 'text/csv');
+                  })();
                 }}
                 note={t('header.export.crew.desc', 'Assignment, material list, cable labels (both ends), microphones, lights, inventory and a read-only card per camera (CSV, JSON)')}
               >
@@ -711,11 +683,7 @@ export default function Header({
                   close();
                   const s = useStore.getState();
                   const text = optikPaketText(optikPaketErstellen([...CAMERAS, ...s.customCameras], [...LENSES, ...s.customLenses]));
-                  const a = document.createElement('a');
-                  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-                  a.download = 'optik-paket.json';
-                  a.click();
-                  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+                  void herunterladen(new Blob([text], { type: 'application/json' }), 'optik-paket.json');
                 }}
                 note={t('header.export.optics.desc', 'Camera bodies and lenses as one versioned JSON package for the other planners')}
               >
@@ -729,11 +697,7 @@ export default function Header({
                   if (s.cameras.length === 0) return;
                   const titel = [s.venue.projectNumber?.trim(), s.venue.name || 'MultiCam'].filter(Boolean).join(' · ');
                   const html = kameraBerichtHtml(s.cameras, s, { titel, datum: new Date().toLocaleDateString(), version: APP_VERSION });
-                  const a = document.createElement('a');
-                  a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
-                  a.download = 'kamerabericht.html';
-                  a.click();
-                  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+                  void herunterladen(new Blob([html], { type: 'text/html' }), 'kamerabericht.html');
                 }}
                 note={t('header.export.report.desc', 'Branded HTML sheet: body, format, lens, angle, rig and travel of every camera')}
               >

@@ -216,6 +216,7 @@ stellen.
 
 - [Plan import](docs/plan-import.md) — walls, doors, windows, columns and rooms straight out of a vector PDF or DXF, to scale and without AI; what the AI is still for, and how accurate it is on five real architect's drawings.
 - [Feature reference](docs/FEATURES.md) — every function in detail: catalog, device library, 2D, 3D, preview, multiview, shotlist, rig, project files, design, tech stack, scripts and architecture notes.
+- [iPhone and iPad app](docs/ios.md) — the same app wrapped with Capacitor: what it can do on the phone, where exports go, how to build it, and what signing and TestFlight would cost.
 - [Releases](https://github.com/larszu/lz-multicam-planner/releases) — installers for macOS and Windows.
 
 ### Build from source
@@ -227,6 +228,8 @@ npm run desktop    # Electron in dev mode
 npm run dist:mac   # DMG + ZIP (on macOS)
 npm run dist:linux # AppImage + deb (on Linux, host arch)
 npm run dist:win   # installer + portable
+npm run ios:sync   # build + Capacitor sync for the iPhone/iPad app (macOS, Xcode)
+npm run ios:open   # open the Xcode project
 ```
 
 **Source language:** `en` — German is the first translation. Background in the

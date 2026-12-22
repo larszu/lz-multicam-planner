@@ -1,0 +1,91 @@
+/* iPhone- und iPad-App (docs/ios.de.md). Alles hier hängt unter `html.lzm-ios`,
+   gesetzt von src/native/ios.ts — der Browser-Bau und die Desktop-App sehen
+   nichts davon. `data-idiom` ist `phone` oder `pad`.
+
+   Fingergrößen (44 px) und die Reglerbreiten stehen schon in src/index.css
+   unter `@media (pointer: coarse)` und gelten im mobilen Browser genauso;
+   hier steht nur, was WKWebView eigen ist. */
+
+/* ── Sichere Ränder ───────────────────────────────────────────────────────
+   Mit `viewport-fit=cover` reicht die Seite unter die Dynamic Island und über
+   den Homebalken. Oben und an den Seiten holen wir den Rand hier zurück;
+   unten tut das `.bc-statusbar` schon selbst (src/index.css), sonst stünde
+   der Abstand zweimal da. */
+html.lzm-ios #root {
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+/* ── Kein Gummiband, keine Lupe ───────────────────────────────────────────
+   Die App ist kein Dokument: Zieht jemand den Plan über den Rand hinaus und
+   die SEITE federt, sieht es aus, als wäre das Fenster verrutscht. */
+html.lzm-ios,
+html.lzm-ios body {
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+}
+html.lzm-ios body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Eingaben bleiben auswählbar — sonst ist kein Text zu markieren und zu kopieren. */
+html.lzm-ios input,
+html.lzm-ios textarea,
+html.lzm-ios [contenteditable] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* ── Der Plan nimmt die Geste, nicht die Seite ────────────────────────────
+   Plan, 3D-Sicht und Multiview haben ihren eigenen Zoom und ihr eigenes
+   Schieben. Ohne `touch-action: none` fängt die Seite die Geste zuerst ab. */
+html.lzm-ios canvas,
+html.lzm-ios .bc-plan,
+html.lzm-ios .flexlayout__tab > .bc-canvas-host {
+  touch-action: none;
+}
+/* Seitenleisten und Listen scrollen weiter, nur eben nach innen begrenzt. */
+html.lzm-ios .flexlayout__tab {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+/* ── Safari zoomt in Felder unter 16 px ───────────────────────────────────
+   Tippt jemand in ein 13-px-Feld, vergrößert iOS die ganze Seite und kommt
+   nicht von selbst zurück. Das ist der Grund, nicht der Geschmack. */
+@media (pointer: coarse) {
+  html.lzm-ios select,
+  html.lzm-ios input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  html.lzm-ios textarea {
+    font-size: 16px;
+  }
+}
+
+/* ── Kopfleiste auf dem Telefon ───────────────────────────────────────────
+   Auf 390 px ragte die Reiterreihe über den Rand hinaus (derselbe Befund wie
+   in cable-planner, scripts/mobil-grenze-check.mjs). Sie wird waagerecht
+   scrollbar statt abgeschnitten, und der Produktname weicht dem Platz. */
+html.lzm-ios[data-idiom='phone'] .bc-topbar,
+html.lzm-ios[data-idiom='phone'] .bc-tabbar {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+html.lzm-ios[data-idiom='phone'] .bc-topbar::-webkit-scrollbar,
+html.lzm-ios[data-idiom='phone'] .bc-tabbar::-webkit-scrollbar {
+  display: none;
+}
+html.lzm-ios[data-idiom='phone'] .bc-topbar > * {
+  flex: none;
+}
+
+/* ── Was WKWebView nicht kann ─────────────────────────────────────────────
+   Element-Vollbild gibt es auf dem iPhone nicht, und die App IST Vollbild.
+   Die Schaltfläche würde nur nichts tun. */
+html.lzm-ios[data-idiom='phone'] [data-kann-nicht~='vollbild'] {
+  display: none;
+}
