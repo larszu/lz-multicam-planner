@@ -9,6 +9,7 @@ import { serializeInventory, parseInventory, resolveInventoryCode, unitLabel } f
 import type { InventorySnapshot } from './portable';
 import type { InventoryItem } from './types';
 import { useTranslation, format } from '../i18n';
+import { herunterladen } from '../lib/herunterladen';
 import {
   VORSCHAU_SORTEN,
   importVorschau,
@@ -93,13 +94,7 @@ export function InventoryDialog({ open, onClose }: Props) {
 
   const doExport = () => {
     const json = serializeInventory(exportSnapshot(), { app: 'multicam-planner' });
-    const blob = new Blob([json], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'lager.avinv.json';
-    a.click();
-    URL.revokeObjectURL(url);
+    void herunterladen(new Blob([json], { type: 'application/json' }), 'lager.avinv.json');
   };
 
   // E-15 (B-22): der Import ging ueber ein `window.confirm`, das „ERSETZEN?

@@ -7,6 +7,7 @@
 import type { Shot, Shotlist } from '../types';
 import { TRANSITION_LABEL, transitionSeconds } from './cameraTransition';
 import { stampLine, type DocumentStamp } from './documentStamp';
+import { canvasHerunterladen } from '../lib/herunterladen';
 
 /** Kachel-Geometrie des Kontaktbogens in Pixeln. */
 const TILE_W = 480;
@@ -190,14 +191,8 @@ export async function exportStoryboardPng(
   rigOf?: RigOf,
 ): Promise<void> {
   const canvas = await renderStoryboardSheet(shotlist, venueName, stamp, rigOf);
-  const url = canvas.toDataURL('image/png');
-  const a = document.createElement('a');
   const safe = (shotlist.name || 'shotlist').replace(/[^\w-]+/g, '_');
-  a.href = url;
-  a.download = `storyboard_${safe}.png`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
+  await canvasHerunterladen(canvas, `storyboard_${safe}.png`);
 }
 
 /**

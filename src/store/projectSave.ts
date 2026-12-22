@@ -20,6 +20,7 @@
 import { useSyncExternalStore } from 'react';
 import { buildProjectFile, defaultProjectFileName, useStore } from './useStore';
 import type { ProjectFile } from '../types';
+import { herunterladen } from '../lib/herunterladen';
 
 /** Bruecke aus `electron/preload.cjs`. */
 export interface ProjectFileBridge {
@@ -101,12 +102,7 @@ const markSaved = (project: ProjectFile) => useStore.setState({
 });
 
 function download(name: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  a.click();
-  URL.revokeObjectURL(url);
+  void herunterladen(new Blob([text], { type: 'application/json' }), name);
 }
 
 async function writeHandle(handle: FileSystemFileHandle, text: string): Promise<boolean> {
