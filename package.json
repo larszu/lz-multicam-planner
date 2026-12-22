@@ -61,7 +61,8 @@
     "appId": "com.larszu.multicamplanner",
     "productName": "LZ Multicam Planner",
     "directories": {
-      "output": "release"
+      "output": "release",
+      "buildResources": "build"
     },
     "npmRebuild": false,
     "files": [
@@ -96,7 +97,7 @@
       "installerHeaderIcon": "build/icon.ico"
     },
     "mac": {
-      "icon": "build/icon.png",
+      "icon": "build/icon.icns",
       "category": "public.app-category.video",
       "identity": "-",
       "hardenedRuntime": false,
