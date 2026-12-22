@@ -9,9 +9,9 @@
 //  - Windows-Installer: electron-updater laedt den Installer, vergleicht ihn
 //    mit der SHA-512 aus `latest.yml` und startet ihn auf Wunsch.
 //  - Mac, Linux und Windows portable: die App ersetzt sich dort nicht selbst.
-//    Auf dem Mac braucht das eine Developer-ID-Signatur; heute ist die App ad
-//    hoc signiert. Sie nennt die neue Version und oeffnet auf Wunsch die
-//    Release-Seite.
+//    Auf dem Mac geht das nur, wenn die laufende und die neue Fassung mit
+//    Developer ID signiert sind; dieser Weg ist noch nicht gebaut. Die App
+//    nennt die neue Version und oeffnet auf Wunsch die Release-Seite.
 //
 // OFFEN in #325: `latest.yml` selbst ist nicht signiert. Die SHA-512 schuetzt
 // vor beschaedigten und vertauschten Dateien, nicht vor einem uebernommenen
