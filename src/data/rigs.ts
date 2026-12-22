@@ -118,6 +118,11 @@ const jimmyJibs: CameraRig[] = JIMMY_JIB.map(({ feet, blatt }) => {
 //   SuperTechno 50 — 15.1 m, 11.4 m Teleskop, 18.45 m Arm
 //   SuperTechno 75 — 80' ueberschlagen, 19.29 m Teleskop, 89'1" Arm
 //   Scorpio 45     — 14.2 m optische Achse, 11.74 m Teleskop, 14 m Laenge
+//
+// `payloadKg` ist das Gewicht der KAMERA. Die technischen Zeichnungen des
+// Herstellers trennen es von der Traglast an der Nase, zu der der Remote-Kopf
+// zaehlt: Technocrane 22 13 kg / 25 kg, SuperTechno 30, 50 und 75 35 kg / 70 kg.
+// Das Blatt des Scorpio nennt nur die Traglast am Auslegerende.
 const technocranes: CameraRig[] = [
   {
     id: 'techno-15', name: 'Technocrane 15′', manufacturer: 'Technocrane', type: 'technocrane',
@@ -129,8 +134,8 @@ const technocranes: CameraRig[] = [
   {
     id: 'techno-22', name: 'Technocrane 22′', manufacturer: 'Technocrane', type: 'technocrane',
     minHeightM: 0.5, maxHeightM: ft(24), armLengthM: ft(27.08), telescopeM: ft(15.5),
-    trackLengthM: ft(15.5), footprintM: { w: 0.79, d: 3.5 }, payloadKg: 25,
-    notes: 'Teleskopiert mit ~4′9″/s (1.45 m/s). Nutzlast bis 25 kg laut Hersteller, aktuelle Ausführung.',
+    trackLengthM: ft(15.5), footprintM: { w: 0.79, d: 3.5 }, payloadKg: 13,
+    notes: 'Teleskopiert mit ~4′9″/s (1.45 m/s). Kamera bis 13 kg, an der Nase bis 25 kg samt Remote-Kopf (Hersteller, aktuelle Ausführung).',
     manufacturerUrl: 'https://www.supertechno.com/products/technocrane-22.html',
   },
   {
@@ -143,29 +148,29 @@ const technocranes: CameraRig[] = [
   {
     id: 'supertechno-30', name: 'SuperTechno 30′', manufacturer: 'SuperTechno', type: 'technocrane',
     minHeightM: 0.6, maxHeightM: ft(30), armLengthM: ft(39.17), telescopeM: ft(22.67),
-    trackLengthM: ft(22.67), footprintM: { w: 1.1, d: 4.5 }, payloadKg: 70,
-    notes: 'Nutzlast bis 70 kg laut Hersteller, aktuelle Plus-Ausführung.',
+    trackLengthM: ft(22.67), footprintM: { w: 1.1, d: 4.5 }, payloadKg: 35,
+    notes: 'Kamera bis 35 kg, an der Nase bis 70 kg samt Remote-Kopf (Hersteller, aktuelle Plus-Ausführung).',
     manufacturerUrl: 'https://www.supertechno.com/products/supertechno-30.html',
   },
   {
     id: 'supertechno-50', name: 'SuperTechno 50′', manufacturer: 'SuperTechno', type: 'technocrane',
     minHeightM: 0.8, maxHeightM: 15.1, armLengthM: 18.45, telescopeM: 11.4,
-    trackLengthM: 11.4, footprintM: { w: 1.95, d: 6.0 }, payloadKg: 70,
-    notes: 'Nutzlast bis 70 kg laut Hersteller, aktuelle Plus-Ausführung.',
+    trackLengthM: 11.4, footprintM: { w: 1.95, d: 6.0 }, payloadKg: 35,
+    notes: 'Kamera bis 35 kg, an der Nase bis 70 kg samt Remote-Kopf (Hersteller, aktuelle Plus-Ausführung).',
     manufacturerUrl: 'https://www.supertechno.com/products/supertechno-50.html',
   },
   {
     id: 'supertechno-75', name: 'SuperTechno 75′', manufacturer: 'SuperTechno', type: 'technocrane',
     minHeightM: 1.0, maxHeightM: ft(80), armLengthM: ft(89.08), telescopeM: 19.29,
-    trackLengthM: 19.29, footprintM: { w: 2.07, d: 8.0 }, payloadKg: 70,
-    notes: '80′ überschlagene Objektivhöhe, 75′ unterschlagen. Nutzlast bis 70 kg laut Produktübersicht des Herstellers.',
+    trackLengthM: 19.29, footprintM: { w: 2.07, d: 8.0 }, payloadKg: 35,
+    notes: '80′ überschlagene Objektivhöhe, 75′ unterschlagen. Kamera bis 35 kg, an der Nase bis 70 kg samt Remote-Kopf (Hersteller).',
     manufacturerUrl: 'https://www.supertechno.com/products/supertechno-75.html',
   },
   {
     id: 'scorpio-45', name: 'Scorpio 45′', manufacturer: 'Scorpio', type: 'technocrane',
     minHeightM: 0.8, maxHeightM: 14.2, armLengthM: 14, telescopeM: 11.74,
     trackLengthM: 11.74, footprintM: { w: 1.3, d: 5.5 }, payloadKg: 70,
-    notes: 'Nutzlast 70 kg unterschlagen, 45 kg überschlagen.',
+    notes: 'Traglast am Auslegerende samt Remote-Kopf: 70 kg unterschlagen, 45 kg überschlagen.',
     manufacturerUrl: 'https://www.chapman-leonard.com/wp-content/uploads/2023/05/V2-SCORPIO_45_CATALOGOstype.pdf',
   },
 ];

@@ -72,6 +72,14 @@ describe('Belege', () => {
     expect(getRigById('ped-vinten-osprey')!.payloadKg).toBe(75);
     expect(getRigById('ped-sachtler-combi')!.payloadKg).toBe(40);
   });
+
+  it('nennt bei Technocranes das Kameragewicht, nicht die Traglast der Nase samt Kopf', () => {
+    // Technische Zeichnungen des Herstellers, Zeile „Max. camera weight".
+    expect(getRigById('techno-22')!.payloadKg).toBe(13);
+    for (const id of ['supertechno-30', 'supertechno-50', 'supertechno-75']) {
+      expect(getRigById(id)!.payloadKg, id).toBe(35);
+    }
+  });
 });
 
 describe('Jimmy Jib Triangle', () => {
