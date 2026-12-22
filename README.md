@@ -131,11 +131,20 @@ rate. The director sees the show before the first rehearsal.
 5. Save the project (`.mcplan`, `Ctrl/⌘+S`) or export a PNG sheet with plan, 3D view, camera view and data. *Save* writes back to the file you opened or saved last and only asks the first time; *Save as…* (`Ctrl/⌘+Shift+S`) always asks for a name and location. The desktop app, Chrome and Edge save in place; other browsers download a new copy each time. Every save counts up the project's revision; the status bar and the PNG sheet show it with the time of the last save (*Revision 3 · saved 04.11.2026 14:32*), next to the app version. The PNG sheet shows the 3D view in the section fixed with *Fix view* (otherwise from the start position) and the whole floor plan, whatever you are zoomed into — the views on screen stay where they are. 3D view and camera picture on the sheet are rendered like the 3D view on screen. The camera picture at wide and tele is rendered straight from the camera data, without changing the plan, and the export also finishes when the window is in the background. If a camera cannot be exported (camera model or lens not in the catalog) or an image is missing from a sheet, the export says so afterwards instead of leaving it out silently. If the graphics card drops the 3D view's WebGL context, the 3D view and the camera picture rebuild themselves within a few seconds; until then the sheet shows the camera picture as a drawing and marks the 3D view as not available instead of exporting a black image. The 3D view keeps its position when you switch to the 2D plan and back.
    **Central project number.** If the desktop app opens or saves a plan that lies in a folder (or below one) with a `.lzm-projekt.json` marker, the number in it (`2026_NNN`; the old `P2026-NNN` is still read) is filled into *Project no.* (venue settings). It shows in the window title, status bar, PDF and PNG header. An existing entry is never overwritten, and no network is needed; in the browser the field is typed in by hand.
 
+### Updates of the desktop app
+
+The installed app looks for a new release when it starts and under *Help → Check for updates…*. It only looks; without a new version nothing appears at start. Downloading and installing are two more steps, each with its own button, and nothing is installed when you quit.
+
+- **Windows installer:** the app downloads the new installer, compares it with the SHA-512 in `latest.yml` and restarts into the new version when you say so.
+- **macOS, Linux and the portable Windows `.exe`:** the app names the new version and opens the release page. Projects and settings stay.
+- Versions without that menu entry have no updater: load the next version from the [release page](https://github.com/larszu/lz-multicam-planner/releases/latest) once.
+- `latest.yml` itself is not signed yet (#325). The checksum catches damaged or mixed-up files, not a hijacked GitHub account. `scripts/release-manifest.mjs` stops a release whose manifest does not match the built files.
+
 ### Windows: dedicated graphics card
 
 The app asks for the high-performance GPU on its own. On laptops with Intel and NVIDIA/AMD graphics, Windows can still hand it the integrated one, and the 3D view stutters.
 
-- **Use the installer** (`LZ Multicam Planner Setup x.y.z.exe`). It installs to a fixed folder that stays the same across updates, so a Windows graphics setting for it lasts. The portable `.exe` unpacks itself into `%TEMP%\lz-multicam-planner` and runs from there; a setting on the downloaded file does not reach that copy.
+- **Use the installer** (`LZ-Multicam-Planner-Setup-x.y.z.exe`). It installs to a fixed folder that stays the same across updates, so a Windows graphics setting for it lasts. The portable `.exe` unpacks itself into `%TEMP%\lz-multicam-planner` and runs from there; a setting on the downloaded file does not reach that copy.
 - Windows Settings → System → Display → Graphics → add the app → *High performance*, then restart the app. Which file to add is shown in the app under *Settings → General → Graphics* (*Program file*).
 - The same place shows the WebGL renderer and the graphics cards Chromium sees, with the one in use marked. If it still says Intel UHD/Iris while an NVIDIA card is listed, the app says so there.
 
@@ -211,6 +220,12 @@ ausgewählten Objekt im Plan oder `R` / `Umschalt+R` (15°).
 A4-PDF (*Datei → Export → PDF aller Kameras (A4)*): Übersicht, dann je Kamera eine Seite mit Daten und Bildern am Weit- und Teleende. Die Sonnenbahn im Plan blendet der Schalter *Sonnenbahn* oben rechts aus.
 
 Kamerakarte (*Datei → Export → Kamerakarte…*): der ganze Plan als SVG, PNG oder PDF, mit Optik, Stativ und Fahrweg je Kamera; mit Schnittliste als animiertes SVG. Fahrwege als Gerade, Bogen oder Kranschwenk; die Publikumsabdeckung ist ein optionaler Schalter unten rechts im 2D-Plan.
+
+Updates: Die installierte App sucht beim Start und unter *Hilfe → Auf Updates
+prüfen…* nach einer neuen Version. Laden und Installieren sind zwei weitere
+Schritte mit eigenem Knopf; von selbst passiert nichts. Selbst ersetzen kann
+sich nur die Fassung aus dem Windows-Installer, sonst öffnet die App die
+Release-Seite.
 
 Windows-Rechner mit zwei Grafikkarten: den Installer statt der portablen
 Fassung nehmen und die Programmdatei (angezeigt unter *Einstellungen →

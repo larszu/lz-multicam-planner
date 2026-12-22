@@ -63,6 +63,14 @@
     "directories": {
       "output": "release"
     },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "larszu",
+        "repo": "lz-multicam-planner",
+        "releaseType": "release"
+      }
+    ],
     "npmRebuild": false,
     "files": [
       "dist/**/*",
@@ -84,9 +92,11 @@
       ]
     },
     "portable": {
+      "artifactName": "LZ-Multicam-Planner-Portable-${version}.${ext}",
       "unpackDirName": "lz-multicam-planner"
     },
     "nsis": {
+      "artifactName": "LZ-Multicam-Planner-Setup-${version}.${ext}",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
@@ -96,6 +106,7 @@
       "installerHeaderIcon": "build/icon.ico"
     },
     "mac": {
+      "artifactName": "LZ-Multicam-Planner-${version}-${arch}.${ext}",
       "icon": "build/icon.png",
       "category": "public.app-category.video",
       "identity": "-",
@@ -140,6 +151,7 @@
     "@react-three/drei": "^10.7.7",
     "@react-three/fiber": "^9.6.1",
     "atem-connection": "^3.10.3",
+    "electron-updater": "^6.8.11",
     "flexlayout-react": "^0.9.1",
     "konva": "^10.3.0",
     "pdfjs-dist": "^6.0.227",
@@ -173,6 +185,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.3",
     "globals": "^17.7.0",
+    "js-yaml": "^4.3.3",
     "tailwindcss": "^4.3.1",
     "typescript": "~6.0",
     "typescript-eslint": "^8.62.0",

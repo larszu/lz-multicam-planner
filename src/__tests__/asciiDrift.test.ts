@@ -55,7 +55,7 @@ const HARMLOS = new Set(
     'manuelles', 'manuelle', 'quelle', 'quellen', 'quelltext', 'quellenname',
     'quellenliste', 'quellausschnitt', 'quellausschnitts', 'quellsprache', 'steuer',
     'fernsteuerweg', 'fernsteuerbar', 'sequenz', 'neu', 'neue', 'neuer',
-    'neues', 'neuen', 'aktuell', 'aktuelle', 'aktuellem', 'dauerhaft',
+    'neues', 'neuen', 'neuere', 'neueren', 'neuesten', 'aktuell', 'aktuelle', 'aktuellem', 'dauerhaft',
     'genaue', 'bauen', 'frequenz', 'steuerung', 'teuerste', 'aktuellen', 'steuert', 'gesteuert',
     'ferngesteuert', 'übersteuert', 'ansteuerung', 'kamerasteuerung', 'schauen',
     'aktueller', 'aktuelles', 'blaue', 'gesamtdauer',

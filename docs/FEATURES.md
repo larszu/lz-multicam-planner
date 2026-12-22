@@ -483,10 +483,10 @@ App icons come from `build/icon.svg` and `build/favicon.svg`;
 `node scripts/gen-icon.mjs` renders `build/icon.png`, `build/icon.ico` and the
 web icons in `public/` (needs `npm install --no-save sharp png-to-ico`).
 
-A GitHub Actions workflow (`.github/workflows/release-build.yml`) automatically
-builds Windows and macOS artifacts whenever a release is published and attaches
-the binaries (NSIS installer, portable .exe, DMG, ZIP) directly to the release
-page. It can also be triggered manually via the Actions tab for testing.
+A GitHub Actions workflow (`.github/workflows/release.yml`) builds the Windows,
+macOS and Linux artifacts for every `v*` tag, checks the update manifests
+(`latest*.yml`) against the built files and attaches the binaries (NSIS
+installer, portable .exe, DMG, ZIP, AppImage, deb) to the release page. It can also be triggered manually via the Actions tab for testing.
 
 ---
 

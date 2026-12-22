@@ -37,16 +37,20 @@ jobs:
           - os: windows-latest
             name: windows
             build_args: --win
+            manifest: latest.yml
           - os: macos-latest
             name: macos
             build_args: --mac --x64 --arm64
+            manifest: latest-mac.yml
           # glibc 2.35 (Ubuntu 22.04) like lz-scopes: Raspberry Pi OS 12, Debian 12, Ubuntu 22.04+
           - os: ubuntu-22.04
             name: linux-x64
             build_args: --linux --x64
+            manifest: latest-linux.yml
           - os: ubuntu-22.04-arm
             name: linux-arm64
             build_args: --linux --arm64
+            manifest: latest-linux-arm64.yml
 
     runs-on: ${{ matrix.os }}
 
@@ -66,7 +70,7 @@ jobs:
         run: npm ci
 
       - name: Sync package.json version to tag
-        # electron-builder names artifacts ("MultiCam Planner Setup X.Y.Z.exe")
+        # electron-builder names artifacts ("LZ-Multicam-Planner-Setup-X.Y.Z.exe")
         # from package.json.version — NOT the git tag. Without this a release
         # tagged v0.4.1 still produces "Setup 0.4.0.exe". Rewrites package.json
         # + lockfile in the runner only (no commit). Skipped on manual runs.
@@ -108,6 +112,16 @@ jobs:
         # Make a silent "zero artifacts" failure obvious in the log.
         shell: bash
         run: ls -lh release/ || true
+
+      # Die App liest dieses Manifest und prueft den Installer gegen die SHA-512
+      # darin (#325). Bis v4.17.1 nannte `latest.yml` die Datei mit Bindestrichen,
+      # im Release hiess sie mit Punkten (GitHub ersetzt Leerzeichen): das Laden
+      # waere mit 404 gescheitert.
+      - name: Check update manifest
+        shell: bash
+        run: |
+          set -eu
+          node scripts/release-manifest.mjs release "$(node -p "require('./package.json').version")" "${{ matrix.manifest }}"
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v6
