@@ -71,7 +71,8 @@
       "electron/**/*",
       "package.json",
       "!node_modules/@julusian/freetype2/build/**",
-      "!node_modules/@napi-rs/**"
+      "!node_modules/@napi-rs/**",
+      "!node_modules/react-icons/**"
     ],
     "extraResources": [
       {

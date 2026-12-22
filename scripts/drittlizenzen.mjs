@@ -9,13 +9,13 @@
 // Gezählt wird, was wirklich ausgeliefert wird:
 //   - die Produktions-Abhängigkeiten aus package-lock.json (liegen in app.asar),
 //   - dev-Pakete, die `src/` importiert und Vite einbaut (Capacitor, Tailwind),
-//   - Schriften in src/assets, Swift-Pakete der iOS-App, Electron.
+//   - Schriften in src/assets, benutzte Symbolsätze aus react-icons, Swift-Pakete der iOS-App, Electron.
 // Die Lizenztexte stehen in den Paketen selbst; wo ein Paket keinen mitbringt,
 // liegt der Text aus dessen Quell-Repo in scripts/lizenztexte/.
 //
 // Der Lauf bricht ab bei: Lizenz außerhalb von ERLAUBT, Paket ohne Text, nativem
 // Code (.node/.wasm) in einem Paket, das nicht in NATIV steht, Schrift ohne
-// Lizenzdatei, Swift-Paket ohne Eintrag. Dann erst klären, hier dann aufnehmen.
+// Lizenzdatei, Symbolsatz oder Swift-Paket ohne Eintrag. Dann erst klären, hier dann aufnehmen.
 // ───────────────────────────────────────────────────────────────────────────
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -59,6 +59,13 @@ const WEITERE = [
     ['Portions of this software are copyright © The FreeType Project (www.freetype.org). All rights reserved.', eigenerText('freetype-FTL.txt'),
       ...['bdf', 'pcf'].map((t) => lies(`node_modules/@julusian/freetype2/vendor/freetype/src/${t}/README`).split(/^License\n\*+\n/m)[1])]],
 ];
+
+// Symbolsätze aus react-icons, die `src/` importiert. Dessen LICENSE verlinkt die Lizenzen der Sätze nur.
+// Das Paket selbst bleibt aus der App (package.json → build.files): Vite baut die benutzten Symbole ein.
+const SYMBOLE = {
+  fi: ['Feather (Symbole aus react-icons)', 'MIT', 'https://github.com/feathericons/feather', [eigenerText('feather.txt')]],
+  md: ['Material Design Icons (Symbole aus react-icons)', 'Apache-2.0', 'https://github.com/google/material-design-icons', [eigenerText('material-design-icons.txt')]],
+};
 
 // Swift-Pakete der iOS-App: `identity` aus Package.resolved → Einträge.
 const SWIFT = {
@@ -119,6 +126,16 @@ export function pakete() {
     .sort((a, b) => (a.pfad < b.pfad ? -1 : 1));
 }
 
+/** Symbolsätze aus react-icons, die `src/` benutzt: ['fi', …]. */
+export function symbolsaetze() {
+  const saetze = new Set();
+  for (const datei of dateien(join(ROOT, 'src'), /^__tests__$/)) {
+    if (!/\.(ts|tsx|js|mjs)$/.test(datei)) continue;
+    for (const m of readFileSync(datei, 'utf8').matchAll(/['"]react-icons\/([^'"]+)['"]/g)) saetze.add(m[1]);
+  }
+  return [...saetze].sort();
+}
+
 /** Schriften, die Vite einbaut: [[Datei, Lizenzdatei oder undefined]]. */
 export function schriften() {
   return [...dateien(join(ROOT, 'src')), ...dateien(join(ROOT, 'public'))]
@@ -141,6 +158,10 @@ export function erzeugen() {
   for (const [datei, text] of schriften()) {
     if (!text) fehlt.push(`${datei}: Schrift ohne Lizenzdatei daneben`);
     else add(`${basename(datei)} (Schrift)`, 'siehe Text', datei, [lies(relative(ROOT, text))]);
+  }
+  for (const satz of symbolsaetze()) {
+    if (!SYMBOLE[satz]) fehlt.push(`react-icons/${satz}: Symbolsatz ohne Eintrag in SYMBOLE`);
+    else add(...SYMBOLE[satz]);
   }
   for (const { identity } of JSON.parse(lies(PACKAGE_RESOLVED)).pins) {
     if (!SWIFT[identity]) fehlt.push(`${identity}: Swift-Paket ohne Eintrag in SWIFT`);
