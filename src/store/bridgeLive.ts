@@ -5,7 +5,7 @@ import { useMemo } from 'react';
 import { create } from 'zustand';
 import type { VenueCamera } from '../types';
 import { loadJSON, saveJSON } from '../utils/storage';
-import { POLL_MS, applyLive, atemAlsBus, posesToAsk, type Tally, bussesFromMixer, cameraIdForNumber, inputForCamera, isVirtualMixer, mixerInputs, parseBridgeMessage, type AtemStand, type LiveOptik, type LivePose, type MixerBus } from '../utils/bridgeLive';
+import { POLL_MS, applyLive, atemAlsBus, posesToAsk, type Tally, bussesFromMixer, cameraIdForNumber, inputForCamera, isVirtualMixer, mixerInputs, parseBridgeMessage, regieAnswer, type AtemStand, type LiveOptik, type LivePose, type MixerBus, type RegieSendResult } from '../utils/bridgeLive';
 import type { RegieSceneFile } from '../utils/regieExport';
 import { getCameraById, getEffectiveSensor } from '../data/cameras';
 import { getLensById } from '../data/lenses';
@@ -138,6 +138,7 @@ let retry: ReturnType<typeof setTimeout> | null = null;
 let versuch = 0;
 
 function trennen() {
+  offeneSzene?.fertig({ ok: false, reason: 'offline' });
   if (retry) clearTimeout(retry);
   retry = null;
   if (poll) clearInterval(poll);
@@ -201,11 +202,15 @@ export function verbinden() {
     } else if (m.type === 'cameras') {
       useBridgeLive.setState({ connectedCameras: m.cameras.filter((c) => c.connected).map((c) => c.cameraNumber) });
       for (const c of m.cameras) if (c.connected) sock.send(JSON.stringify({ type: 'readPose', cameraNumber: c.cameraNumber }));
+    } else if (offeneSzene) {
+      const antwort = regieAnswer(m, offeneSzene.exportedAt);
+      if (antwort) offeneSzene.fertig(antwort);
     }
   };
   sock.onerror = () => useBridgeLive.setState({ status: 'error' });
   sock.onclose = () => {
     ws = null;
+    offeneSzene?.fertig({ ok: false, reason: 'offline' });
     // Ohne Verbindung kein Mischerstand: ein alter darf den Plan nicht mehr setzen.
     useBridgeLive.setState({ status: 'error', mixers: [], tally: {}, connectedCameras: [] });
     nochmal();
@@ -214,12 +219,29 @@ export function verbinden() {
 
 const sock = (): WebSocket | null => (ws && ws.readyState === WebSocket.OPEN ? ws : null);
 
-/** Die Szene an die Auto-Regie der Bridge. `false`, wenn keine Verbindung steht. */
-export function sendRegieScene(plan: RegieSceneFile): boolean {
+/** So lange darf die Bridge fuer ihre Antwort brauchen; in Ruhe meldet sie einmal je Sekunde. */
+export const REGIE_ANTWORT_MS = 5000;
+/** Die Szene, auf deren Bestaetigung der Planer wartet. */
+let offeneSzene: { exportedAt: string; fertig: (r: RegieSendResult) => void } | null = null;
+
+/** Die Szene an die Auto-Regie der Bridge. `ok` erst, wenn die Bridge mit dieser Szene arbeitet. */
+export function sendRegieScene(plan: RegieSceneFile): Promise<RegieSendResult> {
   const s = sock();
-  if (!s) return false;
-  s.send(JSON.stringify({ type: 'regieImport', plan }));
-  return true;
+  if (!s) return Promise.resolve({ ok: false, reason: 'offline' });
+  offeneSzene?.fertig({ ok: false, reason: 'timeout' });
+  return new Promise((resolve) => {
+    // Kein Grund aus anderen Fehlern: Mischer und Pulte melden ihre auf derselben Leitung, eine Absage der Regie nennt sich selbst.
+    const uhr = setTimeout(() => offeneSzene?.fertig({ ok: false, reason: 'timeout' }), REGIE_ANTWORT_MS);
+    offeneSzene = {
+      exportedAt: plan.exportedAt,
+      fertig: (r) => {
+        clearTimeout(uhr);
+        offeneSzene = null;
+        resolve(r);
+      },
+    };
+    s.send(JSON.stringify({ type: 'regieImport', plan }));
+  });
 }
 
 /** Einzelstand in die Liste; Typ, Name und Verbindung aus der Liste bleiben. */

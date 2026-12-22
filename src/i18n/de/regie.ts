@@ -44,5 +44,9 @@ export const regie: Record<string, string> = {
   'header.regieSend.note': 'Direkt an die verbundene Bridge',
   'header.regieSend.off': 'Erst verbinden: Einstellungen → Bridge & Mischer',
   'header.regieSend.sent': 'Gesendet um {time}',
+  'header.regieSend.waiting': 'Warte auf die Bridge …',
   'header.regieSend.failed': 'Nicht gesendet: keine Verbindung zur Bridge',
+  'header.regieSend.foreign': 'Nicht gesendet: Von dieser Adresse nimmt die Bridge keine Szene an. Nimm die Desktop-App auf dem Rechner der Bridge oder speichere „Szene für die Auto-Regie“ und öffne die Datei in der Bridge.',
+  'header.regieSend.refused': 'Die Bridge hat die Szene nicht übernommen: {msg}',
+  'header.regieSend.timeout': 'Die Bridge hat die Szene nicht bestätigt. Sie braucht eine Version mit Auto-Regie.',
 };

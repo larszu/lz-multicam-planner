@@ -6,6 +6,7 @@ import { history, useHistoryState } from '../../store/history';
 import { toVenueExchange, parseVenueExchange } from '../../utils/venueExchange';
 import { cameraListOf, buildAvPlanExport, regieSceneOf } from '../../store/avplanExport';
 import { sendRegieScene, useBridgeLive } from '../../store/bridgeLive';
+import type { RegieSendResult } from '../../utils/bridgeLive';
 import { parseAvPlan } from '../../utils/avplan';
 import { lichtplanAusText } from '../../utils/foreignView';
 import { useRef, useCallback, useState, useEffect, useMemo, lazy, Suspense } from 'react';
@@ -50,6 +51,21 @@ const getEditModes = (t: TFn): { id: EditMode; label: string; title: string }[] 
   { id: 'objects', label: t('header.editMode.objects', 'Objects'), title: t('header.editMode.objects.title', 'Edit only objects & persons') },
   { id: 'cameras', label: t('header.editMode.cameras', 'Cameras'), title: t('header.editMode.cameras.title', 'Edit only cameras') },
 ];
+
+type RegieStand = 'waiting' | { ok: true; time: string } | Exclude<RegieSendResult, { ok: true }>;
+
+/** Zweite Zeile von „Szene an die Bridge senden". */
+const regieSendNote = (t: TFn, s: RegieStand | null): string => {
+  if (s === null) return t('header.regieSend.note', 'Straight to the connected bridge');
+  if (s === 'waiting') return t('header.regieSend.waiting', 'Waiting for the bridge…');
+  if (s.ok) return format(t('header.regieSend.sent', 'Sent at {time}'), { time: s.time });
+  switch (s.reason) {
+    case 'offline': return t('header.regieSend.failed', 'Not sent: no connection to the bridge');
+    case 'foreign': return t('header.regieSend.foreign', 'Not sent: the bridge takes no scene from this address. Use the desktop app on the computer the bridge runs on, or save “Auto director scene” and open the file in the bridge.');
+    case 'refused': return format(t('header.regieSend.refused', 'The bridge did not take the scene: {msg}'), { msg: s.message });
+    case 'timeout': return t('header.regieSend.timeout', 'The bridge did not confirm the scene. It needs a version with the auto director.');
+  }
+};
 
 type HeaderProps = {
   onSelectTab: (tabId: string) => void;
@@ -225,7 +241,7 @@ export default function Header({
 
   // Szene fuer die Auto-Regie: als Datei oder direkt an die verbundene Bridge.
   const bridgeVerbunden = useBridgeLive((s) => s.status === 'connected');
-  const [regieGesendet, setRegieGesendet] = useState('');
+  const [regieStand, setRegieStand] = useState<RegieStand | null>(null);
   const handleExportRegie = useCallback(() => {
     const s = useStore.getState();
     const blob = new Blob([JSON.stringify(regieSceneOf(s, new Date().toISOString()), null, 2)], { type: 'application/json' });
@@ -236,11 +252,11 @@ export default function Header({
     a.click();
     URL.revokeObjectURL(url);
   }, []);
-  const handleSendRegie = () => {
-    const ok = sendRegieScene(regieSceneOf(useStore.getState(), new Date().toISOString()));
-    setRegieGesendet(ok
-      ? format(t('header.regieSend.sent', 'Sent at {time}'), { time: new Date().toLocaleTimeString() })
-      : t('header.regieSend.failed', 'Not sent: no connection to the bridge'));
+  const handleSendRegie = async () => {
+    if (regieStand === 'waiting') return;
+    setRegieStand('waiting');
+    const antwort = await sendRegieScene(regieSceneOf(useStore.getState(), new Date().toISOString()));
+    setRegieStand(antwort.ok ? { ok: true, time: new Date().toLocaleTimeString() } : antwort);
   };
 
   // ── Gesamtprojekt (.avplan): verlustfrei. MultiCam bearbeitet den cameras-
@@ -469,13 +485,14 @@ export default function Header({
               >
                 {t('header.regieExport', 'Auto director scene')}
               </MenuItem>
-              {/* Bleibt offen: die zweite Zeile meldet, ob es hinausging. */}
+              {/* Bleibt offen: die zweite Zeile meldet, was die Bridge geantwortet hat. */}
               <MenuItem
                 icon={<FiZap size={13} />}
                 disabled={!bridgeVerbunden}
-                onClick={handleSendRegie}
+                onClick={() => void handleSendRegie()}
+                noteError={bridgeVerbunden && regieStand !== null && regieStand !== 'waiting' && !regieStand.ok}
                 note={bridgeVerbunden
-                  ? regieGesendet || t('header.regieSend.note', 'Straight to the connected bridge')
+                  ? regieSendNote(t, regieStand)
                   : t('header.regieSend.off', 'Connect first: Settings → Bridge & mixer')}
               >
                 {t('header.regieSend', 'Send scene to the bridge')}

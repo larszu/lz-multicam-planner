@@ -123,19 +123,69 @@ describe('Angaben fuer die Auto-Regie im Projekt', () => {
 });
 
 describe('Szene an die Bridge', () => {
-  it('schickt regieImport ueber die offene Verbindung, sonst nichts', async () => {
+  const verbunden = async () => {
     const { useStore, regieSceneOf } = await laden();
-    const { sendRegieScene, useBridgeLive } = await import('../store/bridgeLive');
+    const { REGIE_ANTWORT_MS, sendRegieScene, useBridgeLive } = await import('../store/bridgeLive');
     useStore.getState().applyProjectFile(plan());
     const szene = regieSceneOf(useStore.getState(), JETZT);
-    expect(sendRegieScene(szene)).toBe(false);
+    const ohne = await sendRegieScene(szene);
     useBridgeLive.getState().setEnabled(true);
     const ws = Sockel.letzter!;
     ws.onopen!();
-    expect(sendRegieScene(szene)).toBe(true);
-    expect(JSON.parse(ws.gesendet[ws.gesendet.length - 1])).toEqual({ type: 'regieImport', plan: JSON.parse(JSON.stringify(szene)) });
-    ws.readyState = 3;
-    expect(sendRegieScene(szene)).toBe(false);
-    useBridgeLive.getState().setEnabled(false);
+    const sagt = (m: unknown) => (ws.onmessage as (e: { data: string }) => void)({ data: JSON.stringify(m) });
+    let ergebnis: unknown = 'offen';
+    const senden = () => { void sendRegieScene(szene).then((r) => { ergebnis = r; }); };
+    const stand = async () => { await vi.advanceTimersByTimeAsync(0); return ergebnis; };
+    return { szene, ohne, ws, sagt, senden, stand, REGIE_ANTWORT_MS, trennen: () => useBridgeLive.getState().setEnabled(false) };
+  };
+
+  it('schickt regieImport und meldet erst Erfolg, wenn die Bridge mit dieser Szene arbeitet', async () => {
+    const b = await verbunden();
+    expect(b.ohne).toEqual({ ok: false, reason: 'offline' });
+    b.senden();
+    expect(JSON.parse(b.ws.gesendet[b.ws.gesendet.length - 1])).toEqual({ type: 'regieImport', plan: JSON.parse(JSON.stringify(b.szene)) });
+    expect(await b.stand()).toBe('offen');
+    b.sagt({ type: 'regie', config: {}, scene: { ...b.szene, exportedAt: '2026-01-01T00:00:00.000Z' } });
+    b.sagt({ type: 'regie', config: {}, scene: null });
+    b.sagt({ type: 'error', message: 'Camera 3 is not connected', cameraNumber: 3 });
+    expect(await b.stand()).toBe('offen');
+    b.sagt({ type: 'regie', config: {}, scene: b.szene });
+    expect(await b.stand()).toEqual({ ok: true });
+    b.trennen();
+  });
+
+  it('eine Absage der Bridge ist ein Fehler, der Grund steht dabei', async () => {
+    const b = await verbunden();
+    b.senden();
+    b.sagt({ type: 'error', message: 'Auto director: Scene format 2 is not known here.' });
+    expect(await b.stand()).toEqual({ ok: false, reason: 'refused', message: 'Scene format 2 is not known here.' });
+    b.senden();
+    b.sagt({ type: 'error', message: 'Auto director: this page comes from another address than the bridge.' });
+    expect(await b.stand()).toEqual({ ok: false, reason: 'foreign' });
+    b.trennen();
+  });
+
+  it('ohne Antwort endet das Warten, Fehler anderer Geräte sind kein Grund der Absage', async () => {
+    const b = await verbunden();
+    b.senden();
+    await vi.advanceTimersByTimeAsync(b.REGIE_ANTWORT_MS - 1);
+    expect(await b.stand()).toBe('offen');
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await b.stand()).toEqual({ ok: false, reason: 'timeout' });
+    b.senden();
+    b.sagt({ type: 'error', message: 'connect ECONNREFUSED 127.0.0.1:4455', switcherNumber: 1 });
+    b.sagt({ type: 'error', message: 'Control surface: not found' });
+    await vi.advanceTimersByTimeAsync(b.REGIE_ANTWORT_MS);
+    expect(await b.stand()).toEqual({ ok: false, reason: 'timeout' });
+    b.trennen();
+  });
+
+  it('bricht die Verbindung ab, wird das nicht als gesendet gemeldet', async () => {
+    const b = await verbunden();
+    b.senden();
+    b.ws.readyState = 3;
+    b.ws.onclose!();
+    expect(await b.stand()).toEqual({ ok: false, reason: 'offline' });
+    b.trennen();
   });
 });
