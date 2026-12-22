@@ -66,6 +66,7 @@ export const chrome: Record<string, string> = {
   'header.theme.group': 'Darstellung',
   'settings.about.suite':
     'Teil der LZ Planner Suite — Kamerapositionen, Objektive, Deckung und Schichtübergabe.',
+  'settings.about.notices': 'Lizenzen von Drittanbietern',
   'settings.gpu': 'Grafik',
   'settings.gpu.renderer': 'WebGL-Renderer',
   'settings.gpu.noWebgl': 'WebGL nicht verfügbar',
