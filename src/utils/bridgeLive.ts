@@ -231,6 +231,19 @@ export function liveUpdates(
 }
 
 /**
+ * „Apply“: die Live-Pose in den Plan schreiben. Folgte das Rig bisher dem Pan,
+ * haelt dieser Schritt seine Richtung fest — sonst wanderte mit dem Pan auch
+ * die Nullrichtung des Kopfs, und die naechste Pose laege um denselben Winkel daneben.
+ */
+export function applyUpdates(
+  cam: Pick<VenueCamera, 'pan' | 'rigRotation'>,
+  live: LivePose,
+  optik: LiveOptik = {},
+): Pick<VenueCamera, 'pan' | 'tilt' | 'rigRotation'> & { focalLength?: number } {
+  return { rigRotation: rigYaw(cam), ...liveUpdates(cam, live, optik) };
+}
+
+/**
  * Kameraliste mit aufgelegter Live-Pose. Ohne Live-Daten kommt dieselbe
  * Referenz zurueck — Memo-Abhaengigkeiten bleiben ruhig.
  */
