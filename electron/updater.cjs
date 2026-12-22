@@ -114,8 +114,11 @@ function createUpdates({ loadUpdater, app, shell, platform, portable, send, watc
       if (!app.isPackaged) return { state: 'unsupported', current };
       try {
         const result = await holen().checkForUpdates();
-        const info = result && result.updateInfo;
-        if (!info || !isNewer(info.version, current)) return { state: 'current', current };
+        // `null` heisst: electron-updater hat gar nicht nachgesehen (etwa ein
+        // entpacktes AppImage). Das ist kein „aktuell".
+        if (!result || !result.updateInfo) return { state: 'failed', current };
+        const info = result.updateInfo;
+        if (!isNewer(info.version, current)) return { state: 'current', current };
         if (!manual) angeboten = info.version;
         return {
           state: 'available',

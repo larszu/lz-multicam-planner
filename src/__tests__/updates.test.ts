@@ -15,7 +15,7 @@ import { manifestMaengel } from '../../scripts/release-manifest.mjs';
 const { createUpdates, isNewer, notesText, releaseUrl } = createRequire(import.meta.url)('../../electron/updater.cjs');
 const lies = (rel: string) => readFileSync(new URL(rel, import.meta.url), 'utf8');
 
-interface Wunsch { version?: string; fehler?: Error; ladefehler?: Error; platform?: string; portable?: boolean; packaged?: boolean }
+interface Wunsch { ohneErgebnis?: boolean; version?: string; fehler?: Error; ladefehler?: Error; platform?: string; portable?: boolean; packaged?: boolean }
 
 function baue(w: Wunsch = {}) {
   const rufe: string[] = [];
@@ -28,6 +28,7 @@ function baue(w: Wunsch = {}) {
     checkForUpdates: async () => {
       rufe.push('check');
       if (w.fehler) throw w.fehler;
+      if (w.ohneErgebnis) return null;
       return { updateInfo: { version: w.version ?? '9.9.0', releaseDate: '2027-01-05T08:00:00Z', releaseNotes: '<h2>Neu</h2><ul><li>A &amp; B</li></ul>' } };
     },
     downloadUpdate: async () => {
@@ -93,6 +94,8 @@ describe('Was schiefgeht, wird gesagt', () => {
       .toEqual({ state: 'failed', current: '4.17.1', message: 'Cannot find latest.yml' });
     expect(await baue({ version: '4.17.1' }).u.check()).toEqual({ state: 'current', current: '4.17.1' });
     expect((await baue({ version: '4.16.9' }).u.check()).state).toBe('current');
+    // electron-updater hat nicht nachgesehen: das ist nicht „aktuell“.
+    expect((await baue({ ohneErgebnis: true, platform: 'linux' }).u.check()).state).toBe('failed');
     const dev = baue({ packaged: false });
     expect((await dev.u.check()).state).toBe('unsupported');
     expect(dev.rufe).toEqual([]);
