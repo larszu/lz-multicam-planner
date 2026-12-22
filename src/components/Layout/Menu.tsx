@@ -148,13 +148,15 @@ interface MenuItemProps {
   icon?: ReactNode;
   /** Zweite Zeile: WAS passiert. Nur wo der Name es nicht sagt. */
   note?: string;
+  /** Die zweite Zeile ist eine Fehlermeldung: umbrochen statt abgeschnitten. */
+  noteError?: boolean;
   /** Angehakt — fuer Punkte, die einen Zustand setzen (Edit-Modus, Layout). */
   checked?: boolean;
   disabled?: boolean;
   children: ReactNode;
 }
 
-export function MenuItem({ onClick, icon, note, checked, disabled, children }: MenuItemProps) {
+export function MenuItem({ onClick, icon, note, noteError, checked, disabled, children }: MenuItemProps) {
   return (
     <button
       type="button"
@@ -171,7 +173,7 @@ export function MenuItem({ onClick, icon, note, checked, disabled, children }: M
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate">{children}</span>
-        {note && <span className="block truncate text-[11px] text-bc-muted">{note}</span>}
+        {note && <span className={`block text-[11px] ${noteError ? 'max-w-[17rem] whitespace-normal text-bc-red-text' : 'truncate text-bc-muted'}`}>{note}</span>}
       </span>
     </button>
   );

@@ -104,6 +104,17 @@ export function naechsterName(name: string, vergeben: Set<string>): string {
   return neu;
 }
 
+/**
+ * Name einer neuen Kamera: `CAM n`, eins ueber der hoechsten vergebenen
+ * Nummer. Nach der Anzahl allein hiesse sie nach einem Loeschen wie eine, die
+ * noch im Plan steht. Unter die Anzahl geht es nie: eine Kamera ohne Nummer im
+ * Namen zaehlt an der Bridge mit ihrer Position in der Liste.
+ */
+export function naechsterKameraName(namen: readonly string[]): string {
+  const nummern = namen.map((n) => Number(/^\s*(?:cam|camera|kamera)\W*(\d+)/i.exec(n)?.[1] ?? 0));
+  return `CAM ${Math.max(namen.length, ...nummern) + 1}`;
+}
+
 /** Versatz je Einfuegen; jedes weitere Einfuegen rueckt eine Stufe weiter. */
 export const EINFUEGE_VERSATZ_M = 1;
 
@@ -114,8 +125,8 @@ export interface EinfuegeKontext {
   stufe: number;
   breiteM: number;
   tiefeM: number;
-  /** Anzahl Kameras im Plan — fuer Name und Farbe der neuen. */
-  kameraZahl: number;
+  /** Namen der Kameras im Plan — fuer Name und Farbe der neuen. */
+  kameraNamen: readonly string[];
   farben: readonly string[];
   /** Neue Gruppenkennung fuer mitkopierte Gruppen; ohne sie fallen Gruppen weg. */
   gruppeId?: () => string;
@@ -134,15 +145,18 @@ export function einfuegen(clip: Zwischenablage, k: EinfuegeKontext): { cameras: 
   const x = (v: number) => Math.max(0, Math.min(k.breiteM, v + d));
   const y = (v: number) => Math.max(0, Math.min(k.tiefeM, v + d));
   const neueId = new Map(clip.persons.map((p) => [p.id, k.personId()]));
-  const cameras = clip.cameras.map((c, i): VenueCamera => {
-    const n = k.kameraZahl + i;
+  const namen = [...k.kameraNamen];
+  const cameras = clip.cameras.map((c): VenueCamera => {
+    const farbe = k.farben[namen.length % k.farben.length];
+    const label = naechsterKameraName(namen);
+    namen.push(label);
     const { bridgeCameraNumber: _b, mixerInput: _m, source: _s, lastSourceIndex: _l, ...rest } = c;
     const fokus = c.lockedPersonId ? neueId.get(c.lockedPersonId) : undefined;
     return {
       ...rest,
       id: k.camId(),
-      label: `CAM ${n + 1}`,
-      color: k.farben[n % k.farben.length],
+      label,
+      color: farbe,
       x: x(c.x),
       y: y(c.y),
       locked: false,

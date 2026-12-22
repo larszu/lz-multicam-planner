@@ -45,7 +45,7 @@ import { zielFolgen } from '../utils/kameraZiel';
 import { mitFixierung, type Ansicht3D, type Ansicht3DModus } from '../utils/ansicht3d';
 import type { PositionUebernahme } from '../utils/kameraPositionen';
 import { rigLimits } from '../utils/rigLimits';
-import { ablegen, aufstehen, bereinigt, drehen, einfuegen as kopieEinfuegen, freierStuhl, hinsetzen, istAusgewaehlt, kopiere, leereAuswahl, naechsterName, sitzendeFolgen, umschalten, type Auswahl, type AuswahlArt, type Zwischenablage } from '../utils/auswahl';
+import { ablegen, aufstehen, bereinigt, drehen, einfuegen as kopieEinfuegen, freierStuhl, hinsetzen, istAusgewaehlt, kopiere, leereAuswahl, naechsterKameraName, naechsterName, sitzendeFolgen, umschalten, type Auswahl, type AuswahlArt, type Zwischenablage } from '../utils/auswahl';
 import { ausrichten, gruppeAufloesen, gruppenBereinigen, gruppeVon, gruppieren, mitGruppen, mitSitzenden, verteilen, type Achse, type Ausrichtung, type Positionen, type Punkt } from '../utils/anordnen';
 
 // Injected by Vite from package.json. In a release build that came through
@@ -911,7 +911,7 @@ export const storeInit: StateCreator<AppState> = (set, get) => ({
         stufe,
         breiteM: s.venue.widthM,
         tiefeM: s.venue.heightM,
-        kameraZahl: s.cameras.length,
+        kameraNamen: s.cameras.map((c) => c.label),
         farben: CAMERA_COLORS,
         gruppeId: gruppeUid,
       });
@@ -1134,7 +1134,7 @@ export const storeInit: StateCreator<AppState> = (set, get) => ({
       const idx = s.cameras.length;
       const newCam: VenueCamera = {
         id: uid(),
-        label: `CAM ${idx + 1}`,
+        label: naechsterKameraName(s.cameras.map((c) => c.label)),
         cameraId: camDef.id,
         lensId: lensDef.id,
         x: s.venue.widthM / 2,
@@ -1287,7 +1287,7 @@ export const storeInit: StateCreator<AppState> = (set, get) => ({
       const dup: VenueCamera = {
         ...src,
         id: uid(),
-        label: `CAM ${idx + 1}`,
+        label: naechsterKameraName(s.cameras.map((c) => c.label)),
         x: src.x + 1,
         y: src.y + 1,
         color: CAMERA_COLORS[idx % CAMERA_COLORS.length],
