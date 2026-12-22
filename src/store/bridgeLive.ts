@@ -205,9 +205,6 @@ export function verbinden() {
     } else if (offeneSzene) {
       const antwort = regieAnswer(m, offeneSzene.exportedAt);
       if (antwort) offeneSzene.fertig(antwort);
-      // Ein Fehler ohne Absender kann der Szene gelten oder dem Mischer:
-      // gezeigt wird er erst, wenn die Bestaetigung ausbleibt.
-      else if (m.type === 'error' && m.cameraNumber === undefined) offeneSzene.fehler = m.message;
     }
   };
   sock.onerror = () => useBridgeLive.setState({ status: 'error' });
@@ -225,7 +222,7 @@ const sock = (): WebSocket | null => (ws && ws.readyState === WebSocket.OPEN ? w
 /** So lange darf die Bridge fuer ihre Antwort brauchen; in Ruhe meldet sie einmal je Sekunde. */
 export const REGIE_ANTWORT_MS = 5000;
 /** Die Szene, auf deren Bestaetigung der Planer wartet. */
-let offeneSzene: { exportedAt: string; fehler?: string; fertig: (r: RegieSendResult) => void } | null = null;
+let offeneSzene: { exportedAt: string; fertig: (r: RegieSendResult) => void } | null = null;
 
 /** Die Szene an die Auto-Regie der Bridge. `ok` erst, wenn die Bridge mit dieser Szene arbeitet. */
 export function sendRegieScene(plan: RegieSceneFile): Promise<RegieSendResult> {
@@ -233,10 +230,8 @@ export function sendRegieScene(plan: RegieSceneFile): Promise<RegieSendResult> {
   if (!s) return Promise.resolve({ ok: false, reason: 'offline' });
   offeneSzene?.fertig({ ok: false, reason: 'timeout' });
   return new Promise((resolve) => {
-    const uhr = setTimeout(() => {
-      const fehler = offeneSzene?.fehler;
-      offeneSzene?.fertig(fehler ? { ok: false, reason: 'refused', message: fehler } : { ok: false, reason: 'timeout' });
-    }, REGIE_ANTWORT_MS);
+    // Kein Grund aus anderen Fehlern: Mischer und Pulte melden ihre auf derselben Leitung, eine Absage der Regie nennt sich selbst.
+    const uhr = setTimeout(() => offeneSzene?.fertig({ ok: false, reason: 'timeout' }), REGIE_ANTWORT_MS);
     offeneSzene = {
       exportedAt: plan.exportedAt,
       fertig: (r) => {

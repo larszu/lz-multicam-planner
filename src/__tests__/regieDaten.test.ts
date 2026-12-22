@@ -165,7 +165,7 @@ describe('Szene an die Bridge', () => {
     b.trennen();
   });
 
-  it('ohne Antwort endet das Warten, ein Fehler ohne Absender wird dann gezeigt', async () => {
+  it('ohne Antwort endet das Warten, Fehler anderer Geräte sind kein Grund der Absage', async () => {
     const b = await verbunden();
     b.senden();
     await vi.advanceTimersByTimeAsync(b.REGIE_ANTWORT_MS - 1);
@@ -173,9 +173,10 @@ describe('Szene an die Bridge', () => {
     await vi.advanceTimersByTimeAsync(1);
     expect(await b.stand()).toEqual({ ok: false, reason: 'timeout' });
     b.senden();
-    b.sagt({ type: 'error', message: 'Invalid JSON message' });
+    b.sagt({ type: 'error', message: 'connect ECONNREFUSED 127.0.0.1:4455', switcherNumber: 1 });
+    b.sagt({ type: 'error', message: 'Control surface: not found' });
     await vi.advanceTimersByTimeAsync(b.REGIE_ANTWORT_MS);
-    expect(await b.stand()).toEqual({ ok: false, reason: 'refused', message: 'Invalid JSON message' });
+    expect(await b.stand()).toEqual({ ok: false, reason: 'timeout' });
     b.trennen();
   });
 

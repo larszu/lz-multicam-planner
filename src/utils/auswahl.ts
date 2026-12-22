@@ -5,6 +5,7 @@
 import type { ReferencePerson, VenueCamera } from '../types';
 import { SITZFLAECHE_M } from './personGestalt';
 import { gruppenNeuVergeben } from './anordnen';
+import { bridgeNumberFor, mixerInputFor } from './bridgeLive';
 
 export interface Auswahl {
   cameraIds: string[];
@@ -108,11 +109,23 @@ export function naechsterName(name: string, vergeben: Set<string>): string {
  * Name einer neuen Kamera: `CAM n`, eins ueber der hoechsten vergebenen
  * Nummer. Nach der Anzahl allein hiesse sie nach einem Loeschen wie eine, die
  * noch im Plan steht. Unter die Anzahl geht es nie: eine Kamera ohne Nummer im
- * Namen zaehlt an der Bridge mit ihrer Position in der Liste.
+ * Namen zaehlt an der Bridge mit ihrer Position in der Liste. Uebersprungen
+ * wird, was dort schon eine andere belegt („Kran 3", Bridge-Kamera 3,
+ * Mischereingang 3): `CAM 3` laege sonst auf demselben Eingang.
  */
-export function naechsterKameraName(namen: readonly string[]): string {
-  const nummern = namen.map((n) => Number(/^\s*(?:cam|camera|kamera)\W*(\d+)/i.exec(n)?.[1] ?? 0));
-  return `CAM ${Math.max(namen.length, ...nummern) + 1}`;
+export function naechsterKameraName(kameras: readonly Nummeriert[]): string {
+  const nummern = kameras.map((c) => Number(/^\s*(?:cam|camera|kamera)\W*(\d+)/i.exec(c.label)?.[1] ?? 0));
+  const belegt = new Set(kameras.flatMap((c, i) => [bridgeNumberFor(c, i), mixerInputFor(c, i)]));
+  let n = Math.max(kameras.length, ...nummern) + 1;
+  while (belegt.has(n)) n++;
+  return `CAM ${n}`;
+}
+type Nummeriert = Pick<VenueCamera, 'label' | 'bridgeCameraNumber' | 'mixerInput'>;
+
+/** Was eine Kopie nicht mitnimmt: Bridge-Kamera, Mischereingang, Geraete-Identitaet und Sperre gehoeren dem Original. */
+export function ohneIdentitaet(c: VenueCamera): VenueCamera {
+  const { bridgeCameraNumber: _b, mixerInput: _m, source: _s, lastSourceIndex: _l, ...rest } = c;
+  return { ...rest, locked: false };
 }
 
 /** Versatz je Einfuegen; jedes weitere Einfuegen rueckt eine Stufe weiter. */
@@ -125,8 +138,8 @@ export interface EinfuegeKontext {
   stufe: number;
   breiteM: number;
   tiefeM: number;
-  /** Namen der Kameras im Plan — fuer Name und Farbe der neuen. */
-  kameraNamen: readonly string[];
+  /** Kameras im Plan — fuer Name und Farbe der neuen. */
+  kameras: readonly Nummeriert[];
   farben: readonly string[];
   /** Neue Gruppenkennung fuer mitkopierte Gruppen; ohne sie fallen Gruppen weg. */
   gruppeId?: () => string;
@@ -145,21 +158,19 @@ export function einfuegen(clip: Zwischenablage, k: EinfuegeKontext): { cameras: 
   const x = (v: number) => Math.max(0, Math.min(k.breiteM, v + d));
   const y = (v: number) => Math.max(0, Math.min(k.tiefeM, v + d));
   const neueId = new Map(clip.persons.map((p) => [p.id, k.personId()]));
-  const namen = [...k.kameraNamen];
+  const imPlan = [...k.kameras];
   const cameras = clip.cameras.map((c): VenueCamera => {
-    const farbe = k.farben[namen.length % k.farben.length];
-    const label = naechsterKameraName(namen);
-    namen.push(label);
-    const { bridgeCameraNumber: _b, mixerInput: _m, source: _s, lastSourceIndex: _l, ...rest } = c;
+    const farbe = k.farben[imPlan.length % k.farben.length];
+    const label = naechsterKameraName(imPlan);
+    imPlan.push({ label });
     const fokus = c.lockedPersonId ? neueId.get(c.lockedPersonId) : undefined;
     return {
-      ...rest,
+      ...ohneIdentitaet(c),
       id: k.camId(),
       label,
       color: farbe,
       x: x(c.x),
       y: y(c.y),
-      locked: false,
       ...(fokus ? { lockedPersonId: fokus } : {}),
     };
   });

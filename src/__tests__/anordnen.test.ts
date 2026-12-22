@@ -80,7 +80,7 @@ describe('Gruppen (rein)', () => {
     const clip = kopiere({ cameraIds: [], personIds: ['a', 'b'] }, [], g);
     let n = 0;
     const neu = einfuegen(clip, {
-      camId: () => 'cam', personId: () => `n${n++}`, stufe: 1, breiteM: 20, tiefeM: 20, kameraNamen: [], farben: ['#fff'],
+      camId: () => 'cam', personId: () => `n${n++}`, stufe: 1, breiteM: 20, tiefeM: 20, kameras: [], farben: ['#fff'],
       gruppeId: () => 'g2',
     });
     expect(neu.persons.map((p) => p.groupId)).toEqual(['g2', 'g2']);
