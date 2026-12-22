@@ -141,6 +141,15 @@ export const history = {
     notify();
     return unsub;
   },
+  /** Was ein Export nur kurz umstellt, ist kein Schritt: „Rueckgaengig“ stellte es sonst wieder ein. */
+  ohneEintrag(fn: () => void) {
+    restoring = true;
+    try {
+      fn();
+    } finally {
+      restoring = false;
+    }
+  },
   subscribe(fn: () => void) {
     listeners.add(fn);
     return () => listeners.delete(fn);
