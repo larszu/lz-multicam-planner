@@ -142,6 +142,29 @@ export type StageObjectType =
   | 'mic-stand' | 'chair' | 'table' | 'lectern' | 'schneetiger' | 'custom'
   | 'flipchart' | 'pinboard';
 
+// ── Auto director (file `avplan-regie`, utils/regieExport) ──
+/** Who moves the camera: `remote` a control system, `operator` a person, `static` nobody. */
+export type CameraDrive = 'remote' | 'operator' | 'static';
+
+/** What somebody (or something) on stage is for the director. Kinds of the file `avplan-regie`. */
+export type SubjectRole =
+  | 'person' | 'speaker' | 'singer' | 'choir' | 'band' | 'guitar' | 'bass' | 'drums'
+  | 'percussion' | 'keys' | 'strings' | 'brass' | 'woodwind' | 'conductor' | 'dj';
+
+/** `trigger`: somebody stepping in calls a shot. `noShow`: never on air. `keepOut`: rigs stay out. */
+export type DirectorZoneKind = 'trigger' | 'noShow' | 'keepOut';
+
+/** Rectangle on the plan, metres, top-left corner like a stage. */
+export interface DirectorZone {
+  id: string;
+  label: string;
+  kind: DirectorZoneKind;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 /** Form eines Fahrwegs (#235). */
 export type TravelShape = 'line' | 'arc' | 'swing';
 
@@ -292,6 +315,8 @@ export interface ReferencePerson {
   width: number; // metres (footprint width)
   label: string;
   objectType: StageObjectType;
+  /** Role for the auto director. Unset = derived from `objectType`. */
+  role?: SubjectRole;
   /** Laufweg in der Durchlaufprobe (#291). Die Person folgt ihm, solange die Probe laeuft. */
   weg?: PersonWegpunkt[];
   /** Notiz an diesem Objekt fuer die Crew (#293). */
@@ -505,6 +530,10 @@ export interface VenueCamera {
    * (jib swing, dolly travel).
    */
   mountType?: CameraMountType;
+  /** Who moves this camera. Unset = derived from rig and body (`driveOf`). */
+  drive?: CameraDrive;
+  /** Radio camera: no cable, its position is not fixed. */
+  wireless?: boolean;
   /**
    * Konkretes Rig aus dem Katalog (`data/rigs.ts`) — z. B. ein 18-ft-Jimmy-Jib
    * statt nur "Jib". Setzt Hoehenbereich und Fahrweg auf die echten Maße des
@@ -895,6 +924,8 @@ export interface Venue extends RaumErweiterung {
   showLight?: ShowLightSettings;
   /** Video walls; with `led` they are built from modules and sit in the media server canvas (#227). */
   videoWalls?: LedVideoWall[];
+  /** Zones for the auto director; missing = none. */
+  directorZones?: DirectorZone[];
   /** Pixel limit of the LED processor, to check the canvas against. */
   ledProcessorMaxPx?: number;
   /** Place, date and time for daylight (#226); missing = the last values chosen on this computer. */

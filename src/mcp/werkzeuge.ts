@@ -13,6 +13,8 @@ import { FRAMINGS, reachVerdict } from '../utils/lensReach';
 import { effectiveCameraPos } from '../utils/camera';
 import { groundHeightAt } from '../utils/stageBody';
 import type { AimTarget, FramingName, ReferencePerson, VenueCamera } from '../types';
+import { canHaveRole, DRIVES, driveOf, SUBJECT_ROLES } from '../utils/regieDaten';
+import { regieSceneOf } from '../store/avplanExport';
 import { ausrichtungAuf } from '../utils/kameraZiel';
 import { eigeneKameraGleich, kameraMitOptikAnlegen, pruefeKamera, pruefeObjektiv } from '../lib/katalogEintrag';
 
@@ -160,6 +162,8 @@ function kameraDetail(cam: VenueCamera): Record<string, unknown> {
     if (conv) detail.converter = `${conv.manufacturer} ${conv.model} ×${conv.magnification}`;
   }
   if (cam.controlRoute) detail.controlRouteLine = [cam.controlRoute.via, cam.controlRoute.head, bridgeLine(cam.controlRoute.bridge)].filter(Boolean).join(' · ');
+  // Die Bedienung, die gilt — auch wenn an der Kamera keine eingetragen ist.
+  detail.drive = driveOf(cam, o?.camDef.type);
   detail.selected = s.selectedCameraId === cam.id;
   return detail;
 }
@@ -357,6 +361,41 @@ export const WERKZEUGE: Record<string, Werkzeug> = {
       return kurzeAntwort(cam, `framed ${framing} shot on ${p.label}${note}`);
     });
   },
+
+  // Angaben fuer die Auto-Regie. `auto` nimmt die eigene Angabe zurueck.
+  set_camera_operation: (a) => {
+    const cam = kamera(a.cameraId);
+    const patch: Partial<VenueCamera> = {};
+    if (a.drive !== undefined) {
+      const drive = DRIVES.find((d) => d === a.drive);
+      if (!drive && a.drive !== 'auto') throw new Fehler(`drive must be one of auto, ${DRIVES.join(', ')}`);
+      patch.drive = drive;
+    }
+    if (a.wireless !== undefined) {
+      if (typeof a.wireless !== 'boolean') throw new Fehler('wireless must be true or false');
+      patch.wireless = a.wireless || undefined;
+    }
+    if (Object.keys(patch).length === 0) throw new Fehler('nothing to change');
+    return schritt(() => {
+      stand().updateCamera(cam.id, patch);
+      const neu = stand().cameras.find((c) => c.id === cam.id) ?? cam;
+      return { text: `${neu.label}: ${driveOf(neu, optik(neu)?.camDef.type)}${neu.drive ? '' : ' (automatic)'}${neu.wireless ? ', radio camera' : ''}` };
+    });
+  },
+
+  set_role: (a) => {
+    const p = person(str(a.targetId, 'targetId'));
+    if (!p) throw new Fehler(`no person or object "${a.targetId}"`);
+    const role = SUBJECT_ROLES.find((r) => r === a.role);
+    if (!role && a.role !== 'auto') throw new Fehler(`role must be one of auto, ${SUBJECT_ROLES.join(', ')}`);
+    if (role && !canHaveRole(p)) throw new Fehler(`"${p.label}" is a ${p.objectType} and takes no role`);
+    return schritt(() => {
+      stand().updatePerson(p.id, { role });
+      return { text: `${p.label}: ${role ?? 'automatic'}` };
+    });
+  },
+
+  auto_director_scene: () => ({ text: JSON.stringify(regieSceneOf(stand(), new Date().toISOString()), null, 2) }),
 
   render_preview: async (a) => {
     const cam = kamera(a.cameraId);

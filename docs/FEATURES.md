@@ -345,6 +345,30 @@ One view answers *what does this camera see?* — **Camera view** in the 3D view
   MultiCam's own slot (`domains.cameras.cameraList`), so the Cable Planner
   does not need to know MultiCam's project format; it is rebuilt on every
   export and dropped on import.
+- **Auto director scene** (`*.regie.json`, format `avplan-regie` v1): what an
+  automatic director needs beyond the camera list, joined to it by camera id.
+  *File → Auto director scene* writes the file, *Send scene to the bridge* hands
+  it to the connected LZ Camera Bridge (it needs a version
+  with the auto director). Everything is derived from the plan; three
+  optional details refine it:
+  - *Camera → Auto director*: operation (remote, operator, fixed; automatic =
+    remote head or PTZ body is remote, a fixed mount is fixed, everything else has
+    an operator) and *Radio camera*.
+  - *Objects & persons → Role*: speaker, singer, choir, band, guitar, bass, drums,
+    percussion, keys, strings, brass, woodwind, conductor, DJ. An instrument without
+    an object of its own is a role on a person.
+  - *Room → Auto director zones*: rectangles drawn on the 2D plan — trigger zone,
+    never show, no rigs.
+
+  Cameras carry rig, operation, operator, head position, pan and tilt, the zoom range
+  with the engaged extender, the active sensor width (crop, converter and desqueeze
+  included, so it gives the angle of view shown in the planner) and the reach of the
+  rig: height range for rigs that change height during a show, the path of track,
+  slider and crane, arm length. People, instruments, audience areas and video walls
+  come with position, floor height, size, facing and whether they walk. What the plan
+  does not know stays out: closest focus (not in the lens catalog), the facing of a
+  person set to *auto*, the floor height on a stage without a height. Example with test
+  data: `src/__tests__/fixtures/avplan-regie-v1.example.json`.
 - Dockable panel system (FlexLayout): drag, split, tab, resize
 - Layout modes: Focus (single tab) and Grid (2D and 3D on the left; Multiview and Calculator stacked on the right). In Grid mode drag a module from the tab bar onto the layout to dock it somewhere else — also one that is already open
 - Customizable layout presets (save/load/delete)
@@ -354,7 +378,7 @@ One view answers *what does this camera see?* — **Camera view** in the 3D view
 ### Desktop App
 - Windows installer (NSIS) and portable build, macOS DMG and ZIP (Apple silicon and Intel) with Electron — downloads on the [releases page](https://github.com/larszu/lz-multicam-planner/releases/latest)
 - Native window controls, external links open in system browser
-- **Assistant connection (MCP, #218):** a local MCP server (Streamable HTTP, `http://127.0.0.1:4191/mcp`, random port if busy) with tools named after the work on set: `scene_outline` (indented outline, one summary line per element), `get_node`, `list_catalog`, `place_camera`, `move_camera`, `set_lens`, `aim_at` (alias `look_at`), `frame_shot`, `render_preview`, `render_top_view`, `undo`, `redo` (`get_scene` is an alias of `scene_outline`), plus `create_camera_model` (custom body; with `integratedLens` a PTZ's built-in lens in the same call) and `create_lens`, checked like the form (`src/lib/katalogEintrag.ts`); catalog entries are not part of plan undo. Off by default; bearer token, host check; write tools only with the second switch. The tools run in the renderer against the store (`src/mcp/werkzeuge.ts`), each change one undo step; *Copy client configuration* puts URL and token on the clipboard. No access data (library, AI keys, bridge) is offered
+- **Assistant connection (MCP, #218):** a local MCP server (Streamable HTTP, `http://127.0.0.1:4191/mcp`, random port if busy) with tools named after the work on set: `scene_outline` (indented outline, one summary line per element), `get_node`, `list_catalog`, `place_camera`, `move_camera`, `set_lens`, `aim_at` (alias `look_at`), `frame_shot`, `set_camera_operation` (remote, operator, fixed, radio camera), `set_role` (speaker, singer, instrument …), `auto_director_scene` (the scene as `avplan-regie` JSON), `render_preview`, `render_top_view`, `undo`, `redo` (`get_scene` is an alias of `scene_outline`), plus `create_camera_model` (custom body; with `integratedLens` a PTZ's built-in lens in the same call) and `create_lens`, checked like the form (`src/lib/katalogEintrag.ts`); catalog entries are not part of plan undo. Off by default; bearer token, host check; write tools only with the second switch. The tools run in the renderer against the store (`src/mcp/werkzeuge.ts`), each change one undo step; *Copy client configuration* puts URL and token on the clipboard. No access data (library, AI keys, bridge) is offered
 - App data stays in the `MultiCam Planner` folder (the product name before the
   rename to LZ Multicam Planner); `electron/main.cjs` pins it before first use
 - Header shows the Lars Zumpe Medienproduktion signet (inline, `--color-bc-logo`:

@@ -1,5 +1,5 @@
 import { create, type StateCreator } from 'zustand';
-import type { VenueCamera, Venue, ViewTab, EditMode, EditGroup, ReferencePerson, BackgroundPlan, Stage, ProjectFile, VenueTemplate, StageObjectType, Lens, Wall, Camera, Shot, Shotlist, RigTake, PtzPreset } from '../types';
+import type { VenueCamera, Venue, ViewTab, EditMode, EditGroup, ReferencePerson, BackgroundPlan, Stage, ProjectFile, VenueTemplate, StageObjectType, Lens, Wall, Camera, Shot, Shotlist, RigTake, PtzPreset, DirectorZone, DirectorZoneKind } from '../types';
 import { EDIT_GROUPS } from '../types';
 import { presetFromCamera, nextPresetNumber } from '../utils/ptzPresets';
 import { CAMERAS, CAMERA_COLORS } from '../data/cameras';
@@ -13,6 +13,7 @@ import { normalisePaint } from '../utils/paintState';
 import { normaliseControlPath } from '../utils/shadingCapability';
 import { normaliseControlRoute } from '../utils/steuerweg';
 import { normaliseFrameMask } from '../utils/rahmenmaske';
+import { normaliseCameraRegie, normaliseRole, zoneFromFrame } from '../utils/regieDaten';
 import { getLensAdapter } from '../data/lensAdapters';
 import { normaliseMatchGroup } from '../utils/paintRegistry';
 import {
@@ -156,6 +157,12 @@ export interface AppState {
   /** Mit Rahmen: die Flaeche fuellt das aufgezogene Rechteck (#248). */
   addSeatingBlock: (standing?: boolean, rahmen?: { minX: number; minY: number; maxX: number; maxY: number }) => void;
   /** Publikumsflaeche im 2D-Plan aufziehen. */
+  /** Zone fuer die Auto-Regie, die gerade im 2D-Plan aufgezogen wird. */
+  zoneZeichnen: DirectorZoneKind | null;
+  setZoneZeichnen: (v: DirectorZoneKind | null) => void;
+  addDirectorZone: (kind: DirectorZoneKind, rahmen: { minX: number; minY: number; maxX: number; maxY: number }) => void;
+  updateDirectorZone: (id: string, updates: Partial<DirectorZone>) => void;
+  removeDirectorZone: (id: string) => void;
   publikumZeichnen: 'seated' | 'standing' | null;
   setPublikumZeichnen: (v: 'seated' | 'standing' | null) => void;
   /** Ausschnitt fuer einen Teilplan im 2D-Plan aufziehen (#248). */
@@ -722,6 +729,18 @@ export const storeInit: StateCreator<AppState> = (set, get) => ({
     venue: { ...s.venue, seatingBlocks: (s.venue.seatingBlocks ?? []).filter((b) => b.id !== id) },
     projectVersion: s.projectVersion + 1,
   })),
+  addDirectorZone: (kind, rahmen) => set((s) => ({
+    venue: { ...s.venue, directorZones: [...(s.venue.directorZones ?? []), zoneFromFrame(kind, rahmen)] },
+    projectVersion: s.projectVersion + 1,
+  })),
+  updateDirectorZone: (id, updates) => set((s) => ({
+    venue: { ...s.venue, directorZones: (s.venue.directorZones ?? []).map((z) => (z.id === id ? { ...z, ...updates } : z)) },
+    projectVersion: s.projectVersion + 1,
+  })),
+  removeDirectorZone: (id) => set((s) => {
+    const rest = (s.venue.directorZones ?? []).filter((z) => z.id !== id);
+    return { venue: { ...s.venue, directorZones: rest.length > 0 ? rest : undefined }, projectVersion: s.projectVersion + 1 };
+  }),
   addVideoWall: () => set((s) => ({
     venue: { ...s.venue, videoWalls: [...(s.venue.videoWalls ?? []), neueVideowand(s.venue)] },
     projectVersion: s.projectVersion + 1,
@@ -1306,7 +1325,9 @@ export const storeInit: StateCreator<AppState> = (set, get) => ({
   planAusrichten: false,
   setPlanAusrichten: (v) => set({ planAusrichten: v }),
   publikumZeichnen: null,
-  setPublikumZeichnen: (v) => set({ publikumZeichnen: v }),
+  setPublikumZeichnen: (v) => set({ publikumZeichnen: v, ...(v ? { zoneZeichnen: null } : {}) }),
+  zoneZeichnen: null,
+  setZoneZeichnen: (v) => set({ zoneZeichnen: v, ...(v ? { publikumZeichnen: null } : {}) }),
   teilplanZeichnen: false,
   setTeilplanZeichnen: (v) => set({ teilplanZeichnen: v }),
   teilplanOeffnen: (t) => {
@@ -1679,6 +1700,7 @@ export const storeInit: StateCreator<AppState> = (set, get) => ({
       ...p,
       objectType: p.objectType ?? 'person',
       width: p.width ?? 0.5,
+      ...normaliseRole(p),
     })));
     // #198 — Dateien vor der Standardhoehe tragen an jeder Wand eine Hoehe.
     const wandHoehen = migrateWallHeights(project.walls ?? [], project.venue?.defaultWallHeightM);
@@ -1720,6 +1742,8 @@ export const storeInit: StateCreator<AppState> = (set, get) => ({
         ...normaliseControlPath(c),
         ...normaliseControlRoute(c),
         ...normaliseFrameMask(c),
+        // Auto-Regie: unbekannte Bedienung faellt weg, dann gilt die abgeleitete.
+        ...normaliseCameraRegie(c),
         lensAdapterId: getLensAdapter(c.lensAdapterId)?.id,
         // Bedarf 47 — die Abgleich-Gruppe. Ein leerer Name faellt weg statt
         // als `''` eine Gruppe zu bilden, in der jede Position ohne Gruppe
@@ -1845,7 +1869,8 @@ export const storeInit: StateCreator<AppState> = (set, get) => ({
     const standard = defaultWallHeight(get().venue);
     const importWalls = migrateWallHeights(r.walls, standard).walls;
     set((s) => ({
-      venue: { ...r.venue, defaultWallHeightM: standard },
+      // Die Regie-Zonen kennt der Austausch nicht; sie bleiben wie die Kameras.
+      venue: { ...r.venue, defaultWallHeightM: standard, directorZones: s.venue.directorZones },
       persons: r.persons,
       walls: importWalls,
       backgroundPlan: r.backgroundPlan,

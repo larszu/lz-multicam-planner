@@ -1,30 +1,35 @@
-// Publikumsflaechen und Videowaende im 2D-Plan: ziehen, drehen, Groesse
+// Publikumsflaechen, Videowaende und Regie-Zonen im 2D-Plan: ziehen, drehen, Groesse
 // aendern. Feinwerte stehen im Abschnitt „Raum" der Seitenleiste; hier nur,
 // was man mit der Maus besser macht als mit Zahlen.
 import { useEffect, useRef } from 'react';
 import { Group, Line, Rect, Text, Transformer } from 'react-konva';
 import type Konva from 'konva';
 import { sitzblockNormal, sitzblockPlaetze, videowandNormal, type VenueSeatingBlock, type VenueVideoWall } from '../../avplan/floorplan';
+import type { DirectorZone } from '../../types';
+import { ZONEN_FARBE } from '../../utils/regieDaten';
 import { useTranslation, format } from '../../i18n';
+import { zoneKindLabel } from '../../i18n/regie';
 
 // Bedeutungsfarben (siehe PALETTE in Venue2D): bleiben in beiden Themen gleich.
 const SITZEN = '#7c8db0';
 const STEHEN = '#b48a3c';
 const WAND = '#8b6cff';
 
-export type RaumAuswahl = { art: 'block' | 'wand'; id: string } | null;
+export type RaumAuswahl = { art: 'block' | 'wand' | 'zone'; id: string } | null;
 
 export default function RaumOverlay({
-  ppm, blocks, walls, locked, auswahl, onAuswahl, onBlock, onWand,
+  ppm, blocks, walls, zones, locked, auswahl, onAuswahl, onBlock, onWand, onZone,
 }: {
   ppm: number;
   blocks: VenueSeatingBlock[];
   walls: VenueVideoWall[];
+  zones: DirectorZone[];
   locked: boolean;
   auswahl: RaumAuswahl;
   onAuswahl: (a: RaumAuswahl) => void;
   onBlock: (id: string, patch: Partial<VenueSeatingBlock>) => void;
   onWand: (id: string, patch: Partial<VenueVideoWall>) => void;
+  onZone: (id: string, patch: Partial<DirectorZone>) => void;
 }) {
   const { t } = useTranslation();
   const knoten = useRef<Record<string, Konva.Group>>({});
@@ -36,7 +41,10 @@ export default function RaumOverlay({
     const node = auswahl && !locked ? knoten.current[auswahl.id] : null;
     tr.nodes(node ? [node] : []);
     tr.getLayer()?.batchDraw();
-  }, [auswahl, locked, blocks, walls]);
+  }, [auswahl, locked, blocks, walls, zones]);
+
+  const zone = auswahl?.art === 'zone' ? zones.find((z) => z.id === auswahl.id) : undefined;
+  const griffFarbe = zone ? ZONEN_FARBE[zone.kind] : auswahl?.art === 'wand' ? WAND : SITZEN;
 
   const waehle = (a: RaumAuswahl) => (e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
     e.cancelBubble = true;
@@ -140,16 +148,49 @@ export default function RaumOverlay({
           </Group>
         );
       })}
+      {zones.map((z) => {
+        const farbe = ZONEN_FARBE[z.kind];
+        const w = z.width * ppm;
+        const h = z.height * ppm;
+        const r1 = (v: number) => Math.round(v * 10) / 10;
+        return (
+          <Group
+            key={z.id}
+            ref={ref(z.id)}
+            x={z.x * ppm}
+            y={z.y * ppm}
+            draggable={!locked}
+            onClick={waehle({ art: 'zone', id: z.id })}
+            onTap={waehle({ art: 'zone', id: z.id })}
+            onDragEnd={(e) => onZone(z.id, { x: r1(e.target.x() / ppm), y: r1(e.target.y() / ppm) })}
+            onTransformEnd={(e) => {
+              const n = e.target;
+              const sx = n.scaleX();
+              const sy = n.scaleY();
+              n.scale({ x: 1, y: 1 });
+              onZone(z.id, {
+                x: r1(n.x() / ppm),
+                y: r1(n.y() / ppm),
+                width: Math.max(0.5, r1(z.width * sx)),
+                height: Math.max(0.5, r1(z.height * sy)),
+              });
+            }}
+          >
+            <Rect width={w} height={h} fill={farbe + '1a'} stroke={farbe} strokeWidth={auswahl?.id === z.id ? 2.5 : 1.5} dash={[4, 4]} />
+            <Text x={4} y={4} width={Math.max(40, w - 8)} text={z.label || zoneKindLabel(t, z.kind)} fontSize={11} fill={farbe} listening={false} />
+          </Group>
+        );
+      })}
       <Transformer
         ref={trRef}
-        rotateEnabled
+        rotateEnabled={!zone}
         rotationSnaps={[0, 45, 90, 135, 180, 225, 270, 315]}
         keepRatio={false}
         ignoreStroke
         anchorSize={8}
-        anchorStroke={auswahl?.art === 'wand' ? WAND : SITZEN}
+        anchorStroke={griffFarbe}
         anchorFill="#132040"
-        borderStroke={auswahl?.art === 'wand' ? WAND : SITZEN}
+        borderStroke={griffFarbe}
         enabledAnchors={auswahl?.art === 'wand' ? ['middle-left', 'middle-right'] : ['top-left', 'top-right', 'bottom-left', 'bottom-right', 'middle-left', 'middle-right', 'top-center', 'bottom-center']}
         boundBoxFunc={(alt, neu) => (neu.width < 8 || neu.height < 4 ? alt : neu)}
       />

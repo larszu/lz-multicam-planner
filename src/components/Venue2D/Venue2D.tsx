@@ -35,6 +35,8 @@ import { oeffnungStrecke, wandDicke } from '../../utils/wallOpenings';
 import { usePlanLaden } from '../../lib/usePlanLaden';
 import { teilplanAnlegen } from '../../lib/teilplanAnlegen';
 import EditGroupsBar from './EditGroupsBar';
+import { ZONEN_FARBE } from '../../utils/regieDaten';
+import { zoneKindLabel } from '../../i18n/regie';
 import RaumOverlay, { type RaumAuswahl } from './RaumOverlay';
 import { auswahlGroesse, blickVon, imRahmen, istAusgewaehlt, leereAuswahl, naechsterName, normalisiereBlick, rahmenAus, STUHL_BLICK_DEG, vereinige, type AuswahlArt } from '../../utils/auswahl';
 import { personDarstellung } from '../../utils/personGestalt';
@@ -138,9 +140,13 @@ export default function Venue2D() {
   const publikumZeichnen = useStore((s) => s.publikumZeichnen);
   const setPublikumZeichnen = useStore((s) => s.setPublikumZeichnen);
   const addSeatingBlock = useStore((s) => s.addSeatingBlock);
+  const zoneZeichnen = useStore((s) => s.zoneZeichnen);
+  const setZoneZeichnen = useStore((s) => s.setZoneZeichnen);
+  const addDirectorZone = useStore((s) => s.addDirectorZone);
+  const updateDirectorZone = useStore((s) => s.updateDirectorZone);
   const teilplanZeichnen = useStore((s) => s.teilplanZeichnen);
   const setTeilplanZeichnen = useStore((s) => s.setTeilplanZeichnen);
-  const rechteckModus = planBereichModus || !!publikumZeichnen || teilplanZeichnen;
+  const rechteckModus = planBereichModus || !!publikumZeichnen || !!zoneZeichnen || teilplanZeichnen;
   const { venue, setVenue, cameras: planCameras, selectedCameraId, selectCamera, moveCamera, updateCamera, removeCamera, duplicateCamera, showAllFov, showDof, pixelsPerMeter, persons, updatePerson, removePerson, duplicatePerson, updateStage, addStage, removeStage, updateSeatingBlock, updateVideoWall, backgroundPlan, setBackgroundPlan, walls, updateWall, addWall, removeWall, wallSnap, editGroups, avForeign, showForeign, auswahl, setAuswahl, auswahlUmschalten, positionenSetzen, dropPerson, showObjectLabels, auswahlAusrichten, auswahlVerteilen, auswahlGruppieren, gruppeAufheben } = useStore();
   // Live-Pose der Bridge liegt nur auf der Anzeige, der Plan bleibt.
   const cameras = useLiveCameras(planCameras);
@@ -211,6 +217,7 @@ export default function Venue2D() {
         setWallCursor(null);
         useStore.getState().setPlanAusrichten(false);
         useStore.getState().setPublikumZeichnen(null);
+        useStore.getState().setZoneZeichnen(null);
         useStore.getState().setTeilplanZeichnen(false);
       }
     };
@@ -570,6 +577,14 @@ export default function Venue2D() {
       void teilplanAnlegen(rahmen, `${venue.name} – ${t('venue.subplan.name', 'Room')}`);
       return;
     }
+    if (zoneZeichnen) {
+      setBereichJetzt(null);
+      // Ein Klick ohne Zug ist keine Zone; der Modus bleibt an.
+      if (leer) return;
+      addDirectorZone(zoneZeichnen, rahmen);
+      setZoneZeichnen(null);
+      return;
+    }
     if (publikumZeichnen) {
       // Ein Klick ohne Zug legt die Flaeche wie bisher vor die Buehne.
       addSeatingBlock(publikumZeichnen === 'standing', leer ? undefined : rahmen);
@@ -579,7 +594,7 @@ export default function Venue2D() {
     }
     setPlanVorschau({ ...(planVorschau ?? { waende: [], buehnen: [], raeume: [] }), bereich: leer ? undefined : rahmen });
     setPlanBereichModus(false);
-  }, [addSeatingBlock, bereichPunkt, bereichStart, publikumZeichnen, rechteckModus, planVorschau, setPlanBereichModus, setPlanVorschau, setPublikumZeichnen, setTeilplanZeichnen, t, teilplanZeichnen, venue.name]);
+  }, [addDirectorZone, addSeatingBlock, bereichPunkt, bereichStart, publikumZeichnen, rechteckModus, planVorschau, setPlanBereichModus, setPlanVorschau, setPublikumZeichnen, setTeilplanZeichnen, t, setZoneZeichnen, teilplanZeichnen, venue.name, zoneZeichnen]);
 
   const handleStageMouseMove = useCallback(() => {
     const point = getPointerWorldPoint();
@@ -932,6 +947,13 @@ export default function Venue2D() {
           onKnopf={() => setTeilplanZeichnen(false)}
         />
       )}
+      {zoneZeichnen && (
+        <ModusHinweis
+          text={format(t('regie.zone.drawHint', 'Drag a rectangle on the plan: {kind}.'), { kind: zoneKindLabel(t, zoneZeichnen) })}
+          knopf={t('venue.audienceDraw.cancel', 'Cancel')}
+          onKnopf={() => setZoneZeichnen(null)}
+        />
+      )}
       {publikumZeichnen && (
         <ModusHinweis
           text={t('venue.audienceDraw.hint', 'Drag a rectangle where the audience is. People are only generated inside drawn areas.')}
@@ -1126,11 +1148,13 @@ export default function Venue2D() {
           ppm={ppm}
           blocks={venue.seatingBlocks ?? []}
           walls={venue.videoWalls ?? []}
+          zones={venue.directorZones ?? []}
           locked={lockRoom || drawingWall || calibActive || rechteckModus}
           auswahl={raumAuswahl}
           onAuswahl={(a) => { setRaumAuswahl(a); if (a) setSelectedStageId(null); }}
           onBlock={updateSeatingBlock}
           onWand={updateVideoWall}
+          onZone={updateDirectorZone}
         />
         {abdeckung && publikum && (
           <CoverageOverlay blocks={publikum} report={abdeckung} mode={coverageMode} ppm={ppm} />
@@ -1247,7 +1271,7 @@ export default function Venue2D() {
             y={Math.min(bereichStart.y, bereichJetzt.y) * ppm}
             width={Math.abs(bereichJetzt.x - bereichStart.x) * ppm}
             height={Math.abs(bereichJetzt.y - bereichStart.y) * ppm}
-            stroke={publikumZeichnen ? '#a855f7' : teilplanZeichnen ? '#22c55e' : '#38bdf8'}
+            stroke={zoneZeichnen ? ZONEN_FARBE[zoneZeichnen] : publikumZeichnen ? '#a855f7' : teilplanZeichnen ? '#22c55e' : '#38bdf8'}
             fill={publikumZeichnen ? '#a855f722' : undefined}
             dash={[8, 6]}
             strokeWidth={1.5}

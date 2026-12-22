@@ -7,6 +7,7 @@ import type { Stage, Venue } from '../types';
 import { stageTopZ } from './stageBody';
 import { showLichtAus } from './showRig';
 import { ledAusDatei } from './ledWand';
+import { zonesFromFile } from './regieDaten';
 import { himmelAusDatei } from './tageslicht';
 import { fixierteAnsichtenAusDatei } from './ansicht3d';
 import { audienceSeats, type AudienceInput } from './view3dScene';
@@ -24,6 +25,7 @@ export function venueAusDatei(roh: Venue, stages: Stage[]): Venue {
   delete basis.showLight;
   delete basis.sky;
   delete basis.views3d;
+  delete basis.directorZones;
   const raum = raumAus(roh);
   const v: Venue = { ...(basis as unknown as Venue), stages, ...raum, ...(raum.videoWalls ? { videoWalls: raum.videoWalls.map(ledAusDatei) } : {}) };
   if (typeof roh.ledProcessorMaxPx !== 'number' || !(roh.ledProcessorMaxPx > 0)) delete v.ledProcessorMaxPx;
@@ -31,6 +33,8 @@ export function venueAusDatei(roh: Venue, stages: Stage[]): Venue {
   if (roh.showLight && typeof roh.showLight === 'object') v.showLight = showLichtAus(roh.showLight);
   const sky = himmelAusDatei(roh.sky);
   if (sky) v.sky = sky;
+  const zones = zonesFromFile(roh.directorZones);
+  if (zones) v.directorZones = zones;
   const views3d = fixierteAnsichtenAusDatei(roh.views3d);
   if (views3d) v.views3d = views3d;
   return v;
