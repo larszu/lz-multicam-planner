@@ -6,6 +6,7 @@ import { create } from 'zustand';
 import type { VenueCamera } from '../types';
 import { loadJSON, saveJSON } from '../utils/storage';
 import { POLL_MS, applyLive, atemAlsBus, posesToAsk, type Tally, bussesFromMixer, cameraIdForNumber, inputForCamera, isVirtualMixer, mixerInputs, parseBridgeMessage, type AtemStand, type LiveOptik, type LivePose, type MixerBus } from '../utils/bridgeLive';
+import type { RegieSceneFile } from '../utils/regieExport';
 import { getCameraById, getEffectiveSensor } from '../data/cameras';
 import { getLensById } from '../data/lenses';
 import { useStore } from './useStore';
@@ -212,6 +213,14 @@ export function verbinden() {
 }
 
 const sock = (): WebSocket | null => (ws && ws.readyState === WebSocket.OPEN ? ws : null);
+
+/** Die Szene an die Auto-Regie der Bridge. `false`, wenn keine Verbindung steht. */
+export function sendRegieScene(plan: RegieSceneFile): boolean {
+  const s = sock();
+  if (!s) return false;
+  s.send(JSON.stringify({ type: 'regieImport', plan }));
+  return true;
+}
 
 /** Einzelstand in die Liste; Typ, Name und Verbindung aus der Liste bleiben. */
 function einpflegen(liste: MixerBus[], neu: MixerBus[]): MixerBus[] {

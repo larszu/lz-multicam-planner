@@ -400,7 +400,12 @@ export function mergeOwnPersonFields(
     ...projected,
     persons: projected.persons.map((p) => {
       const o = mine.get(p.id);
-      return o?.locked !== undefined ? { ...p, locked: o.locked } : p;
+      if (!o) return p;
+      return {
+        ...p,
+        ...(o.locked !== undefined ? { locked: o.locked } : {}),
+        ...(o.role ? { role: o.role } : {}),
+      };
     }),
   };
 }

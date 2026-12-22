@@ -4,7 +4,8 @@ import { FiCamera, FiBox, FiSliders, FiSave, FiUpload, FiDownload, FiX, FiCheck,
 import { gruppenLage } from '../../utils/anordnen';
 import { history, useHistoryState } from '../../store/history';
 import { toVenueExchange, parseVenueExchange } from '../../utils/venueExchange';
-import { cameraListOf, buildAvPlanExport } from '../../store/avplanExport';
+import { cameraListOf, buildAvPlanExport, regieSceneOf } from '../../store/avplanExport';
+import { sendRegieScene, useBridgeLive } from '../../store/bridgeLive';
 import { parseAvPlan } from '../../utils/avplan';
 import { lichtplanAusText } from '../../utils/foreignView';
 import { useRef, useCallback, useState, useEffect, useMemo, lazy, Suspense } from 'react';
@@ -222,6 +223,26 @@ export default function Header({
     URL.revokeObjectURL(url);
   }, []);
 
+  // Szene fuer die Auto-Regie: als Datei oder direkt an die verbundene Bridge.
+  const bridgeVerbunden = useBridgeLive((s) => s.status === 'connected');
+  const [regieGesendet, setRegieGesendet] = useState('');
+  const handleExportRegie = useCallback(() => {
+    const s = useStore.getState();
+    const blob = new Blob([JSON.stringify(regieSceneOf(s, new Date().toISOString()), null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${s.venue.name.replace(/[^a-zA-Z0-9_-]/g, '_')}.regie.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }, []);
+  const handleSendRegie = () => {
+    const ok = sendRegieScene(regieSceneOf(useStore.getState(), new Date().toISOString()));
+    setRegieGesendet(ok
+      ? format(t('header.regieSend.sent', 'Sent at {time}'), { time: new Date().toLocaleTimeString() })
+      : t('header.regieSend.failed', 'Not sent: no connection to the bridge'));
+  };
+
   // ── Gesamtprojekt (.avplan): verlustfrei. MultiCam bearbeitet den cameras-
   // Slot nativ und reicht lighting/cabling 1:1 durch.
   const handleExportAvplan = useCallback(() => {
@@ -438,6 +459,26 @@ export default function Header({
               <MenuHeading>{t('header.exchange.cableSection', 'Cable Planner')}</MenuHeading>
               <MenuItem icon={<FiCamera size={13} />} onClick={() => { close(); handleExportCameras(); }}>
                 {t('header.camerasExport', 'Export cameras → Cable Planner')}
+              </MenuItem>
+
+              <MenuHeading>{t('header.exchange.regieSection', 'LZ Camera Bridge')}</MenuHeading>
+              <MenuItem
+                icon={<FiDownload size={13} />}
+                onClick={() => { close(); handleExportRegie(); }}
+                note={t('header.regieExport.note', 'Cameras, people, stages and zones as .regie.json')}
+              >
+                {t('header.regieExport', 'Auto director scene')}
+              </MenuItem>
+              {/* Bleibt offen: die zweite Zeile meldet, ob es hinausging. */}
+              <MenuItem
+                icon={<FiZap size={13} />}
+                disabled={!bridgeVerbunden}
+                onClick={handleSendRegie}
+                note={bridgeVerbunden
+                  ? regieGesendet || t('header.regieSend.note', 'Straight to the connected bridge')
+                  : t('header.regieSend.off', 'Connect first: Settings → Bridge & mixer')}
+              >
+                {t('header.regieSend', 'Send scene to the bridge')}
               </MenuItem>
 
               <MenuHeading>{t('header.exchange.lightSection', 'Light Planner')}</MenuHeading>

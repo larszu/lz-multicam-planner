@@ -21,6 +21,7 @@ import { bridge } from './de/bridge';
 import { optikSteuerweg } from './de/optikSteuerweg';
 import { handy } from './de/handy';
 import { ki } from './de/ki';
+import { regie } from './de/regie';
 
 export const de: Record<string, string> = {
   ...sidebar,
@@ -42,4 +43,5 @@ export const de: Record<string, string> = {
   ...optikSteuerweg,
   ...handy,
   ...ki,
+  ...regie,
 };

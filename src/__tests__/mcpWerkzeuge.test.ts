@@ -36,7 +36,14 @@ describe('MCP-Werkzeuge nach Arbeitsschritten (#218)', () => {
     expect(TOOL_SPECS.map((s) => s.name).sort()).toEqual(Object.keys(WERKZEUGE).sort());
     expect(ALIASES).toEqual(ALIASE);
     expect(TOOL_SPECS.filter((s) => s.write).map((s) => s.name).sort())
-      .toEqual(['aim_at', 'create_camera_model', 'create_lens', 'frame_shot', 'move_camera', 'place_camera', 'redo', 'set_lens', 'undo']);
+      .toEqual(['aim_at', 'create_camera_model', 'create_lens', 'frame_shot', 'move_camera', 'place_camera', 'redo', 'set_camera_operation', 'set_lens', 'set_role', 'undo']);
+  });
+
+  it('Rollen und Bedienung stehen im Server wie im Planer', async () => {
+    const { SUBJECT_ROLES, DRIVES } = await import('../utils/regieDaten');
+    const werte = (feld: string) => [...(new RegExp(`${feld}: z\\.enum\\(\\[([^\\]]*)\\]`).exec(specSrc)?.[1] ?? '').matchAll(/'([^']+)'/g)].map((m) => m[1]);
+    expect(werte('role')).toEqual(['auto', ...SUBJECT_ROLES]);
+    expect(werte('drive')).toEqual(['auto', ...DRIVES]);
   });
 
   it('kein Werkzeug fuehrt Zugangsdaten', () => {
@@ -91,6 +98,34 @@ describe('MCP-Werkzeuge nach Arbeitsschritten (#218)', () => {
     expect(n.kind).toBe('camera');
     expect(n.fovDeg.horizontal).toBeGreaterThan(0);
     expect((await werkzeugAusfuehren('get_node', { id: 'nope' })).isError).toBe(true);
+  });
+
+  it('Angaben fuer die Auto-Regie: setzen, zuruecknehmen, als Szene ausgeben', async () => {
+    const { useStore, history, werkzeugAusfuehren } = await frisch();
+    useStore.getState().addCamera();
+    useStore.getState().addPerson(3, 3);
+    useStore.getState().addStageObject('chair', 5, 5);
+    vi.advanceTimersByTime(1000);
+    const [p, stuhl] = useStore.getState().persons;
+
+    const r = await werkzeugAusfuehren('set_camera_operation', { cameraId: 'CAM 1', drive: 'remote', wireless: true });
+    expect(r.text).toBe('CAM 1: remote, radio camera');
+    expect((await werkzeugAusfuehren('set_role', { targetId: p.id, role: 'brass' })).isError).toBeFalsy();
+    const szene = JSON.parse((await werkzeugAusfuehren('auto_director_scene', {})).text);
+    expect(szene).toMatchObject({ kind: 'avplan-regie', formatVersion: 1, cameras: [{ drive: 'remote', wireless: true }], subjects: [{ id: p.id, kind: 'brass' }] });
+
+    history.undo();
+    expect(useStore.getState().persons[0].role).toBeUndefined();
+    expect(useStore.getState().cameras[0].drive).toBe('remote');
+    expect((await werkzeugAusfuehren('set_camera_operation', { cameraId: 'CAM 1', drive: 'auto', wireless: false })).text).toMatch(/\(automatic\)$/);
+    expect(useStore.getState().cameras[0].wireless).toBeUndefined();
+
+    for (const args of [{ targetId: p.id, role: 'juggler' }, { targetId: p.id }, { targetId: stuhl.id, role: 'drums' }]) {
+      expect((await werkzeugAusfuehren('set_role', args)).isError).toBe(true);
+    }
+    for (const args of [{ drive: 'robot' }, { wireless: 'yes' }, {}]) {
+      expect((await werkzeugAusfuehren('set_camera_operation', { cameraId: 'CAM 1', ...args })).isError).toBe(true);
+    }
   });
 
   it('Fehler kommen als Antwort zurueck, nicht als Absturz', async () => {

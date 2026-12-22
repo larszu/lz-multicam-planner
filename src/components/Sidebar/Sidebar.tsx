@@ -31,7 +31,7 @@ import {
 } from '../../utils/cameraCardExtras';
 import { FiPlus, FiTrash2, FiCopy, FiChevronDown, FiChevronUp, FiEye, FiEyeOff, FiUpload, FiUser, FiMap, FiMaximize2, FiLock, FiUnlock, FiStar, FiEdit2, FiRotateCcw, FiHome, FiImage, FiColumns, FiUsers, FiVideo, FiTarget, FiClipboard, FiCamera } from 'react-icons/fi';
 import { useState, useRef, useCallback, useEffect, useMemo } from 'react';
-import type { StageObjectType, Camera, CameraMountType, TravelShape, VenueCamera, WallFit, WallPattern } from '../../types';
+import type { StageObjectType, Camera, CameraDrive, CameraMountType, SubjectRole, TravelShape, VenueCamera, WallFit, WallPattern } from '../../types';
 
 import { rigsForType, trackSectionPlan } from '../../data/rigs';
 import { clampHeight, clampTrack, DEFAULT_SWING_DEG, rigLimits, travelShapes } from '../../utils/rigLimits';
@@ -74,6 +74,8 @@ import { planAblage, planAccept } from '../../avplan/floorplan';
 import { usePlanLaden } from '../../lib/usePlanLaden';
 import { useTranslation, format } from '../../i18n';
 import { mountTypeLabel } from '../../i18n/mount';
+import { driveLabel, roleLabel } from '../../i18n/regie';
+import { canHaveRole, derivedDrive, driveOf, DRIVES, SUBJECT_ROLES } from '../../utils/regieDaten';
 import { foreignFixturesFrom } from '../../utils/foreignView';
 import { gegenlichtFuer } from '../../utils/gegenlicht';
 import { vFovForHFov } from '../../utils/view3dScene';
@@ -1642,6 +1644,31 @@ function CameraCard({
           })()}
 
 
+          </Group>
+
+          <Group
+            id="director"
+            title={t('regie.group', 'Auto director')}
+            defaultOpen={false}
+            summary={[driveLabel(t, driveOf(cam, camDef?.type)), cam.wireless ? t('regie.wireless', 'Radio camera') : ''].filter(Boolean).join(' · ')}
+          >
+            <FieldRow label={t('regie.drive', 'Operation')} htmlFor={`drive-${cam.id}`}>
+              <select
+                id={`drive-${cam.id}`}
+                className="w-full border border-bc-border bg-bc-panel-raised text-xs text-bc-text-bright"
+                style={{ padding: '4px 6px' }}
+                value={cam.drive ?? ''}
+                title={t('regie.drive.title', 'Who moves this camera: the bridge drives remote cameras, an operator gets spoken cues, a fixed one is only cut to.')}
+                onChange={(e) => updateCamera(cam.id, { drive: (e.target.value || undefined) as CameraDrive | undefined })}
+              >
+                <option value="">{format(t('regie.auto', 'Automatic: {value}'), { value: driveLabel(t, derivedDrive(cam, camDef?.type)) })}</option>
+                {DRIVES.map((d) => <option key={d} value={d}>{driveLabel(t, d)}</option>)}
+              </select>
+            </FieldRow>
+            <label className="flex cursor-pointer items-center gap-2 text-[11px] text-bc-text" title={t('regie.wireless.title', 'No cable: the position in the plan is only where it starts.')}>
+              <input type="checkbox" className="accent-bc-accent" checked={!!cam.wireless} onChange={(e) => updateCamera(cam.id, { wireless: e.target.checked || undefined })} />
+              {t('regie.wireless', 'Radio camera')}
+            </label>
           </Group>
 
           {/* Ergebnis der Optik — Anzeige, keine Bedienung. Standardmaessig zu,
@@ -3257,6 +3284,18 @@ export default function Sidebar() {
                       </label>
                     );
                   })()}
+                  {canHaveRole(p) && (
+                    <select
+                      className="bg-bc-panel border border-bc-border px-1 py-0.5 text-bc-text-bright text-[10px]"
+                      value={p.role ?? ''}
+                      aria-label={format(t('regie.role.aria', 'Role of {name}'), { name: p.label })}
+                      title={t('regie.role.title', 'Role for the auto director. Instruments that have no object of their own are a role on a person.')}
+                      onChange={(e) => updatePerson(p.id, { role: (e.target.value || undefined) as SubjectRole | undefined })}
+                    >
+                      <option value="">{t('regie.role.auto', 'Role: auto')}</option>
+                      {SUBJECT_ROLES.map((r) => <option key={r} value={r}>{roleLabel(t, r)}</option>)}
+                    </select>
+                  )}
                   {stuehle.length > 0 && (
                     <select
                       className="bg-bc-panel border border-bc-border px-1 py-0.5 text-bc-text-bright text-[10px]"

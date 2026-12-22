@@ -1,0 +1,356 @@
+{
+  "kind": "avplan-regie",
+  "formatVersion": 1,
+  "app": "multicam-planner",
+  "appVersion": "4.17.0",
+  "exportedAt": "2026-12-22T12:00:00.000Z",
+  "projectId": "beispiel-konzert",
+  "cameras": [
+    {
+      "id": "cam-1",
+      "label": "CAM 1",
+      "mount": "tripod",
+      "drive": "operator",
+      "operator": "Operator A",
+      "x": 10,
+      "y": 20,
+      "z": 1.6,
+      "pan": -90,
+      "tilt": 0,
+      "focalMinMm": 15.2,
+      "focalMaxMm": 274,
+      "sensorWidthMm": 9.6
+    },
+    {
+      "id": "cam-2",
+      "label": "CAM 2",
+      "mount": "fixed",
+      "drive": "remote",
+      "x": 4.5,
+      "y": 7.5,
+      "z": 2.4,
+      "pan": -30,
+      "tilt": -4,
+      "focalMinMm": 28,
+      "focalMaxMm": 135,
+      "sensorWidthMm": 36
+    },
+    {
+      "id": "cam-3",
+      "label": "CAM 3",
+      "mount": "dolly",
+      "drive": "operator",
+      "x": 12,
+      "y": 9,
+      "z": 1.2,
+      "pan": -90,
+      "tilt": 0,
+      "focalMinMm": 7.6,
+      "focalMaxMm": 137,
+      "sensorWidthMm": 9.6,
+      "envelope": {
+        "zMin": 0.4,
+        "zMax": 1.9,
+        "path": [
+          {
+            "x": 6,
+            "y": 9
+          },
+          {
+            "x": 14,
+            "y": 9
+          }
+        ]
+      }
+    },
+    {
+      "id": "cam-4",
+      "label": "CAM 4",
+      "mount": "jib",
+      "drive": "operator",
+      "x": 17,
+      "y": 10,
+      "z": 3,
+      "pan": -140,
+      "tilt": 0,
+      "focalMinMm": 7.6,
+      "focalMaxMm": 137,
+      "sensorWidthMm": 9.6,
+      "envelope": {
+        "zMin": 0.3,
+        "zMax": 6,
+        "path": [
+          {
+            "x": 16.13,
+            "y": 14.92
+          },
+          {
+            "x": 15.85,
+            "y": 13.65
+          },
+          {
+            "x": 15.91,
+            "y": 12.35
+          },
+          {
+            "x": 16.3,
+            "y": 11.1
+          },
+          {
+            "x": 17,
+            "y": 10
+          },
+          {
+            "x": 17.96,
+            "y": 9.12
+          },
+          {
+            "x": 19.12,
+            "y": 8.52
+          },
+          {
+            "x": 20.39,
+            "y": 8.23
+          },
+          {
+            "x": 21.7,
+            "y": 8.29
+          }
+        ],
+        "armM": 5
+      }
+    },
+    {
+      "id": "cam-5",
+      "label": "CAM 5",
+      "mount": "handheld",
+      "drive": "operator",
+      "wireless": true,
+      "x": 6,
+      "y": 8,
+      "z": 1.6,
+      "pan": -60,
+      "tilt": 0,
+      "focalMinMm": 7.6,
+      "focalMaxMm": 137,
+      "sensorWidthMm": 9.6,
+      "envelope": {
+        "zMin": 1,
+        "zMax": 1.9
+      }
+    },
+    {
+      "id": "cam-6",
+      "label": "CAM 6",
+      "mount": "pedestal",
+      "drive": "remote",
+      "x": 13,
+      "y": 16,
+      "z": 1.6,
+      "pan": -90,
+      "tilt": 0,
+      "focalMinMm": 7.6,
+      "focalMaxMm": 137,
+      "sensorWidthMm": 9.6,
+      "envelope": {
+        "zMin": 0.6,
+        "zMax": 1.8
+      }
+    },
+    {
+      "id": "cam-7",
+      "label": "CAM 7",
+      "mount": "fixed",
+      "drive": "static",
+      "x": 10,
+      "y": 23,
+      "z": 4,
+      "pan": -90,
+      "tilt": -8
+    }
+  ],
+  "subjects": [
+    {
+      "id": "person-1",
+      "label": "Lead",
+      "kind": "singer",
+      "x": 10,
+      "y": 5,
+      "floorZ": 1,
+      "heightM": 1.8,
+      "widthM": 0.5,
+      "mobile": true
+    },
+    {
+      "id": "person-2",
+      "label": "Guitar",
+      "kind": "guitar",
+      "x": 7,
+      "y": 4.5,
+      "floorZ": 1,
+      "heightM": 1.8,
+      "widthM": 0.8,
+      "facingDeg": 90
+    },
+    {
+      "id": "person-3",
+      "label": "Bass",
+      "kind": "bass",
+      "x": 13,
+      "y": 4.5,
+      "floorZ": 1,
+      "heightM": 1.8,
+      "widthM": 0.5,
+      "facingDeg": 90
+    },
+    {
+      "id": "person-4",
+      "label": "Drums",
+      "kind": "drums",
+      "x": 10,
+      "y": 2.5,
+      "floorZ": 1,
+      "heightM": 1.2,
+      "widthM": 1.5
+    },
+    {
+      "id": "person-5",
+      "label": "Host",
+      "kind": "speaker",
+      "x": 10,
+      "y": 13,
+      "heightM": 1.8,
+      "widthM": 0.5
+    },
+    {
+      "id": "person-6",
+      "label": "Lectern",
+      "kind": "lectern",
+      "x": 6,
+      "y": 5,
+      "floorZ": 1,
+      "heightM": 1.2,
+      "widthM": 0.7
+    },
+    {
+      "id": "person-8",
+      "label": "Visitor",
+      "kind": "person",
+      "x": 3,
+      "y": 20,
+      "floorZ": 0,
+      "heightM": 1.8,
+      "widthM": 0.5
+    },
+    {
+      "id": "seat-1",
+      "label": "Stalls",
+      "kind": "audience",
+      "x": 10,
+      "y": 14,
+      "widthM": 14,
+      "facingDeg": 270
+    },
+    {
+      "id": "wall-1",
+      "label": "Screen",
+      "kind": "screen",
+      "x": 10,
+      "y": 1.2,
+      "floorZ": 2,
+      "heightM": 3.4,
+      "widthM": 6,
+      "facingDeg": 90
+    }
+  ],
+  "stages": [
+    {
+      "id": "stage-1",
+      "label": "Main stage",
+      "x": 4,
+      "y": 1,
+      "w": 12,
+      "h": 6,
+      "elevationM": 1
+    },
+    {
+      "id": "stage-2",
+      "label": "B-Stage",
+      "x": 8,
+      "y": 12,
+      "w": 4,
+      "h": 3
+    }
+  ],
+  "zones": [
+    {
+      "id": "zone-1",
+      "label": "Lectern",
+      "kind": "trigger",
+      "polygon": [
+        {
+          "x": 5,
+          "y": 4
+        },
+        {
+          "x": 7,
+          "y": 4
+        },
+        {
+          "x": 7,
+          "y": 6
+        },
+        {
+          "x": 5,
+          "y": 6
+        }
+      ]
+    },
+    {
+      "id": "zone-2",
+      "label": "Backstage",
+      "kind": "noShow",
+      "polygon": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 4,
+          "y": 0
+        },
+        {
+          "x": 4,
+          "y": 6
+        },
+        {
+          "x": 0,
+          "y": 6
+        }
+      ]
+    },
+    {
+      "id": "zone-3",
+      "label": "No rigs 3",
+      "kind": "keepOut",
+      "polygon": [
+        {
+          "x": 16,
+          "y": 8
+        },
+        {
+          "x": 19,
+          "y": 8
+        },
+        {
+          "x": 19,
+          "y": 14
+        },
+        {
+          "x": 16,
+          "y": 14
+        }
+      ]
+    }
+  ]
+}

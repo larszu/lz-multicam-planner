@@ -9,7 +9,7 @@
 //
 // Das Bild wird auf Planpixel zugeschnitten, also ohne Verlust; Maßstab und
 // alles, was im Ausschnitt liegt (Wände, Bühnen, Publikum, Videowände,
-// Personen), kommen mit. Kameras nicht — die plant man je Raum neu.
+// Regie-Zonen, Personen), kommen mit. Kameras nicht — die plant man je Raum neu.
 import type { BackgroundPlan, ReferencePerson, Venue, Wall } from '../types';
 
 export interface Rahmen {
@@ -79,6 +79,7 @@ export function teilplanAus(q: TeilplanQuelle, r: Rahmen, z: TeilplanZuschnitt, 
       stages: v.stages.filter((s) => drin(s.x + s.width / 2, s.y + s.height / 2)).map((s) => ({ ...s, x: s.x + dx, y: s.y + dy })),
       ...(v.seatingBlocks ? { seatingBlocks: v.seatingBlocks.filter((b) => drin(b.x, b.y)).map((b) => ({ ...b, x: b.x + dx, y: b.y + dy })) } : {}),
       ...(v.videoWalls ? { videoWalls: v.videoWalls.filter((w) => drin(w.x, w.y)).map((w) => ({ ...w, x: w.x + dx, y: w.y + dy })) } : {}),
+      ...(v.directorZones ? { directorZones: v.directorZones.filter((z) => drin(z.x + z.width / 2, z.y + z.height / 2)).map((z) => ({ ...z, x: z.x + dx, y: z.y + dy })) } : {}),
     },
     walls: q.walls
       .filter((w) => drin((w.x1 + w.x2) / 2, (w.y1 + w.y2) / 2))

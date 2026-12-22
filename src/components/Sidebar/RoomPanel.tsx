@@ -9,6 +9,9 @@ import { FiPlus, FiTrash2 } from 'react-icons/fi';
 import { useStore } from '../../store/useStore';
 import { useTranslation, format } from '../../i18n';
 import { Zahl } from './fields';
+import { zoneKindLabel, zoneKindHint } from '../../i18n/regie';
+import { ZONE_KINDS } from '../../utils/regieDaten';
+import type { DirectorZoneKind } from '../../types';
 import { LedLeinwand, LedWandFelder } from './LedWandFelder';
 import { RAUM_BOEDEN, RAUM_WAENDE, sitzblockNormal, sitzblockPlaetze, videowandNormal, type RaumBoden, type RaumWand, type VenueSeatingBlock } from '../../avplan/floorplan';
 
@@ -34,6 +37,15 @@ export default function RoomPanel() {
   const addVideoWall = useStore((s) => s.addVideoWall);
   const updateVideoWall = useStore((s) => s.updateVideoWall);
   const removeVideoWall = useStore((s) => s.removeVideoWall);
+  const zoneZeichnen = useStore((s) => s.zoneZeichnen);
+  const setZoneZeichnen = useStore((s) => s.setZoneZeichnen);
+  const updateDirectorZone = useStore((s) => s.updateDirectorZone);
+  const removeDirectorZone = useStore((s) => s.removeDirectorZone);
+  const zones = venue.directorZones ?? [];
+  const zoneAufziehen = (kind: DirectorZoneKind) => {
+    if (zoneZeichnen !== kind) setActiveTab('2d');
+    setZoneZeichnen(zoneZeichnen === kind ? null : kind);
+  };
   const blocks = venue.seatingBlocks ?? [];
   const walls = venue.videoWalls ?? [];
 
@@ -209,6 +221,53 @@ export default function RoomPanel() {
       <button onClick={() => addVideoWall()} className="flex items-center gap-1 px-2 py-1 bg-bc-accent/20 text-bc-accent text-xs hover:bg-bc-accent/30 w-full justify-center">
         <FiPlus size={12} /> {t('room.addVideoWall', 'Video wall')}
       </button>
+
+      {/* Auto-Regie: braucht nur, wer die Szene an die Bridge gibt. */}
+      <details>
+        <summary className="cursor-pointer text-[13px] font-semibold text-bc-text-bright" style={{ padding: '4px 0' }}>
+          {t('regie.zones', 'Auto director zones')}{zones.length > 0 ? ` (${zones.length})` : ''}
+        </summary>
+        <div className="space-y-2 pt-1">
+          <p className="text-[11px] text-bc-muted">{t('regie.zones.hint', 'Optional — areas the auto director of the LZ Camera Bridge takes into account.')}</p>
+          {zones.map((z) => (
+            <div key={z.id} className="flex items-center gap-2 border border-bc-border bg-bc-dark p-2">
+              <input
+                className="min-w-0 flex-1 bg-transparent text-xs font-semibold text-bc-text-bright outline-none"
+                value={z.label}
+                placeholder={zoneKindLabel(t, z.kind)}
+                aria-label={t('room.name', 'Name')}
+                onChange={(e) => updateDirectorZone(z.id, { label: e.target.value })}
+              />
+              <select
+                className="border border-bc-border bg-bc-panel-raised px-1 py-0.5 text-[11px] text-bc-text-bright"
+                value={z.kind}
+                title={zoneKindHint(t, z.kind)}
+                aria-label={t('regie.zone.kind', 'Kind of zone')}
+                onChange={(e) => updateDirectorZone(z.id, { kind: e.target.value as DirectorZoneKind })}
+              >
+                {ZONE_KINDS.map((k) => <option key={k} value={k}>{zoneKindLabel(t, k)}</option>)}
+              </select>
+              <button onClick={() => removeDirectorZone(z.id)} style={{ padding: '4px' }} className="hover:text-bc-red-text" title={t('room.remove', 'Remove')} aria-label={t('room.remove', 'Remove')}>
+                <FiTrash2 size={12} />
+              </button>
+            </div>
+          ))}
+          <div className="grid grid-cols-1 gap-1">
+            {ZONE_KINDS.map((k) => (
+              <button
+                key={k}
+                type="button"
+                aria-pressed={zoneZeichnen === k}
+                onClick={() => zoneAufziehen(k)}
+                title={zoneKindHint(t, k)}
+                className={`flex items-center justify-center gap-1 px-2 py-1 text-xs ${zoneZeichnen === k ? 'bg-bc-accent text-bc-accent-text' : 'bg-bc-accent/20 text-bc-accent hover:bg-bc-accent/30'}`}
+              >
+                <FiPlus size={12} /> {zoneKindLabel(t, k)}
+              </button>
+            ))}
+          </div>
+        </div>
+      </details>
     </div>
   );
 }

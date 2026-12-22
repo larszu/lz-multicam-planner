@@ -13,6 +13,7 @@ import type { ProjectFile } from '../types';
 import { getCameraById } from '../data/cameras';
 import { getLensById } from '../data/lenses';
 import { toCameraList, type CameraListExchange } from '../utils/cameraExport';
+import { toRegieScene, type RegieSceneFile } from '../utils/regieExport';
 import { toVenueExchange } from '../utils/venueExchange';
 import { makeAvPlan, type AvPlan } from '../utils/avplan';
 import { pickProjectLibrary } from '../utils/projectLibrary';
@@ -39,6 +40,16 @@ export function cameraListOf(s: Stand, exportedAt: string): CameraListExchange {
     (id) => getCameraById(id, s.customCameras),
     { appVersion: APP_VERSION, exportedAt, projectId: s.projectId },
     (id) => getLensById(id, s.customLenses),
+  );
+}
+
+/** Die Szene fuer die Auto-Regie (`avplan-regie`), fuer Datei, Bridge und MCP dieselbe. */
+export function regieSceneOf(s: Stand, exportedAt: string): RegieSceneFile {
+  return toRegieScene(
+    s,
+    (id) => getCameraById(id, s.customCameras),
+    (id) => getLensById(id, s.customLenses),
+    { appVersion: APP_VERSION, exportedAt, projectId: s.projectId },
   );
 }
 
