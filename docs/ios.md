@@ -65,29 +65,17 @@ simulator, starts the app on an iPhone and an iPad, and uploads screenshots and
 the console. The console must carry the `[lzm-ios] … WebGL2 ja` line from
 `src/native/ios.ts` — a screenshot on its own could also be the launch image.
 
-## Signing and TestFlight: what Lars needs
+## Signing and TestFlight
 
-This costs money and is therefore Lars' decision. Recommendation: TestFlight.
+The app is signed with an Apple Distribution certificate and distributed through
+TestFlight as "LZ Multicam Planner" (`de.zumpelars.multicamplanner`, one build for iPhone and iPad). It is not in
+the App Store.
 
-1. **Apple Developer Program** (99 USD a year, developer.apple.com/programs).
-   One membership covers all of the apps below.
-2. **Team ID** (10 characters, under Membership). Pick the team in Xcode under
-   Signing & Capabilities; for CI it goes into the repo as the secret
-   `APPLE_TEAM_ID`.
-3. **App ID** `de.zumpelars.multicamplanner` and the app "LZ Multicam Planner"
-   in App Store Connect (platform iOS, one build for iPhone and iPad).
-4. **Signing in CI.** An App Store Connect API key (Users and Access →
-   Integrations → Team Keys, role "App Manager") is the least upkeep: Xcode then
-   signs by itself (`-allowProvisioningUpdates` with
-   `-authenticationKeyPath/-ID/-IssuerID`), and nobody maintains certificates by
-   hand. Secrets: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (the .p8 file,
-   base64), `APPLE_TEAM_ID`.
-5. **Upload** with `xcodebuild archive`, then `-exportArchive` (method App Store
-   Connect, destination upload). Then invite the testers in TestFlight.
-
-The upload workflow is not built, because without an account and secrets there
-is nothing to check. Steps 4 and 5 are therefore untested. With the secrets it
-can follow the pattern of `release.yml`, triggered by an `ios-v*` tag.
+A new build is made on the Mac, not in CI, so this repo holds no secrets for it.
+The script lives in the private repo `larszu/lz-regeln` under `werkzeuge/ios`:
+`release.sh lz-multicam-planner` builds from a fresh clone of `main`, takes the version from
+the latest `v*` tag, checks signature, version and web content of the package
+and only then uploads it. A TestFlight build expires after 90 days.
 
 Also needed before the App Store: privacy details (camera, local network; no data
 is collected), screenshots from real devices and a support URL.
