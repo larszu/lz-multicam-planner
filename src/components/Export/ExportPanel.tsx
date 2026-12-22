@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { kontrastText } from '../../utils/color';
 import { projektMerken } from '../../store/projectSave';
-import { useStore, APP_VERSION } from '../../store/useStore';
+import { useStore, APP_VERSION, gibBrennweiteZurueck, leiheBrennweite } from '../../store/useStore';
 import { getCameraById, getEffectiveSensor, getAdapterInfo } from '../../data/cameras';
 import { getLensById } from '../../data/lenses';
 import { computeFov, computeDof, personHeightInFrame } from '../../utils/fov';
@@ -101,7 +101,7 @@ export default function ExportPanel() {
     const needFocalChange = opts?.focalOverride !== undefined && opts.focalOverride !== originalFocal;
 
     if (needSelectionChange) useStore.getState().selectCamera(targetCam.id);
-    if (needFocalChange) useStore.getState().updateCamera(targetCam.id, { focalLength });
+    if (needFocalChange) leiheBrennweite(targetCam.id, focalLength);
     // Kamera-IDs gibt es in jedem Projekt: weder lesen noch zuruecksetzen, wenn es gewechselt hat.
     const nochDa = projektMerken();
     if (needSelectionChange || needFocalChange) await waitForPaint(250);
@@ -623,7 +623,7 @@ export default function ExportPanel() {
 
     if (!nochDa()) return { ok: false, grund: 'image' };
     // ── Restore overrides ──
-    if (needFocalChange) useStore.getState().updateCamera(targetCam.id, { focalLength: originalFocal });
+    if (needFocalChange) gibBrennweiteZurueck();
     if (needSelectionChange) useStore.getState().selectCamera(originalSelected);
     return geschrieben ? { ok: true, fehlend } : { ok: false, grund: 'image' };
   }, [cameras, venue, capture2DCanvas, capture3DCanvas, waitForPaint, t]);
@@ -696,6 +696,8 @@ export default function ExportPanel() {
         bericht.push({ label: v ? `${jobs[i].cam.label} (${v})` : jobs[i].cam.label, ergebnis });
       }
     } finally {
+      // Nach einem Abbruch mittendrin steht sie noch.
+      gibBrennweiteZurueck();
       // Restore original selection (renderOne handles per-camera restore but final
       // cleanup ensures we land on whatever was selected before the batch).
       if (nochDa()) {

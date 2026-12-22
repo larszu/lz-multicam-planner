@@ -68,6 +68,31 @@ export function defaultProjectFileName(project: { venue: { name: string } }): st
   return `${project.venue.name.replace(/[^a-zA-Z0-9_-]/g, '_')}.mcplan`;
 }
 
+/** Der Weit/Tele-Export stellt eine Kamera kurz um, weil er die Ansichten abbildet. */
+let geliehen: { epoche: number; id: string; focalLength: number } | null = null;
+
+export function leiheBrennweite(id: string, focalLength: number): void {
+  const s = useStore.getState();
+  const cam = s.cameras.find((c) => c.id === id);
+  if (!cam) return;
+  geliehen = { epoche: s.projectEpoch, id, focalLength: cam.focalLength };
+  s.updateCamera(id, { focalLength });
+}
+
+export function gibBrennweiteZurueck(): void {
+  const g = geliehen;
+  geliehen = null;
+  const s = useStore.getState();
+  if (g && g.epoche === s.projectEpoch) s.updateCamera(g.id, { focalLength: g.focalLength });
+}
+
+/** Die Kameras, wie sie eingestellt sind. Wer mitten im Export sichert, legte sonst die geliehene Brennweite ab. */
+function ohneLeihe(cameras: VenueCamera[]): VenueCamera[] {
+  const g = geliehen;
+  if (!g || g.epoche !== useStore.getState().projectEpoch) return cameras;
+  return cameras.map((c) => (c.id === g.id ? { ...c, focalLength: g.focalLength } : c));
+}
+
 export function buildProjectFile(s: {
   projectVersion: number;
   savedRevision?: number;
@@ -94,7 +119,7 @@ export function buildProjectFile(s: {
     ...(s.projectId ? { projectId: s.projectId } : {}),
     savedAt: new Date().toISOString(),
     venue: s.venue,
-    cameras: s.cameras,
+    cameras: ohneLeihe(s.cameras),
     persons: s.persons,
     walls: s.walls ?? [],
     backgroundPlan: s.backgroundPlan,

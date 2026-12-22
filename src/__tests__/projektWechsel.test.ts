@@ -5,7 +5,7 @@
 // ───────────────────────────────────────────────────────────────────────────
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { beiProjektwechsel, projektMerken } from '../store/projectSave';
-import { buildProjectFile, useStore } from '../store/useStore';
+import { buildProjectFile, gibBrennweiteZurueck, leiheBrennweite, useStore } from '../store/useStore';
 import type { ProjectFile } from '../types';
 
 const s = () => useStore.getState();
@@ -56,5 +56,24 @@ describe('Neue Ids', () => {
     s().addCamera();
     const ids = s().cameras.map((k) => k.id);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+describe('Die Brennweite, die sich der Weit/Tele-Export leiht', () => {
+  it('steht nie in dem, was gesichert wird, und trifft kein anderes Projekt', () => {
+    s().addCamera();
+    const { id, focalLength } = s().cameras[0];
+    const gesichert = () => buildProjectFile(s()).cameras[0].focalLength;
+    leiheBrennweite(id, focalLength + 11);
+    expect([s().cameras[0].focalLength, gesichert()]).toEqual([focalLength + 11, focalLength]);
+    gibBrennweiteZurueck();
+    expect([s().cameras[0].focalLength, gesichert()]).toEqual([focalLength, focalLength]);
+
+    leiheBrennweite(id, focalLength + 11);
+    const b = buildProjectFile(s());
+    s().applyProjectFile({ ...b, cameras: [{ ...b.cameras[0], focalLength: focalLength + 5 }] });
+    expect(gesichert()).toBe(focalLength + 5);
+    gibBrennweiteZurueck();
+    expect(s().cameras[0].focalLength).toBe(focalLength + 5);
   });
 });
