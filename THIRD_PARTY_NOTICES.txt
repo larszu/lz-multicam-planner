@@ -82,7 +82,7 @@ COMPONENTS / BESTANDTEILE (212)
 - ee-first 1.1.1 · MIT · https://www.npmjs.com/package/ee-first
 - electron-updater 6.8.11 · MIT · https://www.npmjs.com/package/electron-updater
 - builder-util-runtime 9.7.0 · MIT · https://www.npmjs.com/package/builder-util-runtime
-- semver 7.7.4 · ISC · https://www.npmjs.com/package/semver
+- semver 7.8.6 · ISC · https://www.npmjs.com/package/semver
 - encodeurl 2.0.1 · MIT · https://www.npmjs.com/package/encodeurl
 - endianness 8.0.2 · MIT · https://www.npmjs.com/package/endianness
 - es-define-property 1.0.1 · MIT · https://www.npmjs.com/package/es-define-property
@@ -113,7 +113,7 @@ COMPONENTS / BESTANDTEILE (212)
 - has-symbols 1.1.0 · MIT · https://www.npmjs.com/package/has-symbols
 - hasown 2.0.4 · MIT · https://www.npmjs.com/package/hasown
 - hls.js 1.6.16 · Apache-2.0 · https://www.npmjs.com/package/hls.js
-- hono 4.13.16 · MIT · https://www.npmjs.com/package/hono
+- hono 4.13.28 · MIT · https://www.npmjs.com/package/hono
 - http-errors 2.0.1 · MIT · https://www.npmjs.com/package/http-errors
 - iconv-lite 0.7.3 · MIT · https://www.npmjs.com/package/iconv-lite
 - ieee754 1.2.1 · BSD-3-Clause · https://www.npmjs.com/package/ieee754
@@ -3129,7 +3129,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
------ semver 7.7.4, isexe 2.0.0, once 1.4.0, which 2.0.2, wrappy 1.0.2 -----
+----- semver 7.8.6, isexe 2.0.0, once 1.4.0, which 2.0.2, wrappy 1.0.2 -----
 
 The ISC License
 
@@ -3724,7 +3724,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
------ hono 4.13.16 -----
+----- hono 4.13.28 -----
 
 MIT License
 
