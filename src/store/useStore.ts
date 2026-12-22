@@ -469,7 +469,12 @@ export interface Blick3D {
 export const BLICK3D_START: Blick3D = { preset: 'perspective', frei: 'perspective', ansicht: {} };
 
 let nextId = 1;
+/** Eine Nummer hinter allen, die im Plan schon stehen. Hier geprueft und nicht
+ *  dort, wo Kameras hineinkommen: Datei und Zusammenfuehren bringen ihre
+ *  Ids mit, und ein Weg, der den Zaehler vergisst, vergaebe eine davon neu. */
 function uid(prefix = 'cam'): string {
+  const { cameras, walls } = useStore.getState();
+  nextId = Math.max(nextId, maxIdSuffix([...cameras, ...walls].map((e) => e.id)) + 1);
   return `${prefix}-${nextId++}`;
 }
 
@@ -605,7 +610,9 @@ function stageUid(): string {
 }
 
 let personId = 1;
+/** Wie `uid`: auch Personen kommen mit eigener Id herein (Zusammenfuehren). */
 function personUid(): string {
+  personId = Math.max(personId, maxIdSuffix(useStore.getState().persons.map((p) => p.id)) + 1);
   return `person-${personId++}`;
 }
 
@@ -1523,10 +1530,12 @@ export const storeInit: StateCreator<AppState> = (set, get) => ({
     const tmpl = customTemplates.find((t) => t.id === templateId)
       ?? TEMPLATES.find((t) => t.id === templateId);
     if (!tmpl) return;
+    // Die bisherigen Kameras gehen, ihre Nummern werden frei: Shots und Presets
+    // haengen an der Id und finden CAM 1 so in der Vorlage wieder.
     nextId = 1;
     stageId = 1;
     personId = 1;
-    const cams: VenueCamera[] = tmpl.cameras.map((c) => ({ ...c, id: uid(), useSpeedbooster: c.useSpeedbooster ?? false }));
+    const cams: VenueCamera[] = tmpl.cameras.map((c) => ({ ...c, id: `cam-${nextId++}`, useSpeedbooster: c.useSpeedbooster ?? false }));
     set((s) => ({
       venue: structuredClone(tmpl.venue),
       cameras: cams,

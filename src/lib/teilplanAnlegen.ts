@@ -1,4 +1,5 @@
 // Teilplan anlegen: Planbild zuschneiden und als neues Projekt oeffnen (#248).
+import { projektMerken } from '../store/projectSave';
 import { useStore } from '../store/useStore';
 import { teilplanAus, teilplanZuschnitt, type Rahmen } from '../utils/teilplan';
 
@@ -11,14 +12,16 @@ function bildLaden(src: string): Promise<HTMLImageElement> {
   });
 }
 
-/** false, wenn der Rahmen das Planbild nicht trifft. */
+/** false, wenn der Rahmen das Planbild nicht trifft oder inzwischen ein anderes Projekt offen ist. */
 export async function teilplanAnlegen(r: Rahmen, name: string): Promise<boolean> {
   const s = useStore.getState();
   const plan = s.backgroundPlan;
   if (!plan) return false;
   const z = teilplanZuschnitt(plan, r);
   if (!z) return false;
+  const nochDa = projektMerken();
   const img = await bildLaden(plan.dataUrl);
+  if (!nochDa()) return false;
   const c = document.createElement('canvas');
   c.width = z.px.breite;
   c.height = z.px.hoehe;

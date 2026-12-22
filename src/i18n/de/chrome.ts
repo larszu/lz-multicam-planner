@@ -79,6 +79,7 @@ export const chrome: Record<string, string> = {
   'project.stand.revision': 'Revision {rev}',
   'project.stand.revisionAt': 'Revision {rev} · gespeichert {when}',
   'project.stand.savedAt': 'Gespeichert {when}',
+  'project.discarded': 'Verworfen: Inzwischen ist ein anderes Projekt geöffnet.',
   'project.stand.withChanges': '{stand} + ungespeicherte Änderungen',
   'status.cameras': '{count} Kameras',
   'status.people': '{count} Personen & Objekte',

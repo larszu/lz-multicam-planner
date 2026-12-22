@@ -17,6 +17,7 @@ import {
 import { useRehearsal } from './useRehearsal';
 import { useMixerFollow } from '../../store/bridgeLive';
 import { MAX_CUE_SECONDS, MIN_CUE_SECONDS, cueSeconds, formatClock } from '../../utils/rehearsal';
+import { beiProjektwechsel, projektMerken } from '../../store/projectSave';
 import { useStore } from '../../store/useStore';
 import { captureCurrentShot } from '../../utils/captureShot';
 import {
@@ -110,6 +111,7 @@ export default function ShotlistPanel() {
     playingRef.current = false;
     cancelRef.current?.();
   }, []);
+  useEffect(() => beiProjektwechsel(stopPlayback), [stopPlayback]);
 
   const flash = useCallback((msg: string) => {
     setHint(msg);
@@ -520,8 +522,9 @@ export default function ShotlistPanel() {
                         const f = e.target.files?.[0];
                         e.target.value = '';
                         if (!f || !list) return;
+                        const nochDa = projektMerken();
                         const url = await storyboardBildAusDatei(f);
-                        if (url) updateShot(list.id, shot.id, { storyboardBild: url });
+                        if (url && nochDa()) updateShot(list.id, shot.id, { storyboardBild: url });
                       }}
                     />
                   </label>

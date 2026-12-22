@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { kontrastText } from '../../utils/color';
+import { projektMerken } from '../../store/projectSave';
 import { useStore, APP_VERSION } from '../../store/useStore';
 import { getCameraById, getEffectiveSensor, getAdapterInfo } from '../../data/cameras';
 import { getLensById } from '../../data/lenses';
@@ -101,7 +102,10 @@ export default function ExportPanel() {
 
     if (needSelectionChange) useStore.getState().selectCamera(targetCam.id);
     if (needFocalChange) useStore.getState().updateCamera(targetCam.id, { focalLength });
+    // Kamera-IDs gibt es in jedem Projekt: weder lesen noch zuruecksetzen, wenn es gewechselt hat.
+    const nochDa = projektMerken();
     if (needSelectionChange || needFocalChange) await waitForPaint(250);
+    if (!nochDa()) return { ok: false, grund: 'image' };
 
     // ── Layout constants ──
     const EW = 1920;
@@ -617,6 +621,7 @@ export default function ExportPanel() {
       }, 'image/png');
     });
 
+    if (!nochDa()) return { ok: false, grund: 'image' };
     // ── Restore overrides ──
     if (needFocalChange) useStore.getState().updateCamera(targetCam.id, { focalLength: originalFocal });
     if (needSelectionChange) useStore.getState().selectCamera(originalSelected);
@@ -636,6 +641,7 @@ export default function ExportPanel() {
     }
 
     setExporting(true);
+    const nochDa = projektMerken();
 
     // Nie geoeffnete 3D-Ansicht: einmal kurz zeigen, damit die Szene entsteht.
     const registry = getExportRegistry();
@@ -680,7 +686,7 @@ export default function ExportPanel() {
 
     const bericht: ExportEintrag[] = [];
     try {
-      for (let i = 0; i < jobs.length; i++) {
+      for (let i = 0; i < jobs.length && nochDa(); i++) {
         setExportProgress({ current: i + 1, total: jobs.length });
         const ergebnis = await renderOne(jobs[i].cam, {
           focalOverride: jobs[i].focalOverride,
@@ -692,13 +698,16 @@ export default function ExportPanel() {
     } finally {
       // Restore original selection (renderOne handles per-camera restore but final
       // cleanup ensures we land on whatever was selected before the batch).
-      useStore.getState().selectCamera(originalSelected);
-      if (wantsWideTele) useStore.setState({ projectVersion: versionBefore });
+      if (nochDa()) {
+        useStore.getState().selectCamera(originalSelected);
+        if (wantsWideTele) useStore.setState({ projectVersion: versionBefore });
+      }
       hide3D?.();
       frei3D();
       setExporting(false);
       setExportProgress({ current: 0, total: 0 });
     }
+    if (!nochDa()) return;
     const meldung = exportBericht(bericht, t);
     if (meldung) alert(`${t('preview.export.report.title', 'Export incomplete')}\n\n${meldung}`);
   }, [renderOne, waitForPaint, t]);
