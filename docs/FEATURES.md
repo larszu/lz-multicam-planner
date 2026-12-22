@@ -479,9 +479,9 @@ npm run dist:win
 npm run dist:mac
 ```
 
-App icons come from `build/icon.svg` and `build/favicon.svg`;
-`node scripts/gen-icon.mjs` renders `build/icon.png`, `build/icon.ico` and the
-web icons in `public/` (needs `npm install --no-save sharp png-to-ico`).
+App icons and favicons come from the icon family in `larszu/lz-icons`
+(product key `lz-multicam-planner`); the files in `build/` and `public/` are
+copies from there and are not generated in this repo.
 
 A GitHub Actions workflow (`.github/workflows/release.yml`) builds the Windows,
 macOS and Linux artifacts for every `v*` tag, checks the update manifests
