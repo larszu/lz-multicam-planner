@@ -55,7 +55,8 @@ In Xcode pick target `App`, a simulator or a connected device, then Run. For you
 own device choose the team under Signing & Capabilities. With a free Apple account
 that works for your own devices only, and the app then runs for a few days.
 
-The app icon and the launch image come from `public/favicon.svg`:
+The app icon and the launch image come from `public/favicon.svg`, which is the
+product icon from `larszu/lz-icons` (key `lz-multicam-planner`):
 `npm run ios:bilder` (needs `rsvg-convert`, `brew install librsvg`). Only needed
 when the mark or the brand colour changes; the images are in the repo.
 
