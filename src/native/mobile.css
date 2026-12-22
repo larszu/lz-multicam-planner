@@ -17,6 +17,18 @@ html.lzm-ios #root {
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
 }
+/* GEMESSEN am 2026-12-22 im Simulator (iPhone 18 Pro, 402x874): Die
+   Anwendung sitzt in einem `h-screen`, und das sind `100vh` — die VOLLE
+   Hoehe, also auch der Streifen, den die Polsterung oben gerade freigeraeumt
+   hat. Alles rutschte um 59 px nach unten, und die Statuszeile lag unter dem
+   Homebalken. Abgeschnitten war sie nicht, sie war ausserhalb des Bildes.
+
+   Das Kind von `#root` nimmt darum die Hoehe des GEPOLSTERTEN Rahmens. `> *`
+   statt der Tailwind-Klasse, weil die Regel dann auch noch gilt, wenn jemand
+   dort spaeter `h-dvh` schreibt. */
+html.lzm-ios #root > * {
+  height: 100%;
+}
 
 /* ── Kein Gummiband, keine Lupe ───────────────────────────────────────────
    Die App ist kein Dokument: Zieht jemand den Plan über den Rand hinaus und
@@ -79,9 +91,13 @@ html.lzm-ios[data-idiom='phone'] .bc-topbar::-webkit-scrollbar,
 html.lzm-ios[data-idiom='phone'] .bc-tabbar::-webkit-scrollbar {
   display: none;
 }
-html.lzm-ios[data-idiom='phone'] .bc-topbar > * {
-  flex: none;
-}
+/* `flex: none` auf die Kinder der Kopfleiste gehoert hier NICHT hin. Es
+   stand hier und hat genau den Defekt wieder aufgemacht, gegen den index.css
+   unter 820 px schon schreibt: `.bc-menubar` hoerte damit auf zu schrumpfen,
+   wuchs aus der Leiste heraus und legte sich ueber ihre Nachbarn. Im
+   Schwesterprojekt light-planner nachgemessen (402 px): Menueleiste 229 px
+   in einer 129 px breiten Spalte, zwei Menuetitel unter dem Umschalter. Was
+   an der Breite haengt, gehoert in die Breiten-Abfrage in index.css. */
 
 /* ── Was WKWebView nicht kann ─────────────────────────────────────────────
    Element-Vollbild gibt es auf dem iPhone nicht, und die App IST Vollbild.
