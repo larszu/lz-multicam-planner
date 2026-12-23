@@ -1,6 +1,28 @@
 /** DE-Overrides: Sidebar, CustomCameraForm, Calculator, CalculationBreakdown,
  *  Plan-Erkennung. Keys: sidebar.*, plan.* */
 export const sidebar: Record<string, string> = {
+  'blocking.title': "Live-Blocking / Komposition",
+  'blocking.intro': "Aktuellen Bildausschnitt erfassen und danach Personen oder Kameras im Plan verschieben. Zugewiesene Motive haben Vorrang. Nur Einstellungen mit sichtbarem Kopf werden erfasst.",
+  'blocking.subject': "Ersatzmotiv",
+  'blocking.assignedOnly': "Nur zugewiesene Motive",
+  'blocking.capture': "Referenz erfassen",
+  'blocking.reset': "Löschen",
+  'blocking.empty': "Kein sichtbares zugewiesenes Motiv. Motiv wählen und zuerst ins Bild nehmen.",
+  'blocking.missingCamera': "Kamera entfernt",
+  'blocking.missingSubject': "Motiv entfernt",
+  'blocking.missingOptics': "Optik nicht verfügbar",
+  'blocking.out': "Kopf außerhalb des Ausgabebilds",
+  'blocking.composition': "Kopfposition verändert",
+  'blocking.size': "Einstellungsgröße verändert",
+  'blocking.ok': "Innerhalb der Referenztoleranz",
+  'blocking.before': "Referenz",
+  'blocking.now': "Aktuell",
+  'blocking.proposal': "Optischer Vorschlag",
+  'blocking.fixed': "Fixierte Kamera: kein Änderungsvorschlag.",
+  'blocking.values': "Pan {pan}° · Tilt {tilt}° · {focal} mm",
+  'blocking.noSolution': "Kein passender optischer Vorschlag an dieser Position. Manuell prüfen.",
+  'blocking.limit': "Referenz nur für diese Sitzung. Geometrie, keine Gesichtserkennung, Sichtverdeckung oder mechanische Freigabe. Keine Kamerafahrt oder Planänderung wird ausgelöst; Vorschläge manuell prüfen.",
+
   // Bedarfe 59/60/61 — Rigging, Comms und Kit je Position.
   'sidebar.rigging.title': 'Rigging & Comms',
   'sidebar.rigging.openCount': '{n} offen',

@@ -68,6 +68,7 @@ import {
 import { CustomCameraForm } from './CustomCameraForm';
 import { kameraMitOptikAnlegen } from '../../lib/katalogEintrag';
 import RoomPanel from './RoomPanel';
+import LiveBlockingPanel from './LiveBlockingPanel';
 import { CalculationBreakdown } from './CalculationBreakdown';
 import PlanErkennungPanel from './PlanErkennungPanel';
 import { planAblage, planAccept } from '../../avplan/floorplan';
@@ -2648,6 +2649,7 @@ export default function Sidebar() {
     // Breite kommt vom Container in App.tsx (fluid); hier nur noch fuellen —
     // ein zweites `w-80` haette die Spalte bei 320 px festgenagelt.
     <div className="w-full bg-bc-panel border-r border-bc-border h-full flex flex-col overflow-y-auto">
+      <LiveBlockingPanel />
       {/* Venue settings */}
       <div className={`border-b border-bc-border/60 ${venueOpen ? 'bg-bc-hover-soft' : ''}`}>
         <AccordionHeader
