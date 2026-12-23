@@ -29,6 +29,7 @@ import {
 } from 'react-icons/fi';
 import { FingerNavigation, kneifFaktor } from '../../lib/fingerNavigation';
 import { useGeteilt } from '../../lib/useGeteilt';
+import { beiProjektwechsel } from '../../store/projectSave';
 import { useStore } from '../../store/useStore';
 import { getCameraById, getEffectiveSensor, getAdapterInfo } from '../../data/cameras';
 import { getLensById } from '../../data/lenses';
@@ -127,6 +128,7 @@ export default function Kamerablick({ kopf }: KamerablickProps) {
   const [shotHint, setShotHint] = useState<string | null>(null);
   const transitionCancel = useRef<(() => void) | null>(null);
   useEffect(() => () => { transitionCancel.current?.(); }, []);
+  useEffect(() => beiProjektwechsel(() => transitionCancel.current?.()), []);
 
   const [imageTick, setImageTick] = useState(0);
   const [look, setLook] = useKameraLook(KAMERABLICK_LOOK_KEY);

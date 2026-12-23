@@ -52,6 +52,7 @@ describe('Katalog-Integritaet', () => {
 
 describe('Belege', () => {
   it('nennt nur https-Adressen', () => {
+    expect(RIGS.filter((r) => r.manufacturerUrl)).toHaveLength(18);
     for (const r of RIGS) if (r.manufacturerUrl) expect(r.manufacturerUrl, r.id).toMatch(/^https:\/\/\S+$/);
   });
 
@@ -61,16 +62,28 @@ describe('Belege', () => {
 
   it('legt das Objektiv nie unter die Kopfaufnahme laut Datenblatt', () => {
     const mitBlatt = RIGS.filter((r) => r.plateHeightM);
-    expect(mitBlatt.map((r) => r.id).sort()).toEqual(['fisher-10', 'fisher-11', 'ped-sachtler-combi', 'ped-vinten-osprey']);
+    expect(mitBlatt.map((r) => r.id).sort()).toEqual(['ped-sachtler-combi', 'ped-vinten-osprey']);
     for (const r of mitBlatt) {
       expect(r.minHeightM, r.id).toBeGreaterThanOrEqual(r.plateHeightM!.min);
       expect(r.maxHeightM, r.id).toBeGreaterThanOrEqual(r.plateHeightM!.max);
     }
   });
 
-  it('führt die Traglasten der Pedestals aus dem Datenblatt', () => {
-    expect(getRigById('ped-vinten-osprey')!.payloadKg).toBe(75);
-    expect(getRigById('ped-sachtler-combi')!.payloadKg).toBe(40);
+  it('unterscheidet Kameragewicht von Kopf-, Hubarm-, Rollen- und Gesamtlast', () => {
+    for (const id of ['ped-vinten-osprey', 'ped-sachtler-combi', 'fisher-10', 'fisher-11', 'scorpio-45', 'dana-dolly', 'techno-15', 'supertechno-15']) {
+      const rig = getRigById(id)!;
+      expect(rig.payloadKg, id).toBeUndefined();
+      expect(rig.payloadDocumented, id).toBeUndefined();
+      expect(rigLimits({ mountType: rig.type, rigId: id }).payloadKg, id).toBeUndefined();
+    }
+    for (const rig of RIGS) {
+      const limits = rigLimits({ mountType: rig.type, rigId: rig.id });
+      if (rig.payloadDocumented) {
+        expect(rig.manufacturerUrl, rig.id).toBeDefined();
+        expect(rig.payloadKg, rig.id).toBeGreaterThan(0);
+        expect(limits.payloadKg, rig.id).toBe(rig.payloadKg);
+      } else expect(limits.payloadKg, rig.id).toBeUndefined();
+    }
   });
 
   it('nennt bei Technocranes das Kameragewicht, nicht die Traglast der Nase samt Kopf', () => {
@@ -116,11 +129,11 @@ describe('Jimmy Jib Triangle', () => {
     expect(long.maxHeightM).toBeGreaterThan(short.maxHeightM);
   });
 
-  it('senkt die Nutzlast beim 40-ft-Ausleger ab', () => {
-    // Kopf hoechstens 45 lb; der 40-ft-Arm ist mit 25 lb gerechnet.
-    expect(getRigById('jimmyjib-triangle-40ft')!.payloadKg!).toBeLessThan(
-      getRigById('jimmyjib-triangle-30ft')!.payloadKg!,
-    );
+  it('leitet aus der Beispielkamera oder Remote-Kopf-Last keine Nutzlast ab', () => {
+    for (const jib of jibs) {
+      expect(jib.payloadKg, jib.id).toBeUndefined();
+      expect(jib.payloadDocumented, jib.id).toBeUndefined();
+    }
   });
 });
 
@@ -131,11 +144,13 @@ describe('Technocrane', () => {
     for (const c of cranes) expect(c.telescopeM!).toBeGreaterThan(0);
   });
 
-  it('bildet die Datenblattwerte des Techno 22 ab', () => {
-    const t22 = getRigById('techno-22') as CameraRig;
-    expect(t22.maxHeightM).toBeCloseTo(24 * FT, 2);   // 24' Objektivhoehe
-    expect(t22.telescopeM).toBeCloseTo(15.5 * FT, 2); // 15'6" Teleskopweg
-    expect(t22.armLengthM).toBeCloseTo(27.08 * FT, 2); // 27'1" Arm
+  it('bildet die 2026-Zeichnungen ab: vorderer Arm, normale Objektivhöhe, Teleskopweg', () => {
+    const expected = { 'techno-22': [6.7, 6.33, 4.72], 'supertechno-30': [9.2, 9.56, 6.87], 'supertechno-50': [15.1, 14.77, 11.3], 'supertechno-75': [22.86, 22.65, 19.1] };
+    for (const [id, values] of Object.entries(expected)) {
+      const rig = getRigById(id)!;
+      expect([rig.maxHeightM, rig.armLengthM, rig.telescopeM], id).toEqual(values);
+      expect(rig.payloadDocumented, id).toBe(true);
+    }
   });
 
   it('steigt in Höhe und Teleskopweg mit der Baugröße', () => {
@@ -192,7 +207,7 @@ describe('rigLimits — Rangfolge der Quellen', () => {
   it('übernimmt die Maße des gewählten Rigs', () => {
     const l = rigLimits({ mountType: 'technocrane', rigId: 'supertechno-75' });
     expect(l.rig?.id).toBe('supertechno-75');
-    expect(l.maxHeightM).toBeCloseTo(80 * FT, 1);
+    expect(l.maxHeightM).toBe(22.86); // 2026-Zeichnung, unterschlagene Kamera
     expect(l.telescopeM!).toBeGreaterThan(10);
   });
 

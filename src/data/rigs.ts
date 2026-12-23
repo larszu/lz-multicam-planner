@@ -1,7 +1,7 @@
 // Katalog konkreter Kamera-Rigs (Montagen).
 //
 // `CameraMountType` ist die KATEGORIE (bestimmt Bewegungsprofil und generelles
-// Verhalten). Ein Rig hier ist ein KONKRETES Geraet mit echten Maßen — genau
+// Verhalten). Ein Rig hier ist ein geometrisches Planungsmodell (konkretes Geraet oder Bauform) — genau
 // das, was ein 12-ft-Jimmy-Jib von einem 30-ft-Jimmy-Jib unterscheidet.
 //
 // Aufbau analog zu CAMERAS / LENSES: fester Katalog, per `VenueCamera.rigId`
@@ -13,15 +13,11 @@
 // im `notes`-Feld als Schaetzung markiert, damit niemand sie fuer eine
 // Herstellerangabe haelt.
 //
-// BELEGE (Recherche 22.12.2026): `manufacturerUrl` steht nur dort, wo das
-// Blatt am genannten Tag abrufbar war und die Werte des Eintrags daran
-// geprueft sind — bevorzugt der Hersteller, sonst ein Verleiher oder Haendler,
-// der das Geraet mit Maßen fuehrt. Ohne Eintrag heisst: kein Blatt gefunden.
-//
-// ZWEI HOEHEN. Datenblaetter von Pedestals und Dollies nennen die Hoehe der
-// KOPFAUFNAHME, der Plan braucht die Hoehe des OBJEKTIVS. Darum steht die
-// Datenblatt-Angabe getrennt in `plateHeightM`; `minHeightM`/`maxHeightM`
-// bleiben Objektivhoehen und sind bei diesen Rigs geschaetzt.
+// BELEGE (23.12.2026): Herstellerunterlagen fuer die konkrete Ausfuehrung.
+// Die Plan-Geometrie ist eine schematische Annäherung, kein Last-, Sicherheits-
+// oder Freiraumnachweis. Mindesthoehen, Schienen und Anbauteile sind je nach
+// Aufbau geschaetzt. Ein Datenblattlink bestaetigt nicht jede Planannahme.
+// `plateHeightM` bleibt separat von der geschaetzten Objektivhoehe.
 import type { CameraMountType } from '../types';
 
 export interface CameraRig {
@@ -46,10 +42,12 @@ export interface CameraRig {
    * Schiene aus Sektionen beliebig lang gelegt wird.
    */
   trackLengthM?: number;
-  /** Benoetigte Standflaeche Breite x Tiefe (m) — Platzbedarf im Plan. */
+  /** Schematisches Stand-/Basismaß (m), kein erforderlicher Sicherheitsabstand. */
   footprintM?: { w: number; d: number };
-  /** Maximale Kamera-Nutzlast (kg). */
+  /** Kamera-Gewicht (kg), nie eine Freigabe fuer den gesamten Aufbau. */
   payloadKg?: number;
+  /** Nur bei explizitem Kamera-Gewicht der verlinkten Herstellerunterlage. */
+  payloadDocumented?: true;
   notes?: string;
   /** Datenblatt oder Produktseite, an der die Werte geprueft sind. */
   manufacturerUrl?: string;
@@ -66,10 +64,9 @@ const ft = (feet: number) => Math.round(feet * FT * 100) / 100;
 // („18 ft" reicht 18.97 ft). Der 30-ft-Arm kommt laut Blatt NIEDRIGER als der
 // 24-ft-Arm. Die 15-ft-Laenge fehlt im Blatt: sie bleibt gerechnet, ohne Beleg.
 //
-// Nutzlast: der Remote-Kopf traegt hoechstens 45 lb (20.4 kg); die Tabelle ist
-// durchgehend mit 25 lb Kamera gerechnet. Beim 40-ft-Arm gilt hier deshalb nur
-// dieser gerechnete Wert.
-// Platzbedarf: 180°-Schwenk mit 9-ft-Heck ≈ 12 × 24 ft, 360° ≈ 24 × 24 ft.
+// Die Tabelle rechnet mit einer 25-lb-Kamera; die 45 lb auf Seite 2 sind
+// die Last des Remote-Kopfs. Keines davon belegt die Kranlast jeder Laenge.
+// Daher keine Nutzlastangabe. Standflaechen und Schwenkwege sind Planannahmen.
 const JIMMY_JIB_BLATT = 'https://www.jimmyjib.com/docs/triangle-jib-specs_combined_v2.pdf';
 const JIMMY_JIB: { feet: number; blatt?: { reachM: number; maxM: number } }[] = [
   { feet: 6, blatt: { reachM: 2.12, maxM: 3.22 } },
@@ -98,80 +95,63 @@ const jimmyJibs: CameraRig[] = JIMMY_JIB.map(({ feet, blatt }) => {
     // eines 90°-Schwenks.
     trackLengthM: Math.round(arm * (Math.PI / 2) * 0.5 * 10) / 10,
     footprintM: feet >= 24 ? { w: ft(24), d: ft(24) } : { w: ft(12), d: ft(24) },
-    payloadKg: feet >= 40 ? 11 : 20.4,
-    notes:
-      (blatt ? 'Größte Höhe mit Stativ und Dolly. ' : 'Höhe geschätzt (Drehpunkt 1.5 m, ~55°). ') +
-      (feet >= 40 ? 'Bei 40 ft mit 11 kg Kamera gerechnet.' : 'Remote-Kopf bis 20.4 kg.'),
+    notes: blatt ? 'Geometrie der Hersteller-Tabelle mit Stativ und Dolly; Mindesthöhe und Stellfläche geschätzt. Keine bestätigte Kranlast.' : 'Höhe, Reichweite und Stellfläche geschätzt; keine bestätigte Kranlast.',
     ...(blatt ? { manufacturerUrl: JIMMY_JIB_BLATT } : {}),
   };
 });
 
 // ── Technocrane / SuperTechno (teleskopierend) ──────────────────────────────
-// Quellen: Technocrane s.r.o. (supertechno.com, Hoehe und Traglast der
-// laufenden Modelle), Panavision und Pro-Cam (Maßtabellen je Kran),
-// Servicevision (Datenblatt Scorpio 45). Das Techno 15 und das SuperTechno 15
-// fuehrt der Hersteller nicht mehr; dort traegt die Pro-Cam-Seite die Werte.
-//   Techno 15      — 15' Objektivhoehe, 8'2"  Teleskopweg, 16'3" Arm, 80 lb
-//   Techno 22      — 24' (ueberschlagen), 15'6" Teleskop, 27'1" Arm
-//   SuperTechno 15 — 15' unterschlagen (17' ueber), 9'5" Teleskop, 19'3" Arm
-//   SuperTechno 30 — 30' unterschlagen, 22'8" Teleskop, 39'2" Arm
-//   SuperTechno 50 — 15.1 m, 11.4 m Teleskop, 18.45 m Arm
-//   SuperTechno 75 — 80' ueberschlagen, 19.29 m Teleskop, 89'1" Arm
-//   Scorpio 45     — 14.2 m optische Achse, 11.74 m Teleskop, 14 m Laenge
-//
-// `payloadKg` ist das Gewicht der KAMERA. Die technischen Zeichnungen des
-// Herstellers trennen es von der Traglast an der Nase, zu der der Remote-Kopf
-// zaehlt: Technocrane 22 13 kg / 25 kg, SuperTechno 30, 50 und 75 35 kg / 70 kg.
-// Das Blatt des Scorpio nennt nur die Traglast am Auslegerende.
+// 2026-Herstellerzeichnungen: vorderer Arm ab Drehpunkt, NICHT Gesamtlaenge
+// inkl. Heck; normale Objektivhoehe (unterschlagen), nicht Overslung.
+// Kopflast samt Remote-Head ist nicht Kameragewicht. Legacy 15′ und Scorpio
+// ohne eindeutig belegtes Kameragewicht; keine numerische Kameralast.
 const technocranes: CameraRig[] = [
   {
     id: 'techno-15', name: 'Technocrane 15′', manufacturer: 'Technocrane', type: 'technocrane',
     minHeightM: 0.5, maxHeightM: ft(15), armLengthM: ft(16.25), telescopeM: ft(8.17),
-    trackLengthM: ft(8.17), footprintM: { w: 0.79, d: 3.0 }, payloadKg: 36,
-    notes: 'Basisbreite 2′7″, Türdurchfahrt ab 6′.',
-    manufacturerUrl: 'https://procamrentals.squarespace.com/technocrane-15',
+    trackLengthM: ft(8.17), footprintM: { w: 0.79, d: 3.0 },
+    notes: 'Legacy-Modell: Maße geschätzt; keine bestätigte Kameralast.',
   },
   {
     id: 'techno-22', name: 'Technocrane 22′', manufacturer: 'Technocrane', type: 'technocrane',
-    minHeightM: 0.5, maxHeightM: ft(24), armLengthM: ft(27.08), telescopeM: ft(15.5),
-    trackLengthM: ft(15.5), footprintM: { w: 0.79, d: 3.5 }, payloadKg: 13,
-    notes: 'Teleskopiert mit ~4′9″/s (1.45 m/s). Kamera bis 13 kg, an der Nase bis 25 kg samt Remote-Kopf (Hersteller, aktuelle Ausführung).',
+    minHeightM: 0.5, maxHeightM: 6.7, armLengthM: 6.33, telescopeM: 4.72,
+    trackLengthM: 4.72, footprintM: { w: 1.23, d: 1.1 }, payloadKg: 13, payloadDocumented: true,
+    notes: '2026-Ausführung, unterschlagene Kamera; Mindesthöhe geschätzt, Basismaß ohne Schwenkraum.',
     manufacturerUrl: 'https://www.supertechno.com/products/technocrane-22.html',
   },
   {
     id: 'supertechno-15', name: 'SuperTechno 15′', manufacturer: 'SuperTechno', type: 'technocrane',
     minHeightM: 0.5, maxHeightM: ft(17), armLengthM: ft(19.25), telescopeM: ft(9.42),
-    trackLengthM: ft(9.42), footprintM: { w: 0.85, d: 3.2 }, payloadKg: 36,
-    notes: '15′ unterschlagen, 17′ überschlagen.',
-    manufacturerUrl: 'https://procamrentals.squarespace.com/supertechno-15',
+    trackLengthM: ft(9.42), footprintM: { w: 0.85, d: 3.2 },
+    notes: 'Legacy-Modell: Maße geschätzt; keine bestätigte Kameralast.',
   },
   {
     id: 'supertechno-30', name: 'SuperTechno 30′', manufacturer: 'SuperTechno', type: 'technocrane',
-    minHeightM: 0.6, maxHeightM: ft(30), armLengthM: ft(39.17), telescopeM: ft(22.67),
-    trackLengthM: ft(22.67), footprintM: { w: 1.1, d: 4.5 }, payloadKg: 35,
-    notes: 'Kamera bis 35 kg, an der Nase bis 70 kg samt Remote-Kopf (Hersteller, aktuelle Plus-Ausführung).',
+    minHeightM: 0.6, maxHeightM: 9.2, armLengthM: 9.56, telescopeM: 6.87,
+    trackLengthM: 6.87, footprintM: { w: 1.95, d: 1.65 }, payloadKg: 35, payloadDocumented: true,
+    notes: '2026-Plus-Ausführung, unterschlagene Kamera; Mindesthöhe geschätzt, Basismaß ohne Schwenkraum.',
     manufacturerUrl: 'https://www.supertechno.com/products/supertechno-30.html',
   },
   {
     id: 'supertechno-50', name: 'SuperTechno 50′', manufacturer: 'SuperTechno', type: 'technocrane',
-    minHeightM: 0.8, maxHeightM: 15.1, armLengthM: 18.45, telescopeM: 11.4,
-    trackLengthM: 11.4, footprintM: { w: 1.95, d: 6.0 }, payloadKg: 35,
-    notes: 'Kamera bis 35 kg, an der Nase bis 70 kg samt Remote-Kopf (Hersteller, aktuelle Plus-Ausführung).',
+    minHeightM: 0.8, maxHeightM: 15.1, armLengthM: 14.77, telescopeM: 11.3,
+    trackLengthM: 11.3, footprintM: { w: 2.46, d: 2.45 }, payloadKg: 35, payloadDocumented: true,
+    notes: '2026-Plus-Ausführung, unterschlagene Kamera; Mindesthöhe geschätzt, Basismaß ohne Schwenkraum.',
     manufacturerUrl: 'https://www.supertechno.com/products/supertechno-50.html',
   },
   {
     id: 'supertechno-75', name: 'SuperTechno 75′', manufacturer: 'SuperTechno', type: 'technocrane',
-    minHeightM: 1.0, maxHeightM: ft(80), armLengthM: ft(89.08), telescopeM: 19.29,
-    trackLengthM: 19.29, footprintM: { w: 2.07, d: 8.0 }, payloadKg: 35,
-    notes: '80′ überschlagene Objektivhöhe, 75′ unterschlagen. Kamera bis 35 kg, an der Nase bis 70 kg samt Remote-Kopf (Hersteller).',
+    minHeightM: 1.0, maxHeightM: 22.86, armLengthM: 22.65, telescopeM: 19.1,
+    trackLengthM: 19.1, footprintM: { w: 3.51, d: 3.12 }, payloadKg: 35, payloadDocumented: true,
+    notes: '2026-Ausführung, unterschlagene Kamera; Mindesthöhe geschätzt, Basismaß ohne Schwenkraum.',
     manufacturerUrl: 'https://www.supertechno.com/products/supertechno-75.html',
   },
   {
     id: 'scorpio-45', name: 'Scorpio 45′', manufacturer: 'Scorpio', type: 'technocrane',
-    minHeightM: 0.8, maxHeightM: 14.2, armLengthM: 14, telescopeM: 11.74,
-    trackLengthM: 11.74, footprintM: { w: 1.3, d: 5.5 }, payloadKg: 70,
-    notes: 'Traglast am Auslegerende samt Remote-Kopf: 70 kg unterschlagen, 45 kg überschlagen.',
-    manufacturerUrl: 'https://www.chapman-leonard.com/wp-content/uploads/2023/05/V2-SCORPIO_45_CATALOGOstype.pdf',
+    minHeightM: 0.8, maxHeightM: 13, armLengthM: 14, telescopeM: 11.74,
+    trackLengthM: 11.74, footprintM: { w: 1.56, d: 5.19 },
+    notes: 'Technische Zeichnung: unterschlagene Kamera, eingefahrenes Außenmaß. Andere Herstellerunterlagen nennen abweichende Maße; Aufbau und Kameralast prüfen.',
+    manufacturerUrl: 'https://scorpio.servicevision.es/en/product/grips-en/telescopic-cranes/scorpio-45-en/scorpio-45/?attachment_id=2907&download_file=xgygfnuj8m2ro',
   },
 ];
 
@@ -183,17 +163,17 @@ const technocranes: CameraRig[] = [
 const dollies: CameraRig[] = [
   {
     id: 'fisher-10', name: 'Fisher Model 10', manufacturer: 'J.L. Fisher', type: 'dolly',
-    minHeightM: 0.58, maxHeightM: 1.75, plateHeightM: { min: 0.35, max: 1.6 }, trackLengthM: ft(16),
-    footprintM: { w: 0.65, d: 1.41 }, payloadKg: 227,
-    notes: 'Spurweite 24.5″ (0.62 m). Nutzlast an der Hubsäule.',
-    manufacturerUrl: 'https://www.panavision.com/grip-remote/camera-grip/product-detail/f10-fisher-10',
+    minHeightM: 0.58, maxHeightM: 1.75, trackLengthM: ft(16),
+    footprintM: { w: 0.81, d: 1.37 },
+    notes: 'Außenmaß mit Rädern außen; Objektivhöhe und Schiene geschätzt. Hubarm- und Gesamtlast sind keine Kameralast.',
+    manufacturerUrl: 'https://www.jlfisher.com/_files/ugd/9e1783_3451e2d0ff094b56b0cf67ba05f9f45a.pdf',
   },
   {
     id: 'fisher-11', name: 'Fisher Model 11', manufacturer: 'J.L. Fisher', type: 'dolly',
-    minHeightM: 0.53, maxHeightM: 1.68, plateHeightM: { min: 0.35, max: 1.31 }, trackLengthM: ft(16),
-    footprintM: { w: 0.65, d: 1.01 }, payloadKg: 91,
-    notes: 'Spurweite 24.5″ (0.62 m). Nutzlast an der Hubsäule.',
-    manufacturerUrl: 'https://panavision.com/grip-remote/camera-grip/product-detail/f11-fisher-11',
+    minHeightM: 0.53, maxHeightM: 1.68, trackLengthM: ft(16),
+    footprintM: { w: 0.65, d: 1.02 },
+    notes: 'Außenmaß mit Rädern außen laut Zeichnung; Objektivhöhe und Schiene geschätzt. Hubarm- und Gesamtlast sind keine Kameralast.',
+    manufacturerUrl: 'https://www.jlfisher.com/_files/ugd/9e1783_0c33778dd4f54791a264136a5522237c.pdf',
   },
   {
     id: 'panther-classic', name: 'Panther Classic', manufacturer: 'Panther', type: 'dolly',
@@ -224,7 +204,7 @@ const sliders: CameraRig[] = [
   { id: 'slider-60', name: 'Slider 60 cm', type: 'slider', minHeightM: 0.2, maxHeightM: 1.8, trackLengthM: 0.6, payloadKg: 10 },
   { id: 'slider-100', name: 'Slider 100 cm', type: 'slider', minHeightM: 0.2, maxHeightM: 1.8, trackLengthM: 1.0, payloadKg: 12 },
   { id: 'slider-150', name: 'Slider 150 cm', type: 'slider', minHeightM: 0.2, maxHeightM: 1.8, trackLengthM: 1.5, payloadKg: 15 },
-  { id: 'dana-dolly', name: 'Dana Dolly (Speedrail)', manufacturer: 'Dana Dolly', type: 'slider', minHeightM: 0.3, maxHeightM: 1.8, trackLengthM: 1.8, payloadKg: 45, notes: 'Länge über Speedrail-Rohre frei wählbar. 100 lb Arbeitslast der weichen Rollen.', manufacturerUrl: 'https://danadolly.com/faq/' },
+  { id: 'dana-dolly', name: 'Dana Dolly (Speedrail)', manufacturer: 'Dana Dolly', type: 'slider', minHeightM: 0.3, maxHeightM: 1.8, trackLengthM: 1.8, notes: 'Schienenlänge und Objektivhöhe geschätzt. Rollen-Arbeitslast ist keine Kameralast; Aufbau prüfen.', manufacturerUrl: 'https://danadolly.com/faq/' },
 ];
 
 // ── Stative, Pedestals, Bodennah ───────────────────────────────────────────
@@ -233,8 +213,8 @@ const staticRigs: CameraRig[] = [
   { id: 'tripod-tall', name: 'Stativ (hoch / Tall)', type: 'tripod', minHeightM: 1.0, maxHeightM: 2.6, footprintM: { w: 1.1, d: 1.1 }, payloadKg: 25 },
   { id: 'tripod-baby', name: 'Baby-Stativ', type: 'tripod', minHeightM: 0.35, maxHeightM: 0.9, footprintM: { w: 0.7, d: 0.7 }, payloadKg: 25 },
   { id: 'hihat', name: 'Hi-Hat', type: 'hihat', minHeightM: 0.12, maxHeightM: 0.3, footprintM: { w: 0.5, d: 0.5 }, payloadKg: 30 },
-  { id: 'ped-vinten-osprey', name: 'Vinten Osprey Elite', manufacturer: 'Vinten', type: 'pedestal', minHeightM: 0.66, maxHeightM: 1.62, plateHeightM: { min: 0.66, max: 1.43 }, footprintM: { w: 1.0, d: 1.0 }, payloadKg: 75, manufacturerUrl: 'https://www.markertek.com/Attachments/Specifications/Vinten/3574-3C-Specifications.pdf' },
-  { id: 'ped-sachtler-combi', name: 'Sachtler Combi Ped 1-40', manufacturer: 'Sachtler', type: 'pedestal', minHeightM: 0.79, maxHeightM: 1.55, plateHeightM: { min: 0.79, max: 1.33 }, footprintM: { w: 1.0, d: 1.0 }, payloadKg: 40, manufacturerUrl: 'https://www.globalmediapro.com/att/a/2/8/2/a28207/sachtler-combi-ped-1-40.pdf' },
+  { id: 'ped-vinten-osprey', name: 'Vinten Osprey Elite (3574-3C)', manufacturer: 'Vinten', type: 'pedestal', minHeightM: 0.66, maxHeightM: 1.62, plateHeightM: { min: 0.66, max: 1.43 }, footprintM: { w: 1.0, d: 1.0 }, notes: 'Kopfaufnahme laut Datenblatt; Objektivhöhe und Stellfläche geschätzt. Nutzlast gilt für den Aufbau, nicht nur die Kamera.', manufacturerUrl: 'https://www.vinten.com/ja/product/%E3%82%AA%E3%82%B9%E3%83%97%E3%83%AC%E3%82%A4-%E3%82%A8%E3%83%AA%E3%83%BC%E3%83%88-%E3%82%B9%E3%82%BF%E3%82%B8%E3%82%AA-%E5%8F%B0%E5%BA%A7/' },
+  { id: 'ped-sachtler-combi', name: 'Sachtler Combi Ped 1-40', manufacturer: 'Sachtler', type: 'pedestal', minHeightM: 0.79, maxHeightM: 1.55, plateHeightM: { min: 0.79, max: 1.33 }, footprintM: { w: 1.0, d: 1.0 }, notes: 'Kopfaufnahme laut Hersteller; Objektivhöhe und Stellfläche geschätzt. Nutzlast gilt für den Aufbau, nicht nur die Kamera.', manufacturerUrl: 'https://www.sachtler.com/zh-hans/product/combi-ped-1-40/' },
   { id: 'fixed-wall', name: 'Wand-/Deckenhalter', type: 'fixed', minHeightM: 0.0, maxHeightM: 12.0, footprintM: { w: 0.2, d: 0.2 }, payloadKg: 15 },
 ];
 
@@ -250,7 +230,7 @@ const flyingRigs: CameraRig[] = [
   { id: 'scissorlift-8', name: 'Scherenbühne 8 m', type: 'scissorlift', minHeightM: 1.2, maxHeightM: 8, footprintM: { w: 1.2, d: 2.5 }, payloadKg: 200 },
   { id: 'scissorlift-12', name: 'Scherenbühne 12 m', type: 'scissorlift', minHeightM: 1.2, maxHeightM: 12, footprintM: { w: 1.5, d: 2.9 }, payloadKg: 250 },
   { id: 'newton-s2', name: 'Newton S2 (Remote-Head)', manufacturer: 'Newton Nordic', type: 'remotehead', minHeightM: 0.3, maxHeightM: 3.0, payloadKg: 12, notes: 'Gyro-stabilisiert, Pan/Tilt/Roll + Zoom/Fokus/Blende.' },
-  { id: 'bullhead-studio', name: 'Bullhead Studio (Remote-Head)', manufacturer: 'Slidekamera', type: 'remotehead', minHeightM: 0.3, maxHeightM: 3.0, payloadKg: 10, notes: '2-Achs-Kopf für Kräne und Slider.', manufacturerUrl: 'https://www.mrmoco.com/broadcast-solutions/bullhead-studio/' },
+  { id: 'bullhead-studio', name: 'Bullhead Studio (Remote-Head)', manufacturer: 'Slidekamera', type: 'remotehead', minHeightM: 0.3, maxHeightM: 3.0, payloadKg: 10, payloadDocumented: true, notes: '2-Achs-Kopf für Kräne und Slider, Höhe vom Aufbau abhängig (Planannahme).', manufacturerUrl: 'https://www.mrmoco.com/broadcast-solutions/bullhead-studio/' },
   { id: 'carmount-hood', name: 'Fahrzeug — Hood/Motorhaube', type: 'carmount', minHeightM: 1.0, maxHeightM: 1.6, trackLengthM: 50, payloadKg: 20 },
   { id: 'carmount-tray', name: 'Fahrzeug — Hostess Tray', type: 'carmount', minHeightM: 0.8, maxHeightM: 1.5, trackLengthM: 50, payloadKg: 15 },
   { id: 'rickshaw', name: 'Kamera-Rickshaw', type: 'rickshaw', minHeightM: 0.8, maxHeightM: 2.0, trackLengthM: 30, footprintM: { w: 0.8, d: 1.6 }, payloadKg: 60 },

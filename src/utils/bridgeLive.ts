@@ -68,7 +68,32 @@ export type BridgeMessage =
   | { type: 'surfaceInput'; cameraNumber?: number; joystick?: { pan: number; tilt: number } }
   | { type: 'cameras'; cameras: { cameraNumber: number; connected: boolean }[] }
   /** The bridge's camera tally (from its switchers and tally inputs). */
-  | { type: 'tally'; tally: Record<number, Tally> };
+  | { type: 'tally'; tally: Record<number, Tally> }
+  /** Auto director; `exportedAt` names the scene it works with. */
+  | { type: 'regie'; exportedAt?: string }
+  | { type: 'error'; message: string; cameraNumber?: number };
+
+/** What became of a scene handed to the bridge. */
+export type RegieSendResult =
+  | { ok: true }
+  /** `foreign`: the bridge takes no scene from the address the planner runs at. */
+  | { ok: false; reason: 'offline' | 'timeout' | 'foreign' }
+  | { ok: false; reason: 'refused'; message: string };
+
+const AUTO_DIRECTOR = /^auto director:\s*/i;
+
+/**
+ * The bridge's answer to a scene it was just sent, or null when the message is
+ * about something else. `regie` also comes when anybody changes a setting, so
+ * only the scene itself counts as taken. Errors carry no reference to the
+ * request; the auto director's start with its name.
+ */
+export function regieAnswer(m: BridgeMessage, exportedAt: string): RegieSendResult | null {
+  if (m.type === 'regie') return m.exportedAt === exportedAt ? { ok: true } : null;
+  if (m.type !== 'error' || !AUTO_DIRECTOR.test(m.message)) return null;
+  if (/another address/i.test(m.message)) return { ok: false, reason: 'foreign' };
+  return { ok: false, reason: 'refused', message: m.message.replace(AUTO_DIRECTOR, '') };
+}
 
 const zahl = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
@@ -87,6 +112,14 @@ export function parseBridgeMessage(raw: string): BridgeMessage | null {
       pose: { pan: p.pan, tilt: p.tilt, ...(zahl(p.zoom) ? { zoom: p.zoom } : {}) },
       ...(zahl(o.hfovDeg) ? { hfovDeg: o.hfovDeg } : {}),
     };
+  }
+  if (o.type === 'regie') {
+    const szene = (o.scene && typeof o.scene === 'object' ? o.scene : {}) as Record<string, unknown>;
+    return { type: 'regie', ...(typeof szene.exportedAt === 'string' ? { exportedAt: szene.exportedAt } : {}) };
+  }
+  if (o.type === 'error') {
+    if (typeof o.message !== 'string') return null;
+    return { type: 'error', message: o.message, ...(zahl(o.cameraNumber) ? { cameraNumber: o.cameraNumber } : {}) };
   }
   if (o.type === 'surfaceInput') {
     const js = (o.input as { joystick?: Record<string, unknown> } | undefined)?.joystick;
@@ -195,6 +228,19 @@ export function liveUpdates(
     tilt: klemme(live.pose.tilt, -90, 90),
     ...(focal !== undefined ? { focalLength: Math.round(focal * 10) / 10 } : {}),
   };
+}
+
+/**
+ * „Apply“: die Live-Pose in den Plan schreiben. Folgte das Rig bisher dem Pan,
+ * haelt dieser Schritt seine Richtung fest — sonst wanderte mit dem Pan auch
+ * die Nullrichtung des Kopfs, und die naechste Pose laege um denselben Winkel daneben.
+ */
+export function applyUpdates(
+  cam: Pick<VenueCamera, 'pan' | 'rigRotation'>,
+  live: LivePose,
+  optik: LiveOptik = {},
+): Pick<VenueCamera, 'pan' | 'tilt' | 'rigRotation'> & { focalLength?: number } {
+  return { rigRotation: rigYaw(cam), ...liveUpdates(cam, live, optik) };
 }
 
 /**

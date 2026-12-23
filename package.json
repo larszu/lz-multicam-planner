@@ -4,7 +4,7 @@
   "avplan": {
     "sourceLanguage": "en"
   },
-  "version": "4.16.19",
+  "version": "4.18.2",
   "description": "LZ Multicam Planner – broadcast camera & lens planning: FOV/DoF calculator, 2D/3D venue planner, dynamic preview",
   "keywords": [
     "broadcast",
@@ -33,9 +33,12 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "desktop": "electron .",
-    "dist:win": "npm run build && electron-builder --win --publish never",
-    "dist:mac": "npm run build && electron-builder --mac --x64 --arm64 --publish never",
-    "dist:linux": "npm run build && electron-builder --linux --publish never",
+    "dist:win": "npm run build && electron-builder --config electron-builder.cjs --win --publish never",
+    "dist:mac": "npm run build && electron-builder --config electron-builder.cjs --mac --x64 --arm64 --publish never",
+    "dist:linux": "npm run build && electron-builder --config electron-builder.cjs --linux --publish never",
+    "ios:sync": "npm run build && cap sync ios",
+    "ios:open": "cap open ios",
+    "ios:bilder": "node scripts/ios-bilder.mjs",
     "preview": "vite preview",
     "lint": "eslint .",
     "test": "vitest run",
@@ -52,25 +55,42 @@
     "kopfzeile:check": "node scripts/kopfzeile-check.mjs",
     "farben:check": "node scripts/rohe-farben-check.mjs",
     "form:check": "node scripts/marken-form-check.mjs",
-    "kontrast:check": "node scripts/kontrast-check.mjs"
+    "kontrast:check": "node scripts/kontrast-check.mjs",
+    "lizenzen": "node scripts/drittlizenzen.mjs",
+    "lizenzen:check": "node scripts/drittlizenzen.mjs --check"
   },
   "build": {
     "appId": "com.larszu.multicamplanner",
     "productName": "LZ Multicam Planner",
     "directories": {
-      "output": "release"
+      "output": "release",
+      "buildResources": "build"
     },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "larszu",
+        "repo": "lz-multicam-planner",
+        "releaseType": "release"
+      }
+    ],
     "npmRebuild": false,
     "files": [
       "dist/**/*",
       "electron/**/*",
       "package.json",
-      "!node_modules/@julusian/freetype2/build/**"
+      "!node_modules/@julusian/freetype2/build/**",
+      "!node_modules/@napi-rs/**",
+      "!node_modules/react-icons/**"
     ],
     "extraResources": [
       {
         "from": "build/icon.png",
         "to": "icon.png"
+      },
+      {
+        "from": "THIRD_PARTY_NOTICES.txt",
+        "to": "legal/THIRD_PARTY_NOTICES.txt"
       }
     ],
     "win": {
@@ -81,9 +101,11 @@
       ]
     },
     "portable": {
+      "artifactName": "LZ-Multicam-Planner-Portable-${version}.${ext}",
       "unpackDirName": "lz-multicam-planner"
     },
     "nsis": {
+      "artifactName": "LZ-Multicam-Planner-Setup-${version}.${ext}",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
@@ -93,7 +115,8 @@
       "installerHeaderIcon": "build/icon.ico"
     },
     "mac": {
-      "icon": "build/icon.png",
+      "artifactName": "LZ-Multicam-Planner-${version}-${arch}.${ext}",
+      "icon": "build/icon.icns",
       "category": "public.app-category.video",
       "identity": "-",
       "hardenedRuntime": false,
@@ -137,6 +160,7 @@
     "@react-three/drei": "^10.7.7",
     "@react-three/fiber": "^9.6.1",
     "atem-connection": "^3.10.3",
+    "electron-updater": "^6.8.11",
     "flexlayout-react": "^0.9.1",
     "konva": "^10.3.0",
     "pdfjs-dist": "^6.0.227",
@@ -152,6 +176,11 @@
     "zustand": "^5.0.14"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.7.1",
+    "@capacitor/core": "^8.7.1",
+    "@capacitor/filesystem": "^8.1.7",
+    "@capacitor/ios": "^8.7.1",
+    "@capacitor/share": "^8.0.4",
     "@eslint/js": "^10.0.1",
     "@tailwindcss/vite": "^4.3.1",
     "@types/react": "^19.2.17",
@@ -165,6 +194,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.3",
     "globals": "^17.7.0",
+    "js-yaml": "^4.3.3",
     "tailwindcss": "^4.3.1",
     "typescript": "~6.0",
     "typescript-eslint": "^8.62.0",
@@ -174,6 +204,12 @@
   "license": "UNLICENSED",
   "overrides": {
     "tar": "^8.0.2",
-    "node-gyp": "^13.2.0"
+    "node-gyp": "^13.2.0",
+    "minimatch@^9.0.0": "^11.0.13",
+    "minimatch@^10.0.0": "^11.0.13",
+    "semver@~7.7.3": "~7.8.6",
+    "electron-updater": {
+      "semver": "^7.8.6"
+    }
   }
 }

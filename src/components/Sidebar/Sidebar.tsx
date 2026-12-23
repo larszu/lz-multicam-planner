@@ -1457,7 +1457,11 @@ function CameraCard({
                         {limits.minHeightM.toFixed(2)}–{limits.maxHeightM.toFixed(2)} m
                         {limits.armLengthM ? ` · Ausleger ${limits.armLengthM.toFixed(1)} m` : ''}
                         {limits.telescopeM ? ` · Teleskop ${limits.telescopeM.toFixed(1)} m` : ''}
-                        {limits.payloadKg ? ` · max ${limits.payloadKg} kg` : ''}
+                        {limits.rig.payloadDocumented && limits.payloadKg !== undefined
+                          ? ` · ${t('sidebar.cam.rigCameraWeight', 'Camera weight per data sheet')} ${limits.payloadKg} kg`
+                          : ` · ${t('sidebar.cam.rigPayloadUnknown', 'Camera weight not verified')}`}
+                        {limits.rig.plateHeightM && ` · ${t('sidebar.cam.rigPlateHeight', 'Head mount')} ${limits.rig.plateHeightM.min.toFixed(2)}–${limits.rig.plateHeightM.max.toFixed(2)} m`}
+                        {' · '}{t('sidebar.cam.rigPlanningOnly', 'Planning approximation, not a load or clearance approval')}
                         {limits.footprintM ? ` · Stellfläche ${limits.footprintM.w.toFixed(1)}×${limits.footprintM.d.toFixed(1)} m` : ''}
                         {limits.rig.notes ? ` — ${limits.rig.notes}` : ''}
                         {limits.rig.manufacturerUrl && (

@@ -91,7 +91,7 @@ rate. The director sees the show before the first rehearsal.
 - **Daylight and real camera bodies in 3D:** sun, sky and weather from date, time and place, stored per project; walls and stages cast the sun's shadows, and the 2D plan shows the sun's path over the day with golden hour, its current direction and where shadows fall (*Sun path* at the top right of the plan hides it; the choice is kept). Calculated on your computer, no network. Each camera drawn as its body, lens and rig.
 - **Light plan from LZ Light Planner:** *File → Import light plan…* takes a `.lightplan.json` or `.avplan`; every fixture stands in 3D, preview and multiview as a rough beam cone. A camera that looks straight into a fixture's beam gets a *Looking into a light* warning on its card and a red line in the 2D plan.
 - **Camera sheet:** height and rig per camera (starting height and range per rig), focal length slider within the lens, a target to aim at (stage centre, person, object or point) that the camera can keep following, and the values that answer the lens question — distance to the target, frame width and height there, shot size. *View from this camera*, *Reset*, and *Copy positions* as text, Markdown or CSV — pasted back, they move or add cameras.
-- **Select, copy, paste:** click to select, Shift/Ctrl/⌘-click to add, Shift-drag a frame in the 2D plan; drag one to move them all, `Del` deletes, `Ctrl/⌘+C` / `Ctrl/⌘+V` copies with new ids, 1 m offset per paste — each one undo step. Copies and *Duplicate* take the next free number (*Chair 3*, not *Chair 1 copy*). Right-click a multi-selection to align it left, right, top, bottom, centre it horizontally or vertically, or distribute it evenly (three or more); locked items stay put and set the line. *Group* (`Ctrl/⌘+G`, also in *Edit*) ties chairs and objects together: clicking one selects the group, dragging one moves it; *Ungroup* is `Ctrl/⌘+Shift+G`. Groups are saved in the project file. The eye in the *Objects & persons* header hides their names in the 2D plan. A person dropped on or next to a free chair sits down on it, at the chair's seat height and facing its way, and moves with it.
+- **Select, copy, paste:** click to select, Shift/Ctrl/⌘-click to add, Shift-drag a frame in the 2D plan; drag one to move them all, `Del` deletes, `Ctrl/⌘+C` / `Ctrl/⌘+V` copies with new ids, 1 m offset per paste — each one undo step. Copies and *Duplicate* take the next free number (*Chair 3*, not *Chair 1 copy*); a new camera is numbered one above the highest *CAM* in the plan and skips numbers another camera has at the bridge or the switcher, so no name comes up twice after a deletion. A duplicate leaves bridge camera, mixer input and lock with the original. Right-click a multi-selection to align it left, right, top, bottom, centre it horizontally or vertically, or distribute it evenly (three or more); locked items stay put and set the line. *Group* (`Ctrl/⌘+G`, also in *Edit*) ties chairs and objects together: clicking one selects the group, dragging one moves it; *Ungroup* is `Ctrl/⌘+Shift+G`. Groups are saved in the project file. The eye in the *Objects & persons* header hides their names in the 2D plan. A person dropped on or next to a free chair sits down on it, at the chair's seat height and facing its way, and moves with it.
 - **Objects and turning them:** persons, musicians, drums, keys, mic stand, chair, table, lectern, flipchart (70×100 cm pad on an easel, 1.9 m) and pin board (120×150 cm on feet) — placed from *Objects & persons*, drawn in 2D, 3D and the camera picture. Every object and person turns: *Facing* in the list (persons left empty look towards the cameras), the round handle next to a selected object in the 2D plan (Shift snaps to 15°), or `R` / `Shift+R` for the whole selection in 15° steps — one undo step each.
 - **Audience and room:** seated and standing areas, dragged as rectangles on the 2D plan and facing the main stage — with a floor plan or walls, people appear only in these areas; an empty room without either fills its free floor on its own. Video walls, ceiling height, floor and wall materials. Walls are solid in 3D; *Draw glass front* draws see-through walls that block no sightline, and every wall takes doors and windows (windows glazed). Walls take a standard height for the whole room; any wall can have its own, an empty field uses the standard.
 - **A4 PDF of all cameras:** *File → Export → PDF of all cameras (A4)* — page 1 the overview (plan with every camera, legend, table of bodies, lenses and angles, project and date), then one page per camera with body, lens, position, height, rig, pan/tilt, focal length and angle of view, and its pictures at the wide end, the current setting (if between the ends) and the tele end, each with focal length, angle and frame width at the focus distance. Under *Aim*, the *PDF wide* and *PDF tele* offsets pan and tilt each of these two pictures on its own (export only; the live camera stays), so a wide or tele shot need not be framed badly. A camera with a travel path and an aim target gets a second page with the viewfinder picture at the start and at the end of the travel, aimed at the target, with distance and how much of the frame the subject fills.
@@ -110,9 +110,9 @@ rate. The director sees the show before the first rehearsal.
 - **LED walls and moiré:** build a video wall from LED modules (module size, pitch, count → size and resolution), place every surface in the media server canvas, check the total against the processor and save the pixel map as PNG. Put a test pattern, the pixel map, an image or a video (URL or local file) on the wall. Each camera gets a moiré traffic light with the numbers behind it: viewing angle, sensor pixels per LED pixel and the grid contrast left after focus, aperture and sensor.
 - **Shotlist and rig:** capture shots, set transitions, play the sequence, rehearse the show (each shot a cue on Program, Preview and tally follow), export a storyboard — shotlists are saved in the project file; record and replay camera moves within the rig's real limits.
 - **Templates:** football stadium, stadium event, small and large concert, church, conference — or save your own.
-- **Live from a control panel:** with *Settings → Bridge & mixer* switched on, the planner connects to [LZ Camera Bridge](https://github.com/larszu/lz-camera-bridge) (default `ws://localhost:9700`, reconnects on its own, status in the status bar). Pan, tilt and zoom the bridge reports — for example from a Broadcast Pix joystick — turn the planned camera in 2D and 3D; the camera chosen on the panel gets a dashed ring in 2D and a green tally in 3D. Each planned camera follows the bridge camera with the number in its name (*CAM 2* → 2); a different number goes in the camera's *Bridge camera* field. The planner asks the bridge for the position twice a second (heads that report by themselves are not asked), so the camera list shows *Live* with pan, tilt and focal length, the camera's tally from the bridge (*PGM*/*PVW*), *Last live … s ago* when a camera has gone quiet, and *No live data* for a connected camera that reports no position — the plan is shown there. The plan stays as it was until you click *Apply* on the camera marked *Live*.
-- **Auto director scene (optional):** *File → Auto director scene* writes who stands where, which rig every camera has, who operates it, radio cameras, stages and zones as `*.regie.json` (`avplan-regie` v1); *Send scene to the bridge* hands it straight to the connected LZ Camera Bridge. It works without extra input — roles (speaker, singer, bass, brass …), operation and zones (trigger, never show, no rigs) can be set where the automatic value is wrong. What the plan does not know is left out.
-- **Multiview from a mixer:** *Settings → Bridge & mixer → Multiview follows a mixer* shows programme and preview of an ATEM directly — no bridge needed, desktop app only, since a browser cannot speak the ATEM's UDP protocol — or of any mixer the bridge drives — a real ATEM as well as its *virtual mixer*, switched from a control panel. *Cameras on mixer inputs* places each camera on an input, with the input names the mixer reports; *Assign by name* matches “CAM 1” to “Cam1”. Inputs without a camera (bars, clips) show their name in the bus window. A real mixer is only shown unless *Switch this mixer from the multiview* is on; the virtual mixer takes the planner's cuts and camera names back, so tally and the panel's buttons match. AUTO dissolves here too. The bridge's switcher page opens the planner ready for this (`?bridge=ws://…:9700&mixer=1`). The browser build allows the bridge at `ws://localhost:9700`.
+- **Live from a control panel:** with *Settings → Bridge & mixer* switched on, the planner connects to [LZ Camera Bridge](https://github.com/larszu/lz-camera-bridge) (default `ws://localhost:9700`, reconnects on its own, status in the status bar). Pan, tilt and zoom the bridge reports — for example from a Broadcast Pix joystick — turn the planned camera in 2D and 3D; the camera chosen on the panel gets a dashed ring in 2D and a green tally in 3D. Each planned camera follows the bridge camera with the number in its name (*CAM 2* → 2); a different number goes in the camera's *Bridge camera* field. The planner asks the bridge for the position twice a second (heads that report by themselves are not asked), so the camera list shows *Live* with pan, tilt and focal length, the camera's tally from the bridge (*PGM*/*PVW*), *Last live … s ago* when a camera has gone quiet, and *No live data* for a connected camera that reports no position — the plan is shown there. The plan stays as it was until you click *Apply* on the camera marked *Live*; this also fixes the orientation of the rig, so that the head keeps its zero direction.
+- **Auto director scene (optional):** *File → Auto director scene* writes who stands where, which rig every camera has, who operates it, radio cameras, stages and zones as `*.regie.json` (`avplan-regie` v1); *Send scene to the bridge* hands it straight to the connected LZ Camera Bridge and says *Sent* once the bridge has taken it, otherwise why not. Sending is for the desktop app on the computer the bridge runs on: the bridge takes no scene from other addresses, and that includes the browser version at larszu.github.io — there, save the file and open it in the bridge. The scene works without extra input — roles (speaker, singer, bass, brass …), operation and zones (trigger, never show, no rigs) can be set where the automatic value is wrong. What the plan does not know is left out.
+- **Multiview from a mixer:** *Settings → Bridge & mixer → Multiview follows a mixer* shows programme and preview of an ATEM directly — no bridge needed, desktop app only, since a browser cannot speak the ATEM's UDP protocol — or of any mixer the bridge drives — a real ATEM as well as its *virtual mixer*, switched from a control panel. *Cameras on mixer inputs* places each camera on an input, with the input names the mixer reports; *Assign by name* matches “CAM 1” to “Cam1”. Inputs without a camera (bars, clips) show their name in the bus window. A real mixer is only shown unless *Switch this mixer from the multiview* is on; the virtual mixer takes the planner's cuts and camera names back, so tally and the panel's buttons match. AUTO dissolves here too. The bridge's switcher page opens the planner ready for this (`?bridge=ws://…:9700&mixer=1`). The browser build connects to the bridge at `ws://localhost:9700`, for live position, tally and mixer (not for sending the auto director scene, see above).
 - **Formats and frame masks:** a body's recording formats (sensor modes) show their size in mm and, where the data sheet gives it, in pixels; *Frame mask* puts 2.39, 1.85, 4:3, 1:1, 4:5 or 9:16 on the picture and gives the masked angle of view. Optional — without a mask the full format counts.
 - **B4 lenses on large sensors:** *Optical converter* fits an IB/E HDx converter between a B4 zoom and a PL/EF/E/FZ/MFT body: magnification, light loss and image circle from the manufacturer's data sheet go into angle of view, aperture and the coverage check. Typing a broadcast model code (`HA22x7.8BERM`) into a custom lens fills its focal range.
 - **Control route per camera:** under *Picture state*, after the protocol, say how the commands get there — direct, through a robotic head, or through a network-serial bridge with interface, line settings (baud, data bits, parity, stop bits), pinout, bridge mode and port. VISCA has its values from Sony's command list one click away; the card says when protocol and route do not fit. Addresses stay out of the plan.
@@ -131,11 +131,20 @@ rate. The director sees the show before the first rehearsal.
 5. Save the project (`.mcplan`, `Ctrl/⌘+S`) or export a PNG sheet with plan, 3D view, camera view and data. *Save* writes back to the file you opened or saved last and only asks the first time; *Save as…* (`Ctrl/⌘+Shift+S`) always asks for a name and location. The desktop app, Chrome and Edge save in place; other browsers download a new copy each time. Every save counts up the project's revision; the status bar and the PNG sheet show it with the time of the last save (*Revision 3 · saved 04.11.2026 14:32*), next to the app version. The PNG sheet shows the 3D view in the section fixed with *Fix view* (otherwise from the start position) and the whole floor plan, whatever you are zoomed into — the views on screen stay where they are. 3D view and camera picture on the sheet are rendered like the 3D view on screen. The camera picture at wide and tele is rendered straight from the camera data, without changing the plan, and the export also finishes when the window is in the background. If a camera cannot be exported (camera model or lens not in the catalog) or an image is missing from a sheet, the export says so afterwards instead of leaving it out silently. If the graphics card drops the 3D view's WebGL context, the 3D view and the camera picture rebuild themselves within a few seconds; until then the sheet shows the camera picture as a drawing and marks the 3D view as not available instead of exporting a black image. The 3D view keeps its position when you switch to the 2D plan and back.
    **Central project number.** If the desktop app opens or saves a plan that lies in a folder (or below one) with a `.lzm-projekt.json` marker, the number in it (`2026_NNN`; the old `P2026-NNN` is still read) is filled into *Project no.* (venue settings). It shows in the window title, status bar, PDF and PNG header. An existing entry is never overwritten, and no network is needed; in the browser the field is typed in by hand.
 
+### Updates of the desktop app
+
+The installed app looks for a new release when it starts and under *Help → Check for updates…*. It only looks; without a new version nothing appears at start. Downloading and installing are two more steps, each with its own button, and nothing is installed when you quit.
+
+- **Windows installer:** the app downloads the new installer, compares it with the SHA-512 in `latest.yml` and restarts into the new version when you say so.
+- **macOS, Linux and the portable Windows `.exe`:** the app names the new version and opens the release page. Projects and settings stay.
+- Versions without that menu entry have no updater: load the next version from the [release page](https://github.com/larszu/lz-multicam-planner/releases/latest) once.
+- `latest.yml` itself is not signed yet (#325). The checksum catches damaged or mixed-up files, not a hijacked GitHub account. `scripts/release-manifest.mjs` stops a release whose manifest does not match the built files.
+
 ### Windows: dedicated graphics card
 
 The app asks for the high-performance GPU on its own. On laptops with Intel and NVIDIA/AMD graphics, Windows can still hand it the integrated one, and the 3D view stutters.
 
-- **Use the installer** (`LZ Multicam Planner Setup x.y.z.exe`). It installs to a fixed folder that stays the same across updates, so a Windows graphics setting for it lasts. The portable `.exe` unpacks itself into `%TEMP%\lz-multicam-planner` and runs from there; a setting on the downloaded file does not reach that copy.
+- **Use the installer** (`LZ-Multicam-Planner-Setup-x.y.z.exe`). It installs to a fixed folder that stays the same across updates, so a Windows graphics setting for it lasts. The portable `.exe` unpacks itself into `%TEMP%\lz-multicam-planner` and runs from there; a setting on the downloaded file does not reach that copy.
 - Windows Settings → System → Display → Graphics → add the app → *High performance*, then restart the app. Which file to add is shown in the app under *Settings → General → Graphics* (*Program file*).
 - The same place shows the WebGL renderer and the graphics cards Chromium sees, with the one in use marked. If it still says Intel UHD/Iris while an NVIDIA card is listed, the app says so there.
 
@@ -160,7 +169,7 @@ Bridge; Schwenk, Neigung und Zoom der Bridge (etwa vom Joystick) drehen die
 geplante Kamera mit derselben Nummer in 2D und 3D. Der Planer fragt die Lage
 zweimal je Sekunde ab; die Kameraliste zeigt *Live* mit Werten, das Tally der
 Bridge, *Zuletzt live vor … s* und *Keine Live-Daten*. Erst *Übernehmen* schreibt
-die Stellung in den Plan. Unter *Multiview folgt einem Bridge-Mischer* kommen
+die Stellung in den Plan und hält dabei die Ausrichtung des Rigs fest. Unter *Multiview folgt einem Bridge-Mischer* kommen
 Program und Preview von einem Mischer: ein ATEM auch ohne Bridge direkt aus der
 Desktop-App (*ATEM direkt, ohne Bridge*, Adresse eintragen), sonst jeder
 Mischer der Bridge. Unter
@@ -173,7 +182,11 @@ Kameranamen vom Planer.
 Szene für die Auto-Regie: *Datei → Szene für die Auto-Regie* schreibt Kameras
 mit Rig, Bedienung und Reichweite, Personen und Instrumente, Bühnen und Zonen
 als `*.regie.json`; *Szene an die Bridge senden* gibt sie direkt an die
-verbundene Bridge. Das geht ohne weitere Eingaben. Bei Bedarf lassen sich an der
+verbundene Bridge und meldet *Gesendet*, sobald die Bridge sie übernommen hat,
+sonst den Grund. Das Senden geht aus der Desktop-App auf dem Rechner der Bridge:
+Von anderen Adressen nimmt die Bridge keine Szene an, auch nicht von der
+Browser-Fassung unter larszu.github.io. Dort die Datei speichern und in der
+Bridge öffnen. Die Szene geht ohne weitere Eingaben. Bei Bedarf lassen sich an der
 Kamera *Bedienung* und *Funkkamera*, an der Person die *Rolle* und unter *Raum*
 Zonen (Auslöser, Nie zeigen, Sperrfläche für Rigs) setzen.
 
@@ -198,7 +211,8 @@ Mehrfachauswahl im 2D-Plan: Rechtsklick auf die Auswahl richtet sie links,
 rechts, oben, unten oder mittig aus und verteilt sie gleichmäßig; Gesperrtes
 bleibt stehen. *Gruppieren* (`Strg/⌘+G`) hält Stühle und Objekte zusammen —
 ein Klick wählt die ganze Gruppe, Ziehen bewegt sie. Kopien und *Duplizieren*
-bekommen die nächste freie Nummer. Das Auge bei *Objekte & Personen* blendet
+bekommen die nächste freie Nummer; Bridge-Kamera, Mischereingang und Sperre
+bleiben beim Original. Das Auge bei *Objekte & Personen* blendet
 ihre Namen im Plan aus. Neben Tisch, Stuhl und Pult gibt es Flipchart und
 Pinnwand; Objekte und Personen drehen über *Blick* in der Liste, den Griff am
 ausgewählten Objekt im Plan oder `R` / `Umschalt+R` (15°).
@@ -206,6 +220,12 @@ ausgewählten Objekt im Plan oder `R` / `Umschalt+R` (15°).
 A4-PDF (*Datei → Export → PDF aller Kameras (A4)*): Übersicht, dann je Kamera eine Seite mit Daten und Bildern am Weit- und Teleende. Die Sonnenbahn im Plan blendet der Schalter *Sonnenbahn* oben rechts aus.
 
 Kamerakarte (*Datei → Export → Kamerakarte…*): der ganze Plan als SVG, PNG oder PDF, mit Optik, Stativ und Fahrweg je Kamera; mit Schnittliste als animiertes SVG. Fahrwege als Gerade, Bogen oder Kranschwenk; die Publikumsabdeckung ist ein optionaler Schalter unten rechts im 2D-Plan.
+
+Updates: Die installierte App sucht beim Start und unter *Hilfe → Auf Updates
+prüfen…* nach einer neuen Version. Laden und Installieren sind zwei weitere
+Schritte mit eigenem Knopf; von selbst passiert nichts. Selbst ersetzen kann
+sich nur die Fassung aus dem Windows-Installer, sonst öffnet die App die
+Release-Seite.
 
 Windows-Rechner mit zwei Grafikkarten: den Installer statt der portablen
 Fassung nehmen und die Programmdatei (angezeigt unter *Einstellungen →
@@ -216,6 +236,7 @@ stellen.
 
 - [Plan import](docs/plan-import.md) — walls, doors, windows, columns and rooms straight out of a vector PDF or DXF, to scale and without AI; what the AI is still for, and how accurate it is on five real architect's drawings.
 - [Feature reference](docs/FEATURES.md) — every function in detail: catalog, device library, 2D, 3D, preview, multiview, shotlist, rig, project files, design, tech stack, scripts and architecture notes.
+- [iPhone and iPad app](docs/ios.md) — the same app wrapped with Capacitor: what it can do on the phone, where exports go, how to build it, and what signing and TestFlight would cost.
 - [Releases](https://github.com/larszu/lz-multicam-planner/releases) — installers for macOS and Windows.
 
 ### Build from source
@@ -227,6 +248,8 @@ npm run desktop    # Electron in dev mode
 npm run dist:mac   # DMG + ZIP (on macOS)
 npm run dist:linux # AppImage + deb (on Linux, host arch)
 npm run dist:win   # installer + portable
+npm run ios:sync   # build + Capacitor sync for the iPhone/iPad app (macOS, Xcode)
+npm run ios:open   # open the Xcode project
 ```
 
 **Source language:** `en` — German is the first translation. Background in the
@@ -262,6 +285,9 @@ Yes, optionally. The desktop app has an MCP server that lets an AI assistant on 
 Free to use, source available — not open source. © 2026 Lars Zumpe, all rights
 reserved. Using the published builds costs nothing, also commercially;
 redistribution and derived works need written permission. See [LICENSE](LICENSE).
+
+Third-party components and their licence texts: [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt),
+in the app under Settings → About. After changing dependencies run `npm run lizenzen`; CI checks it.
 
 ---
 

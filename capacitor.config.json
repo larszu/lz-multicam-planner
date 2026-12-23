@@ -1,0 +1,13 @@
+{
+  "appId": "de.zumpelars.multicamplanner",
+  "appName": "LZ Multicam Planner",
+  "webDir": "dist",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#1E1F23",
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "android": {
+    "backgroundColor": "#1E1F23"
+  }
+}

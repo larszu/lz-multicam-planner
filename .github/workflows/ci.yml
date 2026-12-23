@@ -118,6 +118,12 @@ jobs:
       - name: Schieberegler sind mit dem Finger bedienbar (ADR-007)
         run: npm run slider:check
 
+      # Jeder mitgelieferte Fremdbestandteil steht mit Lizenztext in
+      # THIRD_PARTY_NOTICES.txt. Rot heisst: `npm run lizenzen` und committen,
+      # oder eine neue Lizenz erst klaeren.
+      - name: Lizenzhinweise vollstaendig
+        run: npm run lizenzen:check
+
       # Der Waechter ueber den Waechtern: jeder `*:check` aus package.json
       # steht auch hier. Ohne ihn ist diese Liste der Kenntnisstand dessen,
       # der sie zuletzt angefasst hat — und der naechste Lauf, den jemand

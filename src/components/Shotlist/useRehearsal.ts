@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { beiProjektwechsel } from '../../store/projectSave';
 import { useStore } from '../../store/useStore';
 import { runCameraTransition, transitionSeconds } from '../../utils/cameraTransition';
 import { feasibleDurationRounded, profileForMount } from '../../utils/motionProfile';
@@ -170,6 +171,7 @@ export function useRehearsal(shots: readonly Shot[]) {
     seek(stepCueTime(tlRef.current, now, dir));
   }, [seek]);
 
+  useEffect(() => beiProjektwechsel(exit), [exit]);
   // Beim Aushaengen nichts im Store weiterlaufen lassen.
   useEffect(() => () => {
     if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);

@@ -1,0 +1,159 @@
+name: iOS
+
+# Baut die iPhone-/iPad-App (Capacitor, ios/) ohne Signierung für den Simulator,
+# startet sie auf einem iPhone und einem iPad und lädt Bildschirmfotos und das
+# Konsolenlog hoch. Die Zeile `[lzm-ios] … WebGL2 …` aus src/native/ios.ts ist der
+# Beweis, dass die WebView wirklich hochgekommen ist — ein Bildschirmfoto allein
+# kann auch ein Startbild sein. Signierung und TestFlight: docs/ios.de.md.
+# Das Repo ist öffentlich, macOS-Minuten kosten nichts.
+
+on:
+  pull_request:
+    paths:
+      - 'ios/**'
+      - 'src/**'
+      - 'index.html'
+      - 'capacitor.config.json'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/ios.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'ios/**'
+      - 'src/**'
+      - 'index.html'
+      - 'capacitor.config.json'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/ios.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  APP_ID: de.zumpelars.multicamplanner
+  # Die Zeile, an der man erkennt, dass die WebView wirklich lief.
+  PRAEFIX: lzm-ios
+
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: 'npm'
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap sync ios
+
+      - name: Xcode und Laufzeiten
+        run: |
+          xcodebuild -version
+          xcrun simctl list runtimes available
+
+      - name: Bauen für den Simulator (ohne Signierung)
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath ios/App/build/dd CODE_SIGNING_ALLOWED=NO build | tail -n 40
+
+      - name: Auf iPhone und iPad starten, Bildschirmfotos machen
+        run: |
+          mkdir -p ios-shots
+          APP=ios/App/build/dd/Build/Products/Debug-iphonesimulator/App.app
+          pick() {
+            xcrun simctl list devices available -j | python3 -c '
+          import json, sys, re
+          want = sys.argv[1]
+          devs = json.load(sys.stdin)["devices"]
+          best = None
+          for rt, lst in devs.items():
+              m = re.search(r"iOS-(\d+)-(\d+)", rt)
+              if not m: continue
+              ver = (int(m.group(1)), int(m.group(2)))
+              for d in lst:
+                  if re.search(want, d["name"]) and (best is None or ver > best[0]):
+                      best = (ver, d["udid"], d["name"])
+          print(best[1] if best else "")
+          print(best[2] if best else "", file=sys.stderr)' "$1"
+          }
+          for kind in iphone ipad; do
+            if [ $kind = iphone ]; then UDID=$(pick '^iPhone \d+ Pro$'); else UDID=$(pick '^iPad Pro 13'); fi
+            [ -n "$UDID" ] || { echo "kein $kind-Simulator"; continue; }
+            xcrun simctl boot "$UDID" || true
+            xcrun simctl bootstatus "$UDID" -b
+            xcrun simctl install "$UDID" "$APP"
+            # Kamera (Handy als Sucher) und lokales Netz ohne Nachfrage — nur im Simulator
+            xcrun simctl privacy "$UDID" grant all "$APP_ID" || true
+            launch() { xcrun simctl launch --console-pty "$UDID" "$APP_ID" > "ios-shots/$kind-console.txt" 2>&1 & CPID=$!; }
+            # GEMESSEN am 2026-12-22: Auf einem kalten Runner braucht der erste
+            # Simulator über 90 s, bis SpringBoard fertig ist („Waiting on Data
+            # Migration", Plugin com.apple.VideosMigrator). Hier stand zweimal
+            # `sleep 30` — eine FESTE Zeit für ein Ereignis, das mal zehn und
+            # mal zwei Minuten braucht. Im Pull Request reichte sie, auf main
+            # nicht: die iPhone-Konsole blieb 32 Byte groß, der Lauf fiel
+            # durch, und mit der App war nichts.
+            #
+            # Jetzt wird auf die BEDINGUNG gewartet statt auf die Uhr: bis zu
+            # dreimal starten, je bis zu 150 s, und weitergehen, sobald die
+            # Zeile da ist. Der gute Fall wird dadurch SCHNELLER — er wartet
+            # keine 30 s mehr ab, die er nicht braucht.
+            erschienen=0
+            for versuch in 1 2 3; do
+              launch
+              for _ in $(seq 1 150); do
+                if grep -q "$PRAEFIX" "ios-shots/$kind-console.txt"; then erschienen=1; break; fi
+                sleep 1
+              done
+              [ "$erschienen" = 1 ] && break
+              echo "$kind: Versuch $versuch ohne Konsolenausgabe, noch einmal"
+              kill "$CPID" 2>/dev/null || true
+              xcrun simctl terminate "$UDID" "$APP_ID" || true
+            done
+            # Die Zeile steht vor dem ersten gezeichneten Bild — kurz nachlaufen
+            # lassen, sonst zeigt das Schirmbild noch das Startbild.
+            sleep 5
+            xcrun simctl io "$UDID" screenshot "ios-shots/$kind.png"
+            xcrun simctl terminate "$UDID" "$APP_ID" || true
+            xcrun simctl shutdown "$UDID" || true
+          done
+          ls -la ios-shots
+          grep -h "$PRAEFIX\|ERROR\|Error" ios-shots/*-console.txt | head -n 60 || true
+
+      - name: Die WebView ist hochgekommen und kann 3D
+        run: |
+          set -e
+          fehlt=0
+          for f in ios-shots/*-console.txt; do
+            [ -e "$f" ] || continue
+            zeile=$(grep -m1 "\[$PRAEFIX\]" "$f" || true)
+            if [ -z "$zeile" ]; then
+              echo "::error file=$f::keine [$PRAEFIX]-Zeile — die WebView hat die App nicht gestartet"
+              fehlt=1
+              continue
+            fi
+            echo "$f: $zeile"
+            case "$zeile" in
+              *"WebGL2 nein"*)
+                echo "::error file=$f::kein WebGL2 — 3D-Sicht und Multiview blieben schwarz"
+                fehlt=1 ;;
+            esac
+          done
+          [ "$fehlt" = 0 ]
+
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: ios-simulator
+          path: ios-shots
+          retention-days: 14

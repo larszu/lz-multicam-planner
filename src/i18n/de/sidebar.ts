@@ -2,6 +2,10 @@
  *  Plan-Erkennung. Keys: sidebar.*, plan.* */
 export const sidebar: Record<string, string> = {
   // Bedarfe 59/60/61 — Rigging, Comms und Kit je Position.
+  'sidebar.cam.rigCameraWeight': 'Kameragewicht laut Datenblatt',
+  'sidebar.cam.rigPayloadUnknown': 'Kameragewicht nicht bestätigt',
+  'sidebar.cam.rigPlateHeight': 'Kopfaufnahme',
+  'sidebar.cam.rigPlanningOnly': 'Planungsmodell, keine Last- oder Freiraumfreigabe',
   'sidebar.rigging.title': 'Rigging & Comms',
   'sidebar.rigging.openCount': '{n} offen',
   'sidebar.rigging.riser': 'Podest',

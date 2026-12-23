@@ -45,7 +45,7 @@ import { zielFolgen } from '../utils/kameraZiel';
 import { mitFixierung, type Ansicht3D, type Ansicht3DModus } from '../utils/ansicht3d';
 import type { PositionUebernahme } from '../utils/kameraPositionen';
 import { rigLimits } from '../utils/rigLimits';
-import { ablegen, aufstehen, bereinigt, drehen, einfuegen as kopieEinfuegen, freierStuhl, hinsetzen, istAusgewaehlt, kopiere, leereAuswahl, naechsterName, sitzendeFolgen, umschalten, type Auswahl, type AuswahlArt, type Zwischenablage } from '../utils/auswahl';
+import { ablegen, aufstehen, bereinigt, drehen, einfuegen as kopieEinfuegen, freierStuhl, hinsetzen, istAusgewaehlt, kopiere, leereAuswahl, naechsterKameraName, naechsterName, ohneIdentitaet, sitzendeFolgen, umschalten, type Auswahl, type AuswahlArt, type Zwischenablage } from '../utils/auswahl';
 import { ausrichten, gruppeAufloesen, gruppenBereinigen, gruppeVon, gruppieren, mitGruppen, mitSitzenden, verteilen, type Achse, type Ausrichtung, type Positionen, type Punkt } from '../utils/anordnen';
 
 // Injected by Vite from package.json. In a release build that came through
@@ -66,6 +66,35 @@ export const APP_VERSION = __APP_VERSION__;
  *  und der Vorschlag in Speichern-unter nicht auseinanderlaufen. */
 export function defaultProjectFileName(project: { venue: { name: string } }): string {
   return `${project.venue.name.replace(/[^a-zA-Z0-9_-]/g, '_')}.mcplan`;
+}
+
+/** Der Weit/Tele-Export stellt eine Kamera kurz um, weil er die Ansichten abbildet. */
+let geliehen: { epoche: number; id: string; focalLength: number; leihe: number } | null = null;
+
+export function leiheBrennweite(id: string, focalLength: number): void {
+  const s = useStore.getState();
+  const cam = s.cameras.find((c) => c.id === id);
+  if (!cam) return;
+  geliehen = { epoche: s.projectEpoch, id, focalLength: cam.focalLength, leihe: focalLength };
+  s.updateCamera(id, { focalLength });
+}
+
+/** Steht die geliehene Brennweite noch an der Kamera? Eine Vorlage bringt eine andere mit derselben Id. */
+const istGeliehen = (c: VenueCamera, g: typeof geliehen): boolean =>
+  !!g && g.epoche === useStore.getState().projectEpoch && c.id === g.id && c.focalLength === g.leihe;
+
+export function gibBrennweiteZurueck(): void {
+  const g = geliehen;
+  geliehen = null;
+  const s = useStore.getState();
+  if (s.cameras.some((c) => istGeliehen(c, g))) s.updateCamera(g!.id, { focalLength: g!.focalLength });
+}
+
+/** Die Kameras, wie sie eingestellt sind. Wer mitten im Export sichert, legte sonst die geliehene Brennweite ab. */
+function ohneLeihe(cameras: VenueCamera[]): VenueCamera[] {
+  const g = geliehen;
+  if (!cameras.some((c) => istGeliehen(c, g))) return cameras;
+  return cameras.map((c) => (istGeliehen(c, g) ? { ...c, focalLength: g!.focalLength } : c));
 }
 
 export function buildProjectFile(s: {
@@ -94,7 +123,7 @@ export function buildProjectFile(s: {
     ...(s.projectId ? { projectId: s.projectId } : {}),
     savedAt: new Date().toISOString(),
     venue: s.venue,
-    cameras: s.cameras,
+    cameras: ohneLeihe(s.cameras),
     persons: s.persons,
     walls: s.walls ?? [],
     backgroundPlan: s.backgroundPlan,
@@ -469,7 +498,12 @@ export interface Blick3D {
 export const BLICK3D_START: Blick3D = { preset: 'perspective', frei: 'perspective', ansicht: {} };
 
 let nextId = 1;
+/** Eine Nummer hinter allen, die im Plan schon stehen. Hier geprueft und nicht
+ *  dort, wo Kameras hineinkommen: Datei und Zusammenfuehren bringen ihre
+ *  Ids mit, und ein Weg, der den Zaehler vergisst, vergaebe eine davon neu. */
 function uid(prefix = 'cam'): string {
+  const { cameras, walls } = useStore.getState();
+  nextId = Math.max(nextId, maxIdSuffix([...cameras, ...walls].map((e) => e.id)) + 1);
   return `${prefix}-${nextId++}`;
 }
 
@@ -605,7 +639,9 @@ function stageUid(): string {
 }
 
 let personId = 1;
+/** Wie `uid`: auch Personen kommen mit eigener Id herein (Zusammenfuehren). */
 function personUid(): string {
+  personId = Math.max(personId, maxIdSuffix(useStore.getState().persons.map((p) => p.id)) + 1);
   return `person-${personId++}`;
 }
 
@@ -911,7 +947,7 @@ export const storeInit: StateCreator<AppState> = (set, get) => ({
         stufe,
         breiteM: s.venue.widthM,
         tiefeM: s.venue.heightM,
-        kameraZahl: s.cameras.length,
+        kameras: s.cameras,
         farben: CAMERA_COLORS,
         gruppeId: gruppeUid,
       });
@@ -1134,7 +1170,7 @@ export const storeInit: StateCreator<AppState> = (set, get) => ({
       const idx = s.cameras.length;
       const newCam: VenueCamera = {
         id: uid(),
-        label: `CAM ${idx + 1}`,
+        label: naechsterKameraName(s.cameras),
         cameraId: camDef.id,
         lensId: lensDef.id,
         x: s.venue.widthM / 2,
@@ -1285,9 +1321,9 @@ export const storeInit: StateCreator<AppState> = (set, get) => ({
       if (!src) return s;
       const idx = s.cameras.length;
       const dup: VenueCamera = {
-        ...src,
+        ...ohneIdentitaet(src),
         id: uid(),
-        label: `CAM ${idx + 1}`,
+        label: naechsterKameraName(s.cameras),
         x: src.x + 1,
         y: src.y + 1,
         color: CAMERA_COLORS[idx % CAMERA_COLORS.length],
@@ -1523,10 +1559,12 @@ export const storeInit: StateCreator<AppState> = (set, get) => ({
     const tmpl = customTemplates.find((t) => t.id === templateId)
       ?? TEMPLATES.find((t) => t.id === templateId);
     if (!tmpl) return;
+    // Die bisherigen Kameras gehen, ihre Nummern werden frei: Shots und Presets
+    // haengen an der Id und finden CAM 1 so in der Vorlage wieder.
     nextId = 1;
     stageId = 1;
     personId = 1;
-    const cams: VenueCamera[] = tmpl.cameras.map((c) => ({ ...c, id: uid(), useSpeedbooster: c.useSpeedbooster ?? false }));
+    const cams: VenueCamera[] = tmpl.cameras.map((c) => ({ ...c, id: `cam-${nextId++}`, useSpeedbooster: c.useSpeedbooster ?? false }));
     set((s) => ({
       venue: structuredClone(tmpl.venue),
       cameras: cams,

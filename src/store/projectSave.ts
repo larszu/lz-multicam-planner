@@ -19,7 +19,9 @@
 // nach „Neues Projekt" ueber die vorige Datei.
 import { useSyncExternalStore } from 'react';
 import { buildProjectFile, defaultProjectFileName, useStore } from './useStore';
+import { translate } from '../i18n';
 import type { ProjectFile } from '../types';
+import { herunterladen } from '../lib/herunterladen';
 
 /** Bruecke aus `electron/preload.cjs`. */
 export interface ProjectFileBridge {
@@ -84,6 +86,27 @@ function setNotice(text: string | null) {
   notify();
 }
 
+/**
+ * Merkt sich das offene Projekt fuer eine Handlung mit Wartezeit; die Antwort
+ * sagt, ob es noch dasselbe ist. Waehrend ein PDF rechnet oder
+ * ein Export laeuft, kann jemand ein anderes Projekt oeffnen, und das Ergebnis
+ * landete im falschen. Verworfen wird es mit Hinweis: angestossen hat es ein Mensch.
+ */
+export function projektMerken(): () => boolean {
+  const epoche = useStore.getState().projectEpoch;
+  return () => {
+    const { projectEpoch, language } = useStore.getState();
+    if (projectEpoch === epoche) return true;
+    setNotice(translate(language, 'project.discarded', 'Discarded: another project has been opened in the meantime.'));
+    return false;
+  };
+}
+
+/** Ruft `f`, sobald ein anderes Projekt offen ist. Kamera-Ids gibt es in jedem:
+ *  eine Fahrt, die weiterliefe, verstellte dort die gleichnamige Kamera. */
+export const beiProjektwechsel = (f: () => void): (() => void) =>
+  useStore.subscribe((s, prev) => { if (s.projectEpoch !== prev.projectEpoch) f(); });
+
 const ensureExtension = (name: string) => (/\.mcplan$/i.test(name) ? name : `${name}.mcplan`);
 
 function serialise(): { project: ProjectFile; text: string } {
@@ -101,12 +124,7 @@ const markSaved = (project: ProjectFile) => useStore.setState({
 });
 
 function download(name: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  a.click();
-  URL.revokeObjectURL(url);
+  void herunterladen(new Blob([text], { type: 'application/json' }), name);
 }
 
 async function writeHandle(handle: FileSystemFileHandle, text: string): Promise<boolean> {
@@ -261,7 +279,7 @@ function getSnapshot(): ProjectFileState {
 
 function subscribe(fn: () => void) {
   listeners.add(fn);
-  const unsub = useStore.subscribe((s, prev) => { if (s.projectEpoch !== prev.projectEpoch) fn(); });
+  const unsub = beiProjektwechsel(fn);
   return () => { listeners.delete(fn); unsub(); };
 }
 

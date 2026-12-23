@@ -1,7 +1,8 @@
 // Bruecken zwischen Renderer und Hauptprozess: das Anmelde-Token der
 // Geraetebibliothek im Schluesselbund (safeStorage), die Projektdatei (#199:
 // Dialoge und Schreiben in eine vom Nutzer gewaehlte Datei), die
-// GPU-Auskunft fuer die Einstellungen und ein ATEM ohne Bridge (atem.cjs). Der Renderer bleibt sandboxed und ohne
+// GPU-Auskunft fuer die Einstellungen, ein ATEM ohne Bridge (atem.cjs) und die
+// Updates (updater.cjs). Der Renderer bleibt sandboxed und ohne
 // Node.
 const { contextBridge, ipcRenderer } = require('electron');
 
@@ -23,6 +24,18 @@ contextBridge.exposeInMainWorld('multicamProjectFile', {
 
 contextBridge.exposeInMainWorld('multicamGpu', {
   info: () => ipcRenderer.invoke('gpu-info:get'),
+});
+
+contextBridge.exposeInMainWorld('multicamUpdates', {
+  check: () => ipcRenderer.invoke('updates:check'),
+  download: () => ipcRenderer.invoke('updates:download'),
+  install: () => ipcRenderer.invoke('updates:install'),
+  openRelease: (version) => ipcRenderer.invoke('updates:open-release', version),
+  onEvent: (cb) => {
+    const h = (_e, ereignis) => cb(ereignis);
+    ipcRenderer.on('updates:event', h);
+    return () => ipcRenderer.removeListener('updates:event', h);
+  },
 });
 
 contextBridge.exposeInMainWorld('multicamAtem', {

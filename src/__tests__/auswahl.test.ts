@@ -52,7 +52,7 @@ describe('Auswahl (rein)', () => {
       [stuhl('s', 2, 2), person('p', 2, 2, { objectType: 'sitting-person', seatedOn: 's', locked: true })],
     );
     let n = 10;
-    const ctx = { camId: () => `cam-${n++}`, personId: () => `person-${n++}`, stufe: 2, breiteM: 20, tiefeM: 20, kameraZahl: 0, farben: ['#fff'] };
+    const ctx = { camId: () => `cam-${n++}`, personId: () => `person-${n++}`, stufe: 2, breiteM: 20, tiefeM: 20, kameras: [], farben: ['#fff'] };
     const neu = einfuegen(clip, ctx);
     expect(neu.persons.map((p) => p.id)).toEqual(['person-10', 'person-11']);
     expect(neu.persons[0]).toMatchObject({ x: 4, y: 4 });
@@ -63,7 +63,7 @@ describe('Auswahl (rein)', () => {
 
   it('Kopien einer Kamera nehmen Bridge-Nummer, Mischereingang und Sperre nicht mit', () => {
     const cam = { id: 'cam-1', label: 'CAM 1', cameraId: 'x', lensId: 'y', x: 19.5, y: 1, z: 1.5, pan: 0, tilt: 0, focalLength: 10, aperture: 2, focusDistance: 5, color: '#000', extenderActive: 1, bridgeCameraNumber: 7, mixerInput: 3, locked: true };
-    const neu = einfuegen({ cameras: [cam], persons: [] }, { camId: () => 'cam-9', personId: () => 'p', stufe: 1, breiteM: 20, tiefeM: 20, kameraZahl: 4, farben: ['#a', '#b'] });
+    const neu = einfuegen({ cameras: [cam], persons: [] }, { camId: () => 'cam-9', personId: () => 'p', stufe: 1, breiteM: 20, tiefeM: 20, kameras: ['CAM 1', 'CAM 2', 'CAM 3', 'CAM 4'].map((label) => ({ label })), farben: ['#a', '#b'] });
     expect(neu.cameras[0]).toMatchObject({ id: 'cam-9', label: 'CAM 5', color: '#a', x: 20, y: 2, locked: false });
     expect(neu.cameras[0].bridgeCameraNumber).toBeUndefined();
     expect(neu.cameras[0].mixerInput).toBeUndefined();
