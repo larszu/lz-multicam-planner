@@ -3,6 +3,7 @@ const path = require('path');
 const fs = require('fs');
 const { registerAtem, closeAtem } = require('./atem.cjs');
 const { registerMcp, stopMcp } = require('./mcp.cjs');
+const { createUpdates } = require('./updater.cjs');
 
 // productName changed from "MultiCam Planner" to "LZ Multicam Planner"; Electron
 // derives userData from it. Pin the old folder so the stored device-library
@@ -133,6 +134,25 @@ ipcMain.on('project-file:document-state', (event, state) => {
   win.setDocumentEdited(!!state.edited);
   win.setRepresentedFilename(state.path && approvedPaths.has(state.path) ? state.path : '');
 });
+
+// Updates (#325): pruefen, laden, installieren — jeder Schritt ein eigener
+// Aufruf aus dem Dialog. `electron-updater` wird erst bei der ersten Pruefung geladen.
+const updates = createUpdates({
+  loadUpdater: () => require('electron-updater').autoUpdater,
+  app,
+  shell,
+  platform: process.platform,
+  portable: !!process.env.PORTABLE_EXECUTABLE_FILE,
+  send: (ereignis) => {
+    for (const win of BrowserWindow.getAllWindows()) {
+      if (!win.isDestroyed()) win.webContents.send('updates:event', ereignis);
+    }
+  },
+});
+ipcMain.handle('updates:check', () => updates.check());
+ipcMain.handle('updates:download', () => updates.download());
+ipcMain.handle('updates:install', () => updates.install());
+ipcMain.handle('updates:open-release', (_event, version) => updates.openRelease(version));
 
 registerAtem();
 registerMcp();

@@ -27,6 +27,8 @@ import { buildShiftReport, printShiftReport } from '../../utils/shiftReport';
 import { shiftReportFingerprint } from '../../utils/documentContent';
 import { buildStamp } from '../../utils/documentStamp';
 import { openFirstSteps } from './firstStepsEvent';
+import UpdateDialog from './UpdateDialog';
+import { openUpdates, updatesBridge } from '../../lib/updates';
 import { canOpenWithTarget, currentElectronPath, openedFromInput, openProjectWithTarget, reportDocumentState, saveProject, saveProjectAs, useProjectFileState } from '../../store/projectSave';
 import { CAMERA_MAP_EVENT } from '../../utils/cameraMap';
 import { KAMERA_PDF_EVENT } from '../../utils/kameraBlatt';
@@ -916,6 +918,12 @@ export default function Header({
               <MenuItem onClick={() => { close(); openFirstSteps(); }}>
                 {t('firstSteps.title', 'First steps')}
               </MenuItem>
+              {/* Nur in der installierten App; im Browser liefert die Seite selbst die neue Fassung. */}
+              {updatesBridge() && (
+                <MenuItem onClick={() => { close(); openUpdates(); }}>
+                  {t('updates.menu', 'Check for updates…')}
+                </MenuItem>
+              )}
               <MenuItem onClick={() => { close(); setSettingsOpen('general'); }}>
                 {t('header.about', 'About LZ Multicam Planner…')}
               </MenuItem>
@@ -977,6 +985,7 @@ export default function Header({
         <span className="ml-auto shrink-0 text-xs text-bc-muted">v{APP_VERSION}</span>
       </nav>
 
+      <UpdateDialog unsaved={unsaved} onSave={handleSave} />
       {settingsOpen && <SettingsDialog initialSection={settingsOpen} onClose={() => setSettingsOpen(null)} />}
     </>
   );

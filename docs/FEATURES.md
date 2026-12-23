@@ -486,10 +486,10 @@ App icons and favicons come from the icon family in `larszu/lz-icons`
 (product key `lz-multicam-planner`); the files in `build/` and `public/` are
 copies from there and are not generated in this repo.
 
-A GitHub Actions workflow (`.github/workflows/release-build.yml`) automatically
-builds Windows and macOS artifacts whenever a release is published and attaches
-the binaries (NSIS installer, portable .exe, DMG, ZIP) directly to the release
-page. It can also be triggered manually via the Actions tab for testing.
+A GitHub Actions workflow (`.github/workflows/release.yml`) builds the Windows,
+macOS and Linux artifacts for every `v*` tag, checks the update manifests
+(`latest*.yml`) against the built files and attaches the binaries (NSIS
+installer, portable .exe, DMG, ZIP, AppImage, deb) to the release page. It can also be triggered manually via the Actions tab for testing.
 
 ---
 

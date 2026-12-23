@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 // Inject package.json's version as a build-time constant. The release workflow
-// (.github/workflows/release-build.yml) runs `npm version <git-tag>` before
+// (.github/workflows/release.yml) runs `npm version <git-tag>` before
 // building, so the displayed version automatically matches the git release tag
 // in shipped artifacts; in local dev it reflects whatever package.json says.
 const pkgPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'package.json');
