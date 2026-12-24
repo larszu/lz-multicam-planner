@@ -98,6 +98,7 @@ rate. The director sees the show before the first rehearsal.
 - **Film formats:** the calculator and the custom-camera form list analog gates from 16 mm, Super 16, 35 mm Academy and full aperture to 65 mm and IMAX 15/70 next to the digital sensors, with focal length, angle of view and frame width computed the same way.
 - **Travel and report:** with an aim target and a rig that travels (dolly, slider, jib, arc), the camera panel shows how much of the frame a 1.70 m subject fills along the whole path and warns when it is cut off. *File → Export → Camera report (HTML)* writes a branded sheet with body, format, lens, angle, rig and travel of every camera.
 - **Walking paths in the rehearsal:** *+ Waypoint* on a person in the object list stores its position with a time (5 s after the previous point); the rehearsal walks the person along these points while the cues run, and cameras that aim at the person follow. *Clear path* removes it.
+- **Live blocking / composition (rehearsal):** open *Live blocking / composition* in the sidebar, optionally choose a fallback person, and click *Capture reference*. Move people or cameras in the plan to compare framing with the session-only reference. Explicit assignments take priority over the fallback; only shots with a visible head are captured. Head position, shot scale and output-frame changes are flagged, and movable cameras can receive a geometric pan/tilt/focal-length proposal. Fixed cameras are never assigned a proposal. These schematic comparisons are read-only: no plan change or physical camera movement is sent; verify all suggestions manually. Face detection, occlusion and mechanical clearance are not checked.
 - **Map and scan helpers (`utils/karteScan.ts`):** scale and north direction of a map image from a distance of known length, a reference check of a known room length against the plan and 3D measurement (ok within 2 %, warning up to 5 %), and room size read from a GLB scan (e.g. RoomPlan export). *File → Export → Room from GLB scan…* reads the size from a GLB, checks it against a known length you type in and, after confirmation, sets the room size; cameras keep their metre positions, so a changed background never moves them. *Map image as background…* takes a satellite image or site map, asks for one known distance (metres and pixels) and the direction of north, optionally checks the width against a second known length, and lays the image under the plan turned so that north points up. USDZ is not read; export a GLB instead.
 - **Optics package:** *File → Export → Optics package (JSON)* writes all camera bodies and lenses (built-in and your own) as one versioned package (`utils/optikPaket.ts`: create, read with validation, list what is missing). The other planners of the suite take their optics from it instead of keeping a second catalog. *Import optics package…* adds the bodies and lenses you do not have yet (as your own entries, same ids); known ones stay untouched.
 - **Crew sheets:** each camera has *Operator · chapter* and *Accessories*. *File → Export → Crew sheets* writes the assignment (CSV), the material list with counts and camera numbers (CSV) and one read-only card per camera (JSON). `utils/crewLink.ts` also builds a server-free link fragment (`#crew=…`) for one camera and tells whether a card still matches the current plan. The same export adds cable labels with both ends (`K<no>-VID/TLY/ICM`), a microphone list, a light list from a loaded light plan and an inventory report.
@@ -163,6 +164,15 @@ das die Kamera sich ausrichtet, und darunter Entfernung, Bildbreite und
 Einstellungsgröße am Ziel. *Aus dieser Kamera sehen*, *Zurücksetzen* und
 *Positionen kopieren* als Text, Markdown oder CSV — eingefügt verschiebt die
 Liste Kameras oder legt neue an.
+
+*Live-Blocking / Komposition* in der Seitenleiste vergleicht bei der Probe
+aufgenommene Referenzen mit dem aktuellen Bildausschnitt. Optional ein Ersatzmotiv
+wählen und *Referenz erfassen*; zugewiesene Motive haben Vorrang, erfasst
+werden nur Einstellungen mit sichtbarem Kopf. Beim Verschieben im Plan werden Abweichungen markiert und gegebenenfalls optische
+Schwenk-, Neigungs- und Brennweitenvorschläge angezeigt. Fixierte Kameras
+erhalten keinen Vorschlag. Nur geometrische, schematische Vergleiche für diese
+Sitzung, keine Planänderung oder Kamerafahrt, keine Sichtverdeckungs- oder
+mechanische Prüfung. Vorschläge manuell prüfen.
 
 Live vom Pult: *Einstellungen → Bridge & Mischer* verbindet mit LZ Camera
 Bridge; Schwenk, Neigung und Zoom der Bridge (etwa vom Joystick) drehen die
