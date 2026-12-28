@@ -147,7 +147,8 @@ describe('Jib und Technocrane', () => {
   it('hält die Auslegerlänge auf dem Datenblattwert, egal wie hoch die Kamera steht', () => {
     // Der horizontale Anteil folgt aus Pythagoras — der Ausleger selbst bleibt
     // so lang, wie das Rig ihn hat.
-    const arm = 18 * 0.3048;
+    // „18 ft" ist der gerundete Name; das Blatt nennt 18.97 ft Reichweite.
+    const arm = 5.78;
     for (const heightM of [1, 3, 6, 9]) {
       const g = skel('jib', { rigId: 'jimmyjib-triangle-18ft', heightM }).segments.find((x) => x.role === 'arm')!;
       expect(len(g)).toBeLessThanOrEqual(arm + 0.01);

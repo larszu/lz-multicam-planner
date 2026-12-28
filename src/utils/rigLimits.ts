@@ -2,7 +2,7 @@
 //
 // Es gibt drei Quellen, in dieser Rangfolge:
 //   1. `VenueCamera.trackLengthM` — die tatsaechlich gelegte Schiene (Nutzer).
-//   2. Das gewaehlte Rig aus `data/rigs.ts` — echte Geraetemaße.
+//   2. Das gewaehlte Rig aus `data/rigs.ts` — schematische Planungsmaße.
 //   3. `MOUNT_HEIGHT_RANGE` der Kategorie — grober Default.
 //
 // Alle Verbraucher (Sidebar-Regler, 2D-/3D-Darstellung, Machbarkeitsrechnung)
@@ -116,7 +116,8 @@ export function rigLimits(cam: LimitInput): RigLimits {
     trackIsCustom: custom,
     armLengthM: fits?.armLengthM,
     telescopeM: fits?.telescopeM,
-    payloadKg: fits?.payloadKg,
+    // Estimates are not camera ratings; only explicit manufacturer camera weight.
+    payloadKg: fits?.payloadDocumented ? fits.payloadKg : undefined,
     footprintM: fits?.footprintM,
     pathShape,
     pathRadiusM,
