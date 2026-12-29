@@ -1,5 +1,7 @@
 # LZ Multicam Planner
 
+[Product page](https://multicamplanner.zumpelars.de/en/) · [Downloads](https://multicamplanner.zumpelars.de/en/#product-status) · Free to use. [Open the web app](https://larszu.github.io/lz-multicam-planner/).
+
 **Draw your cameras into the room and see at once whether the lenses fit.**
 
 [![Open in browser](https://img.shields.io/badge/Open%20in%20browser-1D324F?style=for-the-badge)](https://larszu.github.io/lz-multicam-planner/)
