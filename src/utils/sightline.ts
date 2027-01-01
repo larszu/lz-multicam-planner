@@ -130,6 +130,7 @@ export interface SightlineInput {
   stages: Stage[];
   /** Standard height for walls without their own (#198). */
   defaultWallHeightM?: number;
+  targetFor?: (cam: VenueCamera) => Point3;
 }
 
 /**
@@ -142,7 +143,8 @@ export const sightlineConflicts = (input: SightlineInput): SightlineConflict[] =
   const out: SightlineConflict[] = [];
 
   for (const cam of input.cameras) {
-    const { from, to } = aimPoint(cam);
+    const { from, to: aim } = aimPoint(cam);
+    const to = input.targetFor?.(cam) ?? aim;
     const laenge = Math.hypot(to.x - from.x, to.y - from.y);
     if (laenge < 1e-6) continue; // Kamera schaut senkrecht — keine Grundriss-Linie.
 

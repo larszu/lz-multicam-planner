@@ -1,5 +1,6 @@
 // Read-only optical rehearsal analysis. Uses exactly the preview's pinhole and
 // output mask, not a second approximation; no store, device or network writes.
+import { sightlineConflicts, type SightlineInput } from './sightline';
 import type { Camera, Lens, ReferencePerson, Stage, VenueCamera } from '../types';
 import { kameraBildwinkel, kameraProjektion, type KameraBildwinkel } from './bildwinkel';
 import { horizontalFov } from './fov';
@@ -9,12 +10,13 @@ import { maskenRechteck, maskenVerhaeltnis } from './rahmenmaske';
 import { driveOf } from './regieDaten';
 
 export interface BlockingScene {
+  walls?: SightlineInput['walls']; defaultWallHeightM?: number;
   cameras: VenueCamera[]; persons: ReferencePerson[]; stages: Stage[];
   customCameras: Camera[]; customLenses: Lens[];
 }
 export interface BlockingFrame { headX: number; headY: number; height: number; headVisible: boolean }
 export interface BlockingReference { cameraId: string; cameraLabel: string; subjectId: string; frame: BlockingFrame }
-export type BlockingIssue = 'missing-camera' | 'missing-subject' | 'unavailable-optics' | 'out-of-frame' | 'composition' | 'size';
+export type BlockingIssue = 'obstructed' | 'missing-camera' | 'missing-subject' | 'unavailable-optics' | 'out-of-frame' | 'composition' | 'size';
 export interface BlockingSuggestion { pan: number; tilt: number; focalLength: number; frame: BlockingFrame }
 export interface BlockingResult { reference: BlockingReference; current: BlockingFrame | null; issues: BlockingIssue[]; suggestion: BlockingSuggestion | null; fixed: boolean }
 const W = 1600, H = 900;
@@ -124,7 +126,16 @@ export function assessBlocking(references: BlockingReference[], scene: BlockingS
     const fixed = !!cam.locked || (optics ? driveOf(cam, optics.camDef.type) === 'static' : false);
     const current = blockingFrame(cam, subject, scene);
     const issues: BlockingIssue[] = current ? issuesFor(reference.frame, current) : [optics ? 'out-of-frame' : 'unavailable-optics'];
-    const suggestion = issues.length && !fixed && optics ? suggest(cam, subject, scene, reference.frame) : null;
+    const blocked = sightlineConflicts({
+      cameras: [cam], walls: scene.walls ?? [], stages: scene.stages,
+      defaultWallHeightM: scene.defaultWallHeightM,
+      persons: scene.persons.filter(p => p.id !== subject.id).map(p => ({
+        ...p, height: groundHeightAt(scene.stages, p.x, p.y) + p.height,
+      })),
+      targetFor: () => ({ x: subject.x, y: subject.y, z: groundHeightAt(scene.stages, subject.x, subject.y) + subject.height * 0.94 }),
+    }).length > 0;
+    if (blocked) issues.unshift('obstructed');
+    const suggestion = issues.length && !blocked && !fixed && optics ? suggest(cam, subject, scene, reference.frame) : null;
     return { reference, current, issues, suggestion, fixed };
   });
 }

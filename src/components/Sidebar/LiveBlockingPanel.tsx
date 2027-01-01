@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { beginGesture, endGesture } from '../../store/history';
 import { useStore } from '../../store/useStore';
 import { assessBlocking, captureBlocking, type BlockingFrame, type BlockingReference } from '../../utils/liveBlocking';
 import { useTranslation, format } from '../../i18n';
@@ -15,19 +16,33 @@ function FrameDiagram({ frame, label }: { frame: BlockingFrame | null; label: st
   </figure>;
 }
 
-/** Session-only rehearsal baseline. Never writes the plan or calls a device. */
+/** Session-only rehearsal baseline. Only explicit review actions edit the plan. */
 export default function LiveBlockingPanel() {
   const { t } = useTranslation();
   const cameras = useStore(s => s.cameras), persons = useStore(s => s.persons), stages = useStore(s => s.venue.stages);
   const customCameras = useStore(s => s.customCameras), customLenses = useStore(s => s.customLenses);
+  const walls = useStore(s => s.walls), defaultWallHeightM = useStore(s => s.venue.defaultWallHeightM);
   const epoch = useStore(s => s.projectEpoch);
   const [subject, setSubject] = useState('');
   const [baseline, setBaseline] = useState<{ epoch: number; references: BlockingReference[] } | null>(null);
   const refs = baseline?.epoch === epoch ? baseline.references : null;
-  const scene = useMemo(() => ({ cameras, persons, stages, customCameras, customLenses }), [cameras, persons, stages, customCameras, customLenses]);
+  const scene = useMemo(() => ({ cameras, persons, stages, walls, defaultWallHeightM, customCameras, customLenses }), [cameras, persons, stages, walls, defaultWallHeightM, customCameras, customLenses]);
   const results = useMemo(() => refs ? assessBlocking(refs, scene) : [], [refs, scene]);
+  const apply = (id?: string) => {
+    const state = useStore.getState();
+    if (state.cameras !== cameras || state.persons !== persons || state.walls !== walls || state.venue.stages !== stages || state.projectEpoch !== epoch) return;
+    beginGesture();
+    try {
+      for (const { reference, suggestion } of results) {
+        if (!suggestion || (id && reference.cameraId !== id)) continue;
+        const { pan, tilt, focalLength } = suggestion;
+        state.updateCamera(reference.cameraId, { pan, tilt, focalLength });
+      }
+    } finally { endGesture(); }
+  };
   const issueText = (issue: string) => {
     switch (issue) {
+      case 'obstructed': return t('blocking.obstructed', 'Sightline to head blocked');
       case 'missing-camera': return t('blocking.missingCamera', 'Camera removed');
       case 'missing-subject': return t('blocking.missingSubject', 'Subject removed');
       case 'unavailable-optics': return t('blocking.missingOptics', 'Optics unavailable');
@@ -56,7 +71,9 @@ export default function LiveBlockingPanel() {
       <div className="text-bc-muted">{persons.find(p => p.id === r.reference.subjectId)?.label ?? t('blocking.missingSubject', 'Subject removed')}</div>
       <div className="flex gap-2"><FrameDiagram frame={r.reference.frame} label={t('blocking.before', 'Reference')} /><FrameDiagram frame={r.current} label={t('blocking.now', 'Current')} />{r.suggestion && <FrameDiagram frame={r.suggestion.frame} label={t('blocking.proposal', 'Optical proposal')} />}</div>
       {r.issues.length > 0 && (r.fixed ? <p>{t('blocking.fixed', 'Fixed camera: no adjustment suggested.')}</p> : r.suggestion ? <p>{format(t('blocking.values', 'Pan {pan}° · Tilt {tilt}° · {focal} mm'), { pan: r.suggestion.pan.toFixed(1), tilt: r.suggestion.tilt.toFixed(1), focal: r.suggestion.focalLength.toFixed(1) })}</p> : <p>{t('blocking.noSolution', 'No matching optical proposal at this position. Review manually.')}</p>)}
+      {r.suggestion && <button className={button} onClick={() => apply(r.reference.cameraId)}>{t('blocking.apply', 'Apply to plan')}</button>}
     </div>)}
-    <p className="text-[10px] text-bc-dim">{t('blocking.limit', 'Session reference only. Geometry, not face detection, obstruction or physical motor clearance. No camera movement or plan change is sent; verify all suggestions manually.')}</p>
+    {results.some(r => r.suggestion) && <button className={button} onClick={() => apply()}>{t('blocking.all', 'Apply all proposals to plan')}</button>}
+    <p className="text-[10px] text-bc-dim">{t('blocking.limit', 'Session reference only. Check motor limits manually. Applying changes the plan and disables aim following for adjusted cameras. Undo in one step.')}</p>
   </details>;
 }

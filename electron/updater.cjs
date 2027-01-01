@@ -80,6 +80,7 @@ function createUpdates({ loadUpdater, app, shell, platform, portable, send, watc
   let updater = null;
   /** Version, die geprueft wurde und sich laden laesst / die geladen und geprueft ist. */
   let angeboten = null;
+  let prueft = false;
   let geladen = null;
   /** „Neu starten" wurde gewaehlt. */
   let installiert = false;
@@ -93,6 +94,7 @@ function createUpdates({ loadUpdater, app, shell, platform, portable, send, watc
   const gescheitert = (err) => {
     if (gemeldet) return;
     gemeldet = true;
+    installiert = false;
     send({ kind: 'install-failed', ...(err ? { message: fehlerText(err) } : {}) });
   };
 
@@ -112,6 +114,9 @@ function createUpdates({ loadUpdater, app, shell, platform, portable, send, watc
     async check() {
       const current = app.getVersion();
       if (!app.isPackaged) return { state: 'unsupported', current };
+      if (prueft || laedt || installiert) return { state: "failed", current };
+      prueft = true;
+      angeboten = null;
       try {
         const result = await holen().checkForUpdates();
         // `null` heisst: electron-updater hat gar nicht nachgesehen (etwa ein
@@ -132,6 +137,9 @@ function createUpdates({ loadUpdater, app, shell, platform, portable, send, watc
       } catch (err) {
         const message = fehlerText(err);
         return { state: OFFLINE.test(`${(err && err.code) || ''} ${message}`) ? 'offline' : 'failed', current, message };
+      } finally {
+        prueft = false;
+        if (geladen !== angeboten) geladen = null;
       }
     },
 
@@ -151,7 +159,7 @@ function createUpdates({ loadUpdater, app, shell, platform, portable, send, watc
     },
 
     install() {
-      if (!geladen) return { ok: false };
+      if (!geladen || geladen !== angeboten || installiert) return { ok: false };
       installiert = true;
       gemeldet = false;
       setImmediate(() => {

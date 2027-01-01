@@ -54,3 +54,13 @@ describe('live blocking stage rehearsal', () => {
     expect(assessBlocking(refs,scene([{...c,drive:'static'}],[{...a,y:5}]))[0]).toMatchObject({ fixed:true,suggestion:null });
   });
 });
+
+it('rejects optical adjustments through a tall obstruction but clears low objects', () => {
+  const cams = [camera('close', 60)];
+  const refs = captureBlocking(scene(cams), a.id);
+  const moved = { ...a, y: -3 };
+  const check = (height: number) => assessBlocking(refs, scene(cams, [moved, { ...person('block', 5, -1.5), height }]))[0];
+  expect(check(2).issues).toContain('obstructed');
+  expect(check(2).suggestion).toBeNull();
+  expect(check(1).suggestion).not.toBeNull();
+});

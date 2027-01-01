@@ -108,3 +108,17 @@ describe('Historie (#175)', () => {
     expect(useStore.getState().selectedCameraId).toBeNull();
   });
 });
+
+it('nimmt zwei optische Korrekturen gemeinsam zurück', async () => {
+  const { useStore, history, beginGesture, endGesture, spaeter } = await frisch();
+  useStore.getState().addCamera();
+  useStore.getState().addCamera();
+  const before = useStore.getState().cameras;
+  spaeter();
+  beginGesture();
+  for (const c of before) useStore.getState().updateCamera(c.id, { pan: c.pan + 10, tilt: c.tilt + 1 });
+  endGesture();
+  expect(useStore.getState().cameras).not.toEqual(before);
+  history.undo();
+  expect(useStore.getState().cameras).toEqual(before);
+});

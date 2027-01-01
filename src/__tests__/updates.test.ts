@@ -187,3 +187,18 @@ describe('Verdrahtung', () => {
     expect([...keys].sort()).toEqual(Object.keys(de).sort());
   });
 });
+
+it('verwirft eine alte Installationsfreigabe nach Versionswechsel oder Offline-Prüfung', async () => {
+  const w: Wunsch = {};
+  const { u } = baue(w);
+  await u.check();
+  await u.download();
+  w.version = '10.0.0';
+  expect((await u.check()).ready).toBeUndefined();
+  expect(u.install()).toEqual({ ok: false });
+  await u.download();
+  w.fehler = new Error('ENOTFOUND');
+  await u.check();
+  expect(u.install()).toEqual({ ok: false });
+  expect(await u.download()).toEqual({ ok: false });
+});

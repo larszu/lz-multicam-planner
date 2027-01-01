@@ -21,7 +21,10 @@ export const sidebar: Record<string, string> = {
   'blocking.fixed': "Fixierte Kamera: kein Änderungsvorschlag.",
   'blocking.values': "Pan {pan}° · Tilt {tilt}° · {focal} mm",
   'blocking.noSolution': "Kein passender optischer Vorschlag an dieser Position. Manuell prüfen.",
-  'blocking.limit': "Referenz nur für diese Sitzung. Geometrie, keine Gesichtserkennung, Sichtverdeckung oder mechanische Freigabe. Keine Kamerafahrt oder Planänderung wird ausgelöst; Vorschläge manuell prüfen.",
+  'blocking.obstructed': 'Sicht auf den Kopf verdeckt',
+  'blocking.apply': 'Im Plan übernehmen',
+  'blocking.all': 'Alle Vorschläge im Plan übernehmen',
+  'blocking.limit': 'Referenz nur für diese Sitzung. Motorgrenzen manuell prüfen. Übernehmen ändert den Plan und beendet die Zielverfolgung der angepassten Kameras. In einem Schritt rückgängig machbar.',
 
   // Bedarfe 59/60/61 — Rigging, Comms und Kit je Position.
   'sidebar.cam.rigCameraWeight': 'Kameragewicht laut Datenblatt',
