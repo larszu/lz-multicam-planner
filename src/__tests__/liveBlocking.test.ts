@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Camera, Lens, ReferencePerson, VenueCamera } from '../types';
-import { assessBlocking, blockingFrame, captureBlocking, type BlockingScene } from '../utils/liveBlocking';
+import { coveringShots, blockingTimes, blockingAt, assessBlocking, blockingFrame, captureBlocking, type BlockingScene } from '../utils/liveBlocking';
 const body: Camera = { id: 'synthetic-camera', manufacturer: 'Synthetic', model: '36mm sensor', sensor: { name: 'FF', widthMm: 36, heightMm: 24, cropFactor: 1 }, mount: 'PL', resolutions: ['HD'], type: 'cinema' };
 const lens: Lens = { id: 'synthetic-lens', manufacturer: 'Synthetic', model: '20–100', focalLengthMin: 20, focalLengthMax: 100, maxApertureWide: 4, mount: 'PL', type: 'zoom' };
 const camera = (id: string, focalLength: number, patch: Partial<VenueCamera> = {}): VenueCamera => ({ id, label: id, cameraId: body.id, lensId: lens.id, x: 0, y: 0, z: 1.65, pan: 0, tilt: 0, aperture: 4, focusDistance: 10, focalLength, extenderActive: 1, color: '#ffffff', ...patch });
@@ -63,4 +63,34 @@ it('rejects optical adjustments through a tall obstruction but clears low object
   expect(check(2).issues).toContain('obstructed');
   expect(check(2).suggestion).toBeNull();
   expect(check(1).suggestion).not.toBeNull();
+});
+
+it('previews all subjects at shared waypoint times without editing the plan', () => {
+  const s = scene([camera('cam', 50)], [
+    { ...a, weg: [{ t: 10, x: 10, y: -4 }, { t: 0, x: 10, y: 0 }] },
+    { ...b, weg: [{ t: 5, x: 8, y: 4 }] },
+  ]);
+  expect(blockingTimes(s)).toEqual([0,5,10]);
+  expect(blockingAt(s,5).persons.map(p => p.y)).toEqual([-2,4]);
+  expect(s.persons[0].y).toBe(0);
+});
+
+it('raises a tripod only within its limits and only with a clear new sightline', () => {
+  const c = camera('tripod', 50);
+  const refs = captureBlocking(scene([c]), a.id);
+  const check = (cam: VenueCamera, height: number) => assessBlocking(refs, scene([cam], [a, { ...person('screen',5,0), height }]))[0];
+  const raised = check(c, 1.72).suggestion!;
+  expect(raised.z).toBe(1.75);
+  expect(check({ ...c, z: raised.z! }, 1.72).issues).not.toContain('obstructed');
+  expect(check({ ...c, locked: true }, 1.72).suggestion).toBeNull();
+  expect(check({ ...c, z: 2.2 }, 1.96).suggestion).toBeNull();
+});
+
+it('only reports alternate coverage with a visible and unobstructed head', () => {
+  const cams = [camera('close',100), camera('wide',20), camera('blocked',20,{ y: 2 })];
+  const refs = captureBlocking(scene(cams),a.id);
+  const moved = scene(cams,[{ ...a,y:-3 }, { ...person('screen',5,-0.5),height:3 }]);
+  const results = assessBlocking(refs,moved);
+  expect(results[0].issues).toContain('out-of-frame');
+  expect(coveringShots(results,results[0]).map(r => r.cameraId)).toEqual(['wide']);
 });

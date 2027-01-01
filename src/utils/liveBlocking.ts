@@ -7,6 +7,8 @@ import { horizontalFov } from './fov';
 import { effectiveCameraPos } from './camera';
 import { groundHeightAt } from './stageBody';
 import { maskenRechteck, maskenVerhaeltnis } from './rahmenmaske';
+import { rigLimits } from './rigLimits';
+import { personAnZeit, wegBereinigt } from './personWeg';
 import { driveOf } from './regieDaten';
 
 export interface BlockingScene {
@@ -17,7 +19,7 @@ export interface BlockingScene {
 export interface BlockingFrame { headX: number; headY: number; height: number; headVisible: boolean }
 export interface BlockingReference { cameraId: string; cameraLabel: string; subjectId: string; frame: BlockingFrame }
 export type BlockingIssue = 'obstructed' | 'missing-camera' | 'missing-subject' | 'unavailable-optics' | 'out-of-frame' | 'composition' | 'size';
-export interface BlockingSuggestion { pan: number; tilt: number; focalLength: number; frame: BlockingFrame }
+export interface BlockingSuggestion { z?: number; pan: number; tilt: number; focalLength: number; frame: BlockingFrame }
 export interface BlockingResult { reference: BlockingReference; current: BlockingFrame | null; issues: BlockingIssue[]; suggestion: BlockingSuggestion | null; fixed: boolean }
 const W = 1600, H = 900;
 const clamp = (x: number, min: number, max: number) => Math.max(min, Math.min(max, x));
@@ -116,6 +118,17 @@ function suggest(cam: VenueCamera, p: ReferencePerson, scene: BlockingScene, ref
   return { pan: final.pan, tilt: final.tilt, focalLength: final.focalLength, frame: final.frame };
 }
 
+export function blockingTimes(scene: BlockingScene): number[] {
+  return [...new Set(scene.persons.flatMap(p => wegBereinigt(p.weg).map(w => w.t)))].sort((a,b) => a-b);
+}
+
+export function blockingAt(scene: BlockingScene, t: number): BlockingScene {
+  return { ...scene, persons: scene.persons.map(p => {
+    const point = personAnZeit(p.weg, t);
+    return point ? { ...p, ...point } : p;
+  }) };
+}
+
 export function assessBlocking(references: BlockingReference[], scene: BlockingScene): BlockingResult[] {
   return references.map((reference) => {
     const cam = scene.cameras.find((c) => c.id === reference.cameraId);
@@ -126,16 +139,41 @@ export function assessBlocking(references: BlockingReference[], scene: BlockingS
     const fixed = !!cam.locked || (optics ? driveOf(cam, optics.camDef.type) === 'static' : false);
     const current = blockingFrame(cam, subject, scene);
     const issues: BlockingIssue[] = current ? issuesFor(reference.frame, current) : [optics ? 'out-of-frame' : 'unavailable-optics'];
-    const blocked = sightlineConflicts({
-      cameras: [cam], walls: scene.walls ?? [], stages: scene.stages,
+    const obstructed = (camera: VenueCamera) => sightlineConflicts({
+      cameras: [camera], walls: scene.walls ?? [], stages: scene.stages,
       defaultWallHeightM: scene.defaultWallHeightM,
       persons: scene.persons.filter(p => p.id !== subject.id).map(p => ({
         ...p, height: groundHeightAt(scene.stages, p.x, p.y) + p.height,
       })),
       targetFor: () => ({ x: subject.x, y: subject.y, z: groundHeightAt(scene.stages, subject.x, subject.y) + subject.height * 0.94 }),
     }).length > 0;
+    const blocked = obstructed(cam);
     if (blocked) issues.unshift('obstructed');
-    const suggestion = issues.length && !blocked && !fixed && optics ? suggest(cam, subject, scene, reference.frame) : null;
+    let suggestion = issues.length && !blocked && !fixed && optics ? suggest(cam, subject, scene, reference.frame) : null;
+    // Only propose a small vertical correction on an adjustable support.
+    if (blocked && !fixed && optics && ['tripod', 'pedestal'].includes(cam.mountType ?? 'tripod')) {
+      const limits = rigLimits(cam);
+      if (!cam.rigId || limits.rig) {
+        for (let cm = 5; cm <= 30; cm += 5) {
+          const z = Math.round((cam.z + cm / 100) * 1000) / 1000;
+          if (z < limits.minHeightM || z > limits.maxHeightM) continue;
+          const raised = { ...cam, z };
+          if (obstructed(raised)) continue;
+          const pose = suggest(raised, subject, scene, reference.frame);
+          if (pose) { suggestion = { ...pose, z }; break; }
+        }
+      }
+    }
     return { reference, current, issues, suggestion, fixed };
   });
+}
+
+/** Other assigned shots that still show this subject at the selected time.
+ * This is a coverage check, never a request to cut or repurpose a camera. */
+export function coveringShots(results: BlockingResult[], shot: BlockingResult): BlockingReference[] {
+  return results.filter(r =>
+    r.reference.subjectId === shot.reference.subjectId &&
+    r.reference.cameraId !== shot.reference.cameraId &&
+    r.current?.headVisible && !r.issues.includes('obstructed')
+  ).map(r => r.reference);
 }

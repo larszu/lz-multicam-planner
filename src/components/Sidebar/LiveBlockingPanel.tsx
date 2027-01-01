@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { beginGesture, endGesture } from '../../store/history';
 import { useStore } from '../../store/useStore';
-import { assessBlocking, captureBlocking, type BlockingFrame, type BlockingReference } from '../../utils/liveBlocking';
+import { coveringShots, blockingAt, blockingTimes, assessBlocking, captureBlocking, type BlockingFrame, type BlockingReference } from '../../utils/liveBlocking';
 import { useTranslation, format } from '../../i18n';
 
 function FrameDiagram({ frame, label }: { frame: BlockingFrame | null; label: string }) {
@@ -27,8 +27,12 @@ export default function LiveBlockingPanel() {
   const [baseline, setBaseline] = useState<{ epoch: number; references: BlockingReference[] } | null>(null);
   const refs = baseline?.epoch === epoch ? baseline.references : null;
   const scene = useMemo(() => ({ cameras, persons, stages, walls, defaultWallHeightM, customCameras, customLenses }), [cameras, persons, stages, walls, defaultWallHeightM, customCameras, customLenses]);
-  const results = useMemo(() => refs ? assessBlocking(refs, scene) : [], [refs, scene]);
+  const [preview, setPreview] = useState<{ baseline: typeof baseline; t: number } | null>(null);
+  const times = useMemo(() => refs ? blockingTimes(scene) : [], [refs, scene]);
+  const time = preview && preview.baseline === baseline && times.includes(preview.t) ? preview.t : null;
+  const results = useMemo(() => refs ? assessBlocking(refs, time === null ? scene : blockingAt(scene, time)) : [], [refs, scene, time]);
   const apply = (id?: string) => {
+    if (time !== null) return;
     const state = useStore.getState();
     if (state.cameras !== cameras || state.persons !== persons || state.walls !== walls || state.venue.stages !== stages || state.projectEpoch !== epoch) return;
     beginGesture();
@@ -36,7 +40,7 @@ export default function LiveBlockingPanel() {
       for (const { reference, suggestion } of results) {
         if (!suggestion || (id && reference.cameraId !== id)) continue;
         const { pan, tilt, focalLength } = suggestion;
-        state.updateCamera(reference.cameraId, { pan, tilt, focalLength });
+        state.updateCamera(reference.cameraId, { pan, tilt, focalLength, ...(suggestion.z !== undefined ? { z: suggestion.z } : {}) });
       }
     } finally { endGesture(); }
   };
@@ -66,14 +70,24 @@ export default function LiveBlockingPanel() {
     <div className="flex gap-2 my-2"><button className={`${button} flex-1`} disabled={!cameras.length || !persons.length} onClick={() => setBaseline({ epoch, references: captureBlocking(scene, options.some(p => p.id === subject) ? subject : '') })}>{t('blocking.capture', 'Capture reference')}</button>
       <button className={button} disabled={!refs} onClick={() => setBaseline(null)}>{t('blocking.reset', 'Clear')}</button></div>
     {refs && !refs.length && <p className="text-bc-muted">{t('blocking.empty', 'No visible assigned head. Choose a subject and frame it first.')}</p>}
+    {times.length > 0 && <label className="block my-2">{t('blocking.path', 'Walking path preview (read only)')}
+      <select className="w-full bg-bc-panel-raised text-bc-text" value={time ?? ''} onChange={e => setPreview(e.target.value === '' ? null : { baseline, t: Number(e.target.value) })}>
+        <option value="">{t('blocking.plan', 'Current plan')}</option>
+        {times.map(t => <option key={t} value={t}>{t} s</option>)}
+      </select>
+    </label>}
     {results.map(r => <div key={r.reference.cameraId} className="border-t border-bc-border py-2 space-y-1">
       <div className="flex justify-between gap-1"><span className="font-semibold">{cameras.find(c => c.id === r.reference.cameraId)?.label ?? r.reference.cameraLabel}</span><span className={r.issues.length ? 'text-bc-yellow-text' : 'text-bc-muted'}>{r.issues.length ? r.issues.map(issueText).join(' · ') : t('blocking.ok', 'Within reference tolerance')}</span></div>
       <div className="text-bc-muted">{persons.find(p => p.id === r.reference.subjectId)?.label ?? t('blocking.missingSubject', 'Subject removed')}</div>
       <div className="flex gap-2"><FrameDiagram frame={r.reference.frame} label={t('blocking.before', 'Reference')} /><FrameDiagram frame={r.current} label={t('blocking.now', 'Current')} />{r.suggestion && <FrameDiagram frame={r.suggestion.frame} label={t('blocking.proposal', 'Optical proposal')} />}</div>
       {r.issues.length > 0 && (r.fixed ? <p>{t('blocking.fixed', 'Fixed camera: no adjustment suggested.')}</p> : r.suggestion ? <p>{format(t('blocking.values', 'Pan {pan}° · Tilt {tilt}° · {focal} mm'), { pan: r.suggestion.pan.toFixed(1), tilt: r.suggestion.tilt.toFixed(1), focal: r.suggestion.focalLength.toFixed(1) })}</p> : <p>{t('blocking.noSolution', 'No matching optical proposal at this position. Review manually.')}</p>)}
-      {r.suggestion && <button className={button} onClick={() => apply(r.reference.cameraId)}>{t('blocking.apply', 'Apply to plan')}</button>}
+      {(!r.current?.headVisible || r.issues.includes('obstructed')) && <p className="text-bc-muted">
+        {t('blocking.coverage', 'Other reference cameras with a clear view')} · {coveringShots(results, r).map(ref => cameras.find(c => c.id === ref.cameraId)?.label ?? ref.cameraLabel).join(', ') || t('blocking.none', 'None')}
+      </p>}
+      {r.suggestion?.z !== undefined && <p>{t('blocking.raise', 'Raise camera to clear obstruction')} · {r.suggestion.z.toFixed(3)} m</p>}
+      {time === null && r.suggestion && <button className={button} onClick={() => apply(r.reference.cameraId)}>{t('blocking.apply', 'Apply to plan')}</button>}
     </div>)}
-    {results.some(r => r.suggestion) && <button className={button} onClick={() => apply()}>{t('blocking.all', 'Apply all proposals to plan')}</button>}
+    {time === null && results.some(r => r.suggestion) && <button className={button} onClick={() => apply()}>{t('blocking.all', 'Apply all proposals to plan')}</button>}
     <p className="text-[10px] text-bc-dim">{t('blocking.limit', 'Session reference only. Check motor limits manually. Applying changes the plan and disables aim following for adjusted cameras. Undo in one step.')}</p>
   </details>;
 }
