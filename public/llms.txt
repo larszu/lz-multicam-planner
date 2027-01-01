@@ -12,6 +12,8 @@ Key facts:
 
 ## Links
 
+- [LZ Multicam Planner product page](https://multicamplanner.zumpelars.de/en/)
+- [LZ Multicam Planner auf Deutsch](https://multicamplanner.zumpelars.de/)
 - [About and FAQ](https://larszu.github.io/lz-multicam-planner/about.html): product overview with frequently asked questions
 - [Web app](https://larszu.github.io/lz-multicam-planner/): the planner in the browser
 - [Releases](https://github.com/larszu/lz-multicam-planner/releases/latest): desktop downloads
