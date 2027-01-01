@@ -19,3 +19,5 @@ New releases are subject to the applicable edition or licensing agreement. Redis
 Capture a reference in the sidebar, then move the host or a camera. Compare the reference, current framing and proposed framing. A blocked sightline to the head rules out an optical correction at that position. Check rig clearance and motor limits before applying. Applying a proposal ends aim following for that camera. Undo restores the whole batch. References last for the current session.
 
 Use the walking path preview to compare all subjects at a waypoint time without moving them in the plan. If the head is hidden or outside the frame, the panel lists other assigned reference cameras with a clear view. For an obstruction it also tests raising a tripod or pedestal by up to 30 cm within its height limits. Return to the current plan to apply changes.
+
+Choose **Compare camera views** to inspect the reference, current scene and proposed framing for each camera side by side. Proposals focus on the subject near eye height unless a distance or subject lock is active. The comparison itself does not change the plan.

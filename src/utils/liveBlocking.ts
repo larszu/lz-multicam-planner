@@ -19,7 +19,7 @@ export interface BlockingScene {
 export interface BlockingFrame { headX: number; headY: number; height: number; headVisible: boolean }
 export interface BlockingReference { cameraId: string; cameraLabel: string; subjectId: string; frame: BlockingFrame }
 export type BlockingIssue = 'obstructed' | 'missing-camera' | 'missing-subject' | 'unavailable-optics' | 'out-of-frame' | 'composition' | 'size';
-export interface BlockingSuggestion { z?: number; pan: number; tilt: number; focalLength: number; frame: BlockingFrame }
+export interface BlockingSuggestion { focusDistance?: number; z?: number; pan: number; tilt: number; focalLength: number; frame: BlockingFrame }
 export interface BlockingResult { reference: BlockingReference; current: BlockingFrame | null; issues: BlockingIssue[]; suggestion: BlockingSuggestion | null; fixed: boolean }
 const W = 1600, H = 900;
 const clamp = (x: number, min: number, max: number) => Math.max(min, Math.min(max, x));
@@ -164,6 +164,12 @@ export function assessBlocking(references: BlockingReference[], scene: BlockingS
         }
       }
     }
+    if (suggestion && cam.lockedDistance == null && !cam.lockedPersonId) {
+      const pos = effectiveCameraPos(cam);
+      const eye = groundHeightAt(scene.stages, subject.x, subject.y) + subject.height * 0.94;
+      const distance = Math.hypot(subject.x - pos.x, subject.y - pos.y, eye - (suggestion.z ?? cam.z));
+      suggestion.focusDistance = Math.max(0.1, Math.round(distance * 100) / 100);
+    }
     return { reference, current, issues, suggestion, fixed };
   });
 }
@@ -176,4 +182,10 @@ export function coveringShots(results: BlockingResult[], shot: BlockingResult): 
     r.reference.cameraId !== shot.reference.cameraId &&
     r.current?.headVisible && !r.issues.includes('obstructed')
   ).map(r => r.reference);
+}
+
+/** Shared by the preview renderer and the confirmed plan edit. */
+export function blockingPatch(s: BlockingSuggestion): Partial<VenueCamera> {
+  const { pan, tilt, focalLength, z, focusDistance } = s;
+  return { pan, tilt, focalLength, ...(z == null ? {} : { z }), ...(focusDistance == null ? {} : { focusDistance }) };
 }

@@ -1,8 +1,30 @@
-import { useMemo, useState } from 'react';
+import { drawCameraView, type CameraViewScene } from '../Preview/cameraViewRenderer';
+import { useEffect, useRef, useMemo, useState } from 'react';
 import { beginGesture, endGesture } from '../../store/history';
 import { useStore } from '../../store/useStore';
-import { coveringShots, blockingAt, blockingTimes, assessBlocking, captureBlocking, type BlockingFrame, type BlockingReference } from '../../utils/liveBlocking';
+import { blockingPatch, type BlockingSuggestion, coveringShots, blockingAt, blockingTimes, assessBlocking, captureBlocking, type BlockingFrame, type BlockingReference } from '../../utils/liveBlocking';
 import { useTranslation, format } from '../../i18n';
+
+function ShotView({ scene, id, proposal, label }: {
+  scene: CameraViewScene; id: string; proposal?: BlockingSuggestion; label: string;
+}) {
+  const { t } = useTranslation();
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const camera = scene.cameras.find(c => c.id === id);
+  useEffect(() => {
+    const node = canvas.current;
+    if (!node || !camera) return;
+    const cam = proposal ? { ...camera, ...blockingPatch(proposal) } : camera;
+    node.width = 640;
+    drawCameraView({ canvas: node, cssW: 640, dpr: 1, cam, bare: true, scene, t,
+      overlays: { grid: false, safeAreas: false, thirds: false, crosshair: false } });
+    node.style.width = '100%';
+    node.style.height = 'auto';
+  }, [scene, camera, proposal, t]);
+  return <figure className="min-w-0"><figcaption>{label}</figcaption>
+    {camera ? <canvas ref={canvas} aria-label={label} /> : t('blocking.missingCamera', 'Camera removed')}
+  </figure>;
+}
 
 function FrameDiagram({ frame, label }: { frame: BlockingFrame | null; label: string }) {
   const x = frame?.headX ?? -1, y = frame?.headY ?? -1;
@@ -22,15 +44,22 @@ export default function LiveBlockingPanel() {
   const cameras = useStore(s => s.cameras), persons = useStore(s => s.persons), stages = useStore(s => s.venue.stages);
   const customCameras = useStore(s => s.customCameras), customLenses = useStore(s => s.customLenses);
   const walls = useStore(s => s.walls), defaultWallHeightM = useStore(s => s.venue.defaultWallHeightM);
+  const venue = useStore(s => s.venue);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [review, setReview] = useState<BlockingReference[] | null>(null);
   const epoch = useStore(s => s.projectEpoch);
   const [subject, setSubject] = useState('');
-  const [baseline, setBaseline] = useState<{ epoch: number; references: BlockingReference[] } | null>(null);
+  const [baseline, setBaseline] = useState<{ epoch: number; view: CameraViewScene; references: BlockingReference[] } | null>(null);
   const refs = baseline?.epoch === epoch ? baseline.references : null;
   const scene = useMemo(() => ({ cameras, persons, stages, walls, defaultWallHeightM, customCameras, customLenses }), [cameras, persons, stages, walls, defaultWallHeightM, customCameras, customLenses]);
   const [preview, setPreview] = useState<{ baseline: typeof baseline; t: number } | null>(null);
   const times = useMemo(() => refs ? blockingTimes(scene) : [], [refs, scene]);
   const time = preview && preview.baseline === baseline && times.includes(preview.t) ? preview.t : null;
-  const results = useMemo(() => refs ? assessBlocking(refs, time === null ? scene : blockingAt(scene, time)) : [], [refs, scene, time]);
+  const view = useMemo(() => ({ ...scene, venue, persons: time === null ? persons : blockingAt(scene, time).persons }), [scene, venue, persons, time]);
+  const results = useMemo(() => refs ? assessBlocking(refs, view) : [], [refs, view]);
+  useEffect(() => {
+    if (review && review === refs) dialog.current?.showModal();
+  }, [review, refs]);
   const apply = (id?: string) => {
     if (time !== null) return;
     const state = useStore.getState();
@@ -39,8 +68,8 @@ export default function LiveBlockingPanel() {
     try {
       for (const { reference, suggestion } of results) {
         if (!suggestion || (id && reference.cameraId !== id)) continue;
-        const { pan, tilt, focalLength } = suggestion;
-        state.updateCamera(reference.cameraId, { pan, tilt, focalLength, ...(suggestion.z !== undefined ? { z: suggestion.z } : {}) });
+
+        state.updateCamera(reference.cameraId, blockingPatch(suggestion));
       }
     } finally { endGesture(); }
   };
@@ -67,7 +96,7 @@ export default function LiveBlockingPanel() {
         {options.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
       </select>
     </label>
-    <div className="flex gap-2 my-2"><button className={`${button} flex-1`} disabled={!cameras.length || !persons.length} onClick={() => setBaseline({ epoch, references: captureBlocking(scene, options.some(p => p.id === subject) ? subject : '') })}>{t('blocking.capture', 'Capture reference')}</button>
+    <div className="flex gap-2 my-2"><button className={`${button} flex-1`} disabled={!cameras.length || !persons.length} onClick={() => setBaseline({ epoch, view: { ...scene, venue }, references: captureBlocking(scene, options.some(p => p.id === subject) ? subject : '') })}>{t('blocking.capture', 'Capture reference')}</button>
       <button className={button} disabled={!refs} onClick={() => setBaseline(null)}>{t('blocking.reset', 'Clear')}</button></div>
     {refs && !refs.length && <p className="text-bc-muted">{t('blocking.empty', 'No visible assigned head. Choose a subject and frame it first.')}</p>}
     {times.length > 0 && <label className="block my-2">{t('blocking.path', 'Walking path preview (read only)')}
@@ -76,6 +105,21 @@ export default function LiveBlockingPanel() {
         {times.map(t => <option key={t} value={t}>{t} s</option>)}
       </select>
     </label>}
+    {results.length > 0 && <button className={button} onClick={() => setReview(refs)}>{t('blocking.review', 'Compare camera views')}</button>}
+    {review === refs && baseline && refs && <dialog ref={dialog} onClose={() => setReview(null)} aria-label={t('blocking.review', 'Compare camera views')} className="m-auto w-[94vw] max-h-[90vh] overflow-auto bg-bc-panel-raised text-bc-text p-4 rounded-bc-m">
+      <div className="sticky top-0 bg-bc-panel-raised flex justify-between items-center py-2">
+        <strong>{t('blocking.review', 'Compare camera views')}{time !== null && ` · ${time} s`}</strong>
+        <button className={button} onClick={() => dialog.current?.close()}>{t('blocking.close', 'Close')}</button>
+      </div>
+      {results.map(({reference, issues, suggestion}) => <section key={reference.cameraId} className="py-2 border-t border-bc-border">
+        <h3 className="font-semibold">{reference.cameraLabel} · {issues.length ? issues.map(issueText).join(' · ') : t('blocking.ok', 'Within reference tolerance')}</h3>
+        <div className="grid gap-2 md:grid-cols-3">
+          <ShotView scene={baseline.view} id={reference.cameraId} label={t('blocking.before', 'Reference')} />
+          <ShotView scene={view} id={reference.cameraId} label={t('blocking.now', 'Current')} />
+          {suggestion && <ShotView scene={view} id={reference.cameraId} proposal={suggestion} label={t('blocking.proposal', 'Optical proposal')} />}
+        </div>
+      </section>)}
+    </dialog>}
     {results.map(r => <div key={r.reference.cameraId} className="border-t border-bc-border py-2 space-y-1">
       <div className="flex justify-between gap-1"><span className="font-semibold">{cameras.find(c => c.id === r.reference.cameraId)?.label ?? r.reference.cameraLabel}</span><span className={r.issues.length ? 'text-bc-yellow-text' : 'text-bc-muted'}>{r.issues.length ? r.issues.map(issueText).join(' · ') : t('blocking.ok', 'Within reference tolerance')}</span></div>
       <div className="text-bc-muted">{persons.find(p => p.id === r.reference.subjectId)?.label ?? t('blocking.missingSubject', 'Subject removed')}</div>
@@ -84,6 +128,7 @@ export default function LiveBlockingPanel() {
       {(!r.current?.headVisible || r.issues.includes('obstructed')) && <p className="text-bc-muted">
         {t('blocking.coverage', 'Other reference cameras with a clear view')} · {coveringShots(results, r).map(ref => cameras.find(c => c.id === ref.cameraId)?.label ?? ref.cameraLabel).join(', ') || t('blocking.none', 'None')}
       </p>}
+      {r.suggestion?.focusDistance !== undefined && <p>{t('blocking.focus', 'Focus on subject')} · {r.suggestion.focusDistance.toFixed(2)} m</p>}
       {r.suggestion?.z !== undefined && <p>{t('blocking.raise', 'Raise camera to clear obstruction')} · {r.suggestion.z.toFixed(3)} m</p>}
       {time === null && r.suggestion && <button className={button} onClick={() => apply(r.reference.cameraId)}>{t('blocking.apply', 'Apply to plan')}</button>}
     </div>)}

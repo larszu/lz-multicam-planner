@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Camera, Lens, ReferencePerson, VenueCamera } from '../types';
-import { coveringShots, blockingTimes, blockingAt, assessBlocking, blockingFrame, captureBlocking, type BlockingScene } from '../utils/liveBlocking';
+import { blockingPatch, coveringShots, blockingTimes, blockingAt, assessBlocking, blockingFrame, captureBlocking, type BlockingScene } from '../utils/liveBlocking';
 const body: Camera = { id: 'synthetic-camera', manufacturer: 'Synthetic', model: '36mm sensor', sensor: { name: 'FF', widthMm: 36, heightMm: 24, cropFactor: 1 }, mount: 'PL', resolutions: ['HD'], type: 'cinema' };
 const lens: Lens = { id: 'synthetic-lens', manufacturer: 'Synthetic', model: '20–100', focalLengthMin: 20, focalLengthMax: 100, maxApertureWide: 4, mount: 'PL', type: 'zoom' };
 const camera = (id: string, focalLength: number, patch: Partial<VenueCamera> = {}): VenueCamera => ({ id, label: id, cameraId: body.id, lensId: lens.id, x: 0, y: 0, z: 1.65, pan: 0, tilt: 0, aperture: 4, focusDistance: 10, focalLength, extenderActive: 1, color: '#ffffff', ...patch });
@@ -93,4 +93,15 @@ it('only reports alternate coverage with a visible and unobstructed head', () =>
   const results = assessBlocking(refs,moved);
   expect(results[0].issues).toContain('out-of-frame');
   expect(coveringShots(results,results[0]).map(r => r.cameraId)).toEqual(['wide']);
+});
+
+it('uses the same focus preview and plan patch while preserving focus locks', () => {
+  const proposal = (patch: Partial<VenueCamera>) => {
+    const cams = [camera('cam', 50, patch)];
+    return blockingPatch(assessBlocking(captureBlocking(scene(cams), a.id), scene(cams, [{ ...a, y: -3 }]))[0].suggestion!);
+  };
+  expect(proposal({}).focusDistance).toBeCloseTo(Math.hypot(10,3), 2);
+  expect(proposal({ lockedDistance: 10 })).not.toHaveProperty('focusDistance');
+  expect(proposal({ lockedPersonId: a.id })).not.toHaveProperty('focusDistance');
+  expect(proposal({})).not.toHaveProperty('frame');
 });
